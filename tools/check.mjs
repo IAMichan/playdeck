@@ -98,6 +98,11 @@ try {
 // pages for search engines: a page per game and language, a label and colour per category, help within the allow-list
 try {
   const C = catalog(), files = staticFiles(), titles = new Map();
+  // every game has an illustrated tile (art, or js/shell/gameart.js), not just the line icon
+  for (const g of C[Object.keys(ROUTES)[0]].games) {
+    if (!g.art) errors.push(`${g.id}.js: add an illustrated tile in "art" (viewBox 0 0 48 48), in the style of the other games: see "Illustrated tile" in docs/game-contract.md`);
+    else if (g.art.includes('data-placeholder')) warn.push(`${g.id}.js: "art" still has the placeholder object from the template: draw the game's own object (docs/game-contract.md, "Illustrated tile")`);
+  }
   for (const lang of Object.keys(ROUTES)) {
     for (const g of C[lang].games) {
       if (!C[lang].cats[g.cat]) errors.push(`${g.id}.js: category '${g.cat}' is not in App.CATS (js/core/registry.js): use one of ${Object.keys(C[lang].cats).join(', ')}`);

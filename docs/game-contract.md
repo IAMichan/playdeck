@@ -55,6 +55,8 @@ App.register({
   added: '2026-12-07',          // required by tools/check.mjs: the day the game was added
                                 //   → shown with the game, in the changelog (#/changelog) and the credits (#/credits)
   icon: '<path d="…"/>',        // required: SVG content, viewBox 0 0 24 24, stroke 1.8
+  art: '<rect .../>',           // required by tools/check.mjs: the illustrated tile, viewBox 0 0 48 48 (or an entry in
+                                //   js/shell/gameart.js). See "Illustrated tile" below.
   mount(root, ctx) {},          // required: build the game in root
 
   help: T('<p>Rules…</p>', '<p>Regels…</p>'),  // how to play (shown automatically the first time)
@@ -97,7 +99,6 @@ App.register({
   changes: [                    // optional: every change to the game after it was added, oldest first
     { by: 'your-github-name', date: '2026-12-09', what: T('Added a hard mode', 'Moeilijke stand toegevoegd') },
   ],                            //   → shown in the game's settings (gear at the top), the changelog and the credits
-  art: '<rect .../>',           // custom illustrated icon (viewBox 0 0 48 48); otherwise from js/shell/gameart.js
   needs: ['chess'],             // only if your file uses another game's file (App.chess): that one loads first
   data: ['dict-nl'],            // shared data files your game reads (js/data/<name>.js → App.DATA['dict-nl']), loaded first;
                                 //   list new ones in PLAYDECK_DATA in js/games/registry.js
@@ -113,6 +114,24 @@ App.register({
 Unknown fields are rejected, so a typo in a field name shows up as a console error and a failing smoke test.
 
 Every game automatically gets achievements for playing and winning, and with `levels` also for levels and stars.
+
+## Illustrated tile
+
+Every game has an illustrated tile (`art`): the home screen, shelves, cards and share images show it instead of the
+line icon. `npm run check` fails for a game without one, and warns while the template's placeholder object
+(`data-placeholder`) is still in it. Draw it in the same style as the other games:
+
+- SVG content for viewBox `0 0 48 48`.
+- The tile: `<rect x="1" y="1" width="46" height="46" rx="11">` in the category colour (logic #7B5CC8, puzzle #3A78C9,
+  words #4E9F5E, arcade #D6453D, board #EE8E33, cards #2E9C9A, trivia #E0679A) with a 2px ink outline (#231F2A).
+- A light diagonal highlight (`<path d="M12 2h21L2 33V12A10 10 0 0 1 12 2z" fill="rgba(255,255,255,.12)"/>`) and a soft
+  ground shadow (an ellipse with ry 2.6 in `rgba(35,31,42,.24)`) under the object.
+- One large, flat object that says what the game is, with a 2px ink outline, saturated colours, a thickness edge
+  underneath where it fits (a darker copy 2 to 3 units lower) and a white glint. No text beyond a letter or digit.
+- It must read at 44px: check it next to the other tiles in its category.
+
+Examples: `js/shell/gameart.js` (with helpers for cards, letter tiles and pieces) and the `art` of
+`js/games/word-swipe.js`, `js/games/planet-drop.js` and `js/games/dice-five.js`.
 
 ## Lazy loading rules
 
