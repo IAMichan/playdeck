@@ -204,11 +204,12 @@
     if (!stage || typeof ResizeObserver !== 'function') return;
     // a game that changes phase (a setup screen, then the board) changes the height of its stage
     let last = -1;
-    fitObs = new ResizeObserver(() => {
-      if (fitting) return;
+    // measured in the next frame, not inside the observer: reading the layout there makes WebKit report a "ResizeObserver loop"
+    fitObs = new ResizeObserver(() => requestAnimationFrame(() => {
+      if (fitting || !stage.isConnected) return;
       const hgt = Math.round(stage.getBoundingClientRect().height);
       if (hgt !== last) { last = hgt; fitSoon(); }
-    });
+    }));
     fitObs.observe(stage);
   }
   window.addEventListener('resize', fitSoon);
