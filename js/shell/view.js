@@ -392,12 +392,12 @@
   };
 
   S.openHelp = function (game) {
+    // the controls first (what you look for when you open it), then the rules; the buttons stay at the bottom while the rest scrolls
     App.modal((close) => [
-      S.gameIcon(game, 'ico-game'),
-      h('h2', null, game.name),
-      h('div', { class: 'help', html: game.help || '<p>' + game.desc + '</p>' }),
+      h('div', { class: 'gs-head' }, S.gameIcon(game), h('div', null, h('h2', null, game.name), h('small', null, App.catLabel(game.cat) + ' · ' + T('How to play', 'Uitleg')))),
       S.controlsHelp ? S.controlsHelp(game) : null,
-      h('div', { class: 'actions' }, S.tutorialButton ? S.tutorialButton(game, close) : null, h('button', { class: 'btn primary', onclick: close }, T('Got it', 'Begrepen'))),
-    ], { wide: true });
+      h('div', { class: 'help help-rules' }, h('h3', null, T('How it works', 'Zo werkt het')), h('div', { html: game.help || '<p>' + game.desc + '</p>' })),
+      h('div', { class: 'actions help-go' }, S.tutorialButton ? S.tutorialButton(game, close) : null, h('button', { class: 'btn primary', onclick: close }, T('Got it', 'Begrepen'))),
+    ], { wide: true, cls: 'help-modal' });
   };
 })(window.App);
