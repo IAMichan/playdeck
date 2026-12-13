@@ -163,11 +163,14 @@
   window.addEventListener('keydown', (e) => {
     if (e.key === '/' && !S.current() && !S.welcome.active() && document.activeElement.tagName !== 'INPUT') {
       e.preventDefault();
-      S.focusSearch();
+      // from any tab the search field in the tab bar (js/shell/nav.js), else this screen's own one (credits)
+      if (document.body.classList.contains('has-tabs')) { S.findGame(); return; }
+      const i = document.querySelector('#app .search input');
+      if (i) i.focus();
     }
   });
-  /** The home screen's search field in view and focused (the "/" key, the search button in the top bar). Focus in the
-      same tap, so a phone opens its keyboard. */
+  /** The home screen's search field in view and focused (the search button in the top bar; the "/" key opens the one in
+      the tab bar). Focus in the same tap, so a phone opens its keyboard. */
   S.focusSearch = function () {
     const i = document.querySelector('.home .search input');
     if (!i) return;

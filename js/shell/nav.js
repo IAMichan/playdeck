@@ -1,7 +1,8 @@
 /* Navigation: the play modes (one list for the home screen and the 'Together' screen) and the tab bar.
    A new mode is one entry in S.modes; the home row and #/together pick it up without layout changes.
    The tab bar sits outside #app, so screens that redraw themselves never lose it; it shows only on the
-   five tab screens (home, daily, together, make, profile) and hides inside games and sub-screens. */
+   four tab screens (home, daily, together, profile) and hides inside games and sub-screens. Make is a mode under
+   Together ('Made by players'), next to the gallery. */
 (function (App) {
   'use strict';
   const { h, icon } = App;
@@ -19,6 +20,7 @@
     { id: 'turns', art: 'clock', color: 'var(--c-board)', title: () => T('At your pace', 'Op je gemak'), sub: () => T('Take turns, whenever it suits you', 'Om de beurt, wanneer het uitkomt'), hash: '#/turns', group: 'together', count: () => (S.turns ? S.turns.count() : 0) },
     { id: 'groups', art: 'groups', color: 'var(--c-trivia)', title: () => T('Groups', 'Groepen'), sub: () => { const n = App.online.groups.cached().length; return n ? T(n === 1 ? '1 group' : n + ' groups', n === 1 ? '1 groep' : n + ' groepen') + T(' · your leaderboards', ' · jullie ranglijsten') : T('Family, class or friends', 'Familie, klas of vrienden'); }, hash: '#/groups', group: 'together' },
     { id: 'friends', art: 'friends', color: 'var(--c-arcade)', title: () => T('Friends', 'Vrienden'), sub: () => T('Rivals and leaderboards', 'Rivalen en ranglijsten'), hash: '#/friends', group: 'together' },
+    { id: 'make', art: 'pencil', color: 'var(--c-logic)', title: () => T('Make', 'Maken'), sub: () => T('Your own puzzles, levels and maps', 'Je eigen puzzels, levels en kaarten'), hash: '#/make', group: 'more' },
     { id: 'build', art: 'sparkle', color: 'var(--p-yellow)', title: () => T('Build with AI', 'Bouwen met AI'), sub: () => T('Describe a game, play it right away', 'Beschrijf een spel, speel het meteen'), hash: '#/build', group: 'more' },
     { id: 'replays', art: 'play', color: 'var(--c-cards)', title: () => T('Replays', 'Herhalingen'), sub: () => T('Watch your board games again', 'Kijk je bordspellen terug'), hash: '#/replay', group: 'more' },
     { id: 'gallery', art: 'star', color: 'var(--c-puzzle)', title: () => T('Gallery', 'Galerij'), sub: () => T('Puzzles and maps made by players', 'Puzzels en kaarten van spelers'), hash: '#/gallery', group: 'more' },
@@ -42,12 +44,15 @@
     ]);
   };
 
-  /* ---------- tab bar ---------- */
+  /* ---------- tab bar ----------
+     Four tabs (Play, Today, Together, Me) with the search button beside them, and above them a strip with the game
+     you played last: one tap and you play on (x puts it away until you play another game). The search button turns
+     the bar into a search field: the tabs fold into one button, the field types into Play's search (the results show
+     on Play, its own field hides meanwhile) and the cross clears the field, or closes it when it is empty. */
   const TABS = [
     { hash: '#/', icon: 'home', label: () => T('Play', 'Spelen') },
     { hash: '#/daily', icon: 'calendar', label: () => T('Today', 'Vandaag') },
     { hash: '#/together', icon: 'users', label: () => T('Together', 'Samen') },
-    { hash: '#/make', icon: 'pencil', label: () => T('Make', 'Maken') },
     { hash: '#/profile', icon: 'user', label: () => T('Me', 'Ik') },
   ];
   /** The tab that belongs to this hash, or null when the tab bar should hide (games, sub-screens, welcome page). */
@@ -56,54 +61,183 @@
     if (path === '') return TABS[0];
     return TABS.find((t) => t.hash === '#/' + path) || null;
   }
+  /** Today's challenge as [done, total] while it is not finished, else null (no badge). */
+  function dailyLeft() {
+    const PR = App.progress;
+    if (!PR || !PR.dailyGames) return null;
+    const total = PR.dailyGames().length, done = PR.dailyDoneCount();
+    return total && done < total ? [done, total] : null;
+  }
+  /** The game played last, for the strip above the tabs: { game, last }, or null (none yet, or put away). */
+  const HIDE = 'resume-hidden';
+  function lastGame() {
+    const meta = S.meta.all();
+    let best = null;
+    for (const id in meta) if (meta[id].last && App.byId[id] && (!best || meta[id].last > meta[best].last)) best = id;
+    if (!best || App.store.get(HIDE, '') === best + ':' + meta[best].last) return null;
+    return { game: App.byId[best], last: meta[best].last };
+  }
+
+  /* search in the bar */
+  let searching = false, field = null;
+  const homeInput = () => document.querySelector('#app .home .search input');
+  /** Types into Play's own search field, which filters the games, and brings the results into view. */
+  function feed(value) {
+    const input = homeInput();
+    if (!input || input.value === value) return;
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    const top = document.querySelector('#app .home .section-h');
+    if (top) top.scrollIntoView({ block: 'start' });
+  }
+  /** iOS lays the keyboard over fixed elements: lift the bar above it while the field is open. */
+  const vv = window.visualViewport;
+  function lift() {
+    if (bar) bar.style.setProperty('--kb', (searching && vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) : 0) + 'px');
+  }
+  if (vv) { vv.addEventListener('resize', lift); vv.addEventListener('scroll', lift); }
+  function closeSearch() {
+    if (!searching) return;
+    searching = false;
+    feed('');
+    S.tabbar.update();
+    lift();
+    window.scrollTo({ top: 0 });
+  }
+  /** The search button: Play with the search field open in the bar. From another tab Play is drawn right away (not on
+      the next hashchange), so the focus still lands inside the tap: only then does a phone open its keyboard. */
+  S.findGame = () => {
+    if (tabFor(location.hash) !== TABS[0]) {
+      const oldURL = location.href;
+      history.pushState(null, '', location.pathname + location.search + TABS[0].hash);
+      window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL, newURL: location.href }));
+    }
+    const input = homeInput();
+    if (!input) return false;
+    searching = true;
+    S.tabbar.update();
+    field.value = input.value;
+    field.focus({ preventScroll: true });
+    lift();
+    return true;
+  };
+
   /* One <nav> for the whole visit, filled again only when its contents change. A home redraw (late scores, votes)
      calls update() while the page may still be gliding from a swipe; iOS places a fixed element that is new at that
      moment at the old scroll position, so a fresh bar would float mid-screen and scroll along until the glide ends. */
-  let bar = null, pill = null, drawn = '';
-  /* The yellow pill under the active tab is one element that stays, so it glides from the old tab to the new one
-     (css/toy.css .tab-pill). Measured in the next frame; a hidden bar measures 0 and is placed when it shows again. */
+  let bar = null, pill = null, drawn = '', shownTab = null;
+  /* The yellow pill behind the active tab's icon is one element that stays, so it glides from the old tab to the new
+     one (css/toy.css .tab-pill). Measured in the next frame; a hidden bar measures 0 and is placed when it shows again.
+     No tabs (the search field in their place): the pill hides and the next tab shows it without a glide. */
   function placePill(glide) {
-    const a = bar && bar.querySelector('a.on');
-    if (!a || !a.offsetWidth) return;
+    if (!bar) return;
+    const ic = bar.querySelector('.tabs a.on .tab-ic');
+    if (!ic) { bar.classList.remove('pill-on'); return; }
+    if (!ic.offsetWidth) return;
+    const b = bar.getBoundingClientRect(), r = ic.getBoundingClientRect();
     pill.classList.toggle('still', !glide || !bar.classList.contains('pill-on'));
-    Object.assign(pill.style, { width: a.offsetWidth + 'px', height: a.offsetHeight + 'px', transform: `translate(${a.offsetLeft}px, ${a.offsetTop}px)` });
+    Object.assign(pill.style, { width: ic.offsetWidth + 'px', height: ic.offsetHeight + 'px', transform: `translate(${r.left - b.left - bar.clientLeft}px, ${r.top - b.top - bar.clientTop}px)` });
     bar.classList.add('pill-on');
+  }
+  function onClick(e) {
+    const t = e.target;
+    const tabLink = t.closest('.tabs a');
+    if (tabLink && !tabLink.classList.contains('on')) App.vibrate(6); // a light tick under the thumb (Settings → haptics)
+    if (t.closest('.tab-find')) { S.findGame(); return; }
+    if (t.closest('.tab-back')) { closeSearch(); return; }
+    if (t.closest('.tab-clear')) {
+      if (!field.value) { closeSearch(); return; }
+      field.value = '';
+      feed('');
+      field.focus({ preventScroll: true });
+      return;
+    }
+    if (t.closest('.resume-x')) {
+      const last = lastGame();
+      if (last) App.store.set(HIDE, last.game.id + ':' + last.last);
+      S.tabbar.update();
+      return;
+    }
+    const a = t.closest('.tabs a.on');
+    if (!a) return;
+    // the tab you are on: back to its top; on Play also back from a category or search to every game
+    e.preventDefault();
+    if (a.getAttribute('href') === TABS[0].hash && S.homeReset && S.homeReset()) return;
+    window.scrollTo({ top: 0, behavior: App.reducedMotion() ? 'auto' : 'smooth' });
+  }
+  function searchRow(tab) {
+    field = h('input', { type: 'search', class: 'tab-input', enterkeyhint: 'search', autocomplete: 'off', placeholder: T(`Search ${App.games.length} games…`, `Zoek in ${App.games.length} spellen…`), 'aria-label': T('Search for a game', 'Zoek een spel') });
+    field.addEventListener('input', () => feed(field.value));
+    field.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); closeSearch(); }
+      else if (e.key === 'Enter') field.blur(); // the keyboard away, the results in view
+    });
+    return h('div', { class: 'tabbar-row' },
+      h('button', { type: 'button', class: 'tab-back', 'aria-label': T('Close search', 'Zoeken sluiten') }, h('span', { class: 'tab-ic' }, icon(tab.icon))),
+      h('div', { class: 'tab-field' }, icon('search'), field,
+        h('button', { type: 'button', class: 'tab-clear', 'aria-label': T('Clear search', 'Zoekopdracht wissen') }, icon('x'))));
+  }
+  function tabsRow(tab, turns, daily) {
+    const me = App.profile.avatar(null, 24);
+    me.setAttribute('aria-hidden', 'true');
+    const extra = (t) => {
+      if (t.hash === '#/daily' && daily) return h('b', { class: 'tab-count', 'aria-hidden': 'true' }, daily[0] + '/' + daily[1]);
+      if (t.hash === '#/together' && turns) return h('i', { class: 'tab-dot', 'aria-hidden': 'true' });
+      return null;
+    };
+    // read after the label by a screen reader (the badge and dot themselves are hidden from it)
+    const name = (t) => {
+      if (t.hash === '#/daily' && daily) return T(`, ${daily[0]} of ${daily[1]} played`, `, ${daily[0]} van ${daily[1]} gespeeld`);
+      if (t.hash === '#/together' && turns) return T(', your move', ', jij bent aan zet');
+      return null;
+    };
+    return h('div', { class: 'tabbar-row' },
+      h('div', { class: 'tabs' }, TABS.map((t) => h('a', { href: t.hash, class: t === tab ? 'on' : '', 'aria-current': t === tab ? 'page' : null },
+        h('span', { class: 'tab-ic' + (t.hash === '#/profile' ? ' tab-me' : '') }, t.hash === '#/profile' ? me : icon(t.icon), extra(t)),
+        h('span', { class: 'tab-label' }, t.label()), name(t) ? h('span', { class: 'tab-sr' }, name(t)) : null))),
+      h('button', { type: 'button', class: 'tab-find', 'aria-label': T('Search games', 'Spellen zoeken'), title: T('Search games (/)', 'Spellen zoeken (/)') }, icon('search')));
+  }
+  function resumeStrip(last) {
+    const g = last.game;
+    return h('div', { class: 'resume' },
+      h('a', { class: 'resume-go', href: '#/' + g.id },
+        S.gameIcon(g, 'resume-ic'),
+        h('span', { class: 'resume-text' }, h('small', null, T('Continue playing', 'Verder spelen')), h('b', null, g.name)),
+        h('span', { class: 'resume-play', 'aria-hidden': 'true' }, icon('play'))),
+      h('button', { type: 'button', class: 'resume-x', 'aria-label': T(`Hide ${g.name}`, `${g.name} verbergen`) }, icon('x')));
   }
   S.tabbar = {
     update() {
       // a game owns the whole screen, also one mounted without its own route (a test, an embed)
       const tab = (S.welcome && S.welcome.active()) || (S.current && S.current()) ? null : tabFor(location.hash);
+      if (tab !== TABS[0]) searching = false; // the search lives on Play
       document.body.classList.toggle('has-tabs', !!tab);
-      if (!tab) { if (bar) bar.hidden = true; return; }
       if (!bar) {
         pill = h('i', { class: 'tab-pill', 'aria-hidden': 'true' });
         bar = h('nav', { class: 'tabbar' }, pill);
-        bar.addEventListener('click', (e) => {
-          const a = e.target.closest('a');
-          if (a && !a.classList.contains('on')) App.vibrate(6); // a light tick under the thumb (Settings → haptics)
-          if (!a || !a.classList.contains('on')) return;
-          // the tab you are on: back to its top; on Play also back from a category or search to every game
-          e.preventDefault();
-          if (a.getAttribute('href') === TABS[0].hash && S.homeReset && S.homeReset()) return;
-          window.scrollTo({ top: 0, behavior: App.reducedMotion() ? 'auto' : 'smooth' });
-        });
+        bar.addEventListener('click', onClick);
         document.body.appendChild(bar);
-        // fonts, language and the desktop dock change the tabs' widths
+        // fonts, language, the strip above the tabs and the desktop dock move the active tab
         if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(() => placePill(false))).observe(bar);
       }
+      if (!tab) { bar.hidden = true; document.body.classList.remove('has-resume', 'tab-searching'); return; }
       const wasHidden = bar.hidden;
       bar.hidden = false;
       const turns = S.turns ? S.turns.count() : 0;
-      const key = [tab.hash, T('Play', 'Spelen'), turns ? 1 : 0].join('|');
+      const daily = dailyLeft();
+      const last = searching ? null : lastGame();
+      const p = App.profile.active() || {};
+      const key = [tab.hash, T('Play', 'Spelen'), turns ? 1 : 0, daily, last && last.game.id + last.last, p.id, p.avatar, p.color, searching].join('|');
+      document.body.classList.toggle('has-resume', !!last);
+      document.body.classList.toggle('tab-searching', searching);
+      bar.classList.toggle('searching', searching);
       if (key === drawn) { if (wasHidden) requestAnimationFrame(() => placePill(false)); return; }
-      const glide = !wasHidden && drawn.split('|')[0] !== tab.hash;
+      const glide = !wasHidden && shownTab !== null && shownTab !== tab;
+      shownTab = tab;
       drawn = key;
       bar.setAttribute('aria-label', T('Main menu', 'Hoofdmenu'));
-      // the tabs are drawn again, the pill stays: removing it would end its glide before it started
-      bar.querySelectorAll('a').forEach((a) => a.remove());
-      bar.append(...TABS.map((t) => h('a', { href: t.hash, class: t === tab ? 'on' : '', 'aria-current': t === tab ? 'page' : null },
-        icon(t.icon), h('span', null, t.label()),
-        t.hash === '#/together' && turns ? h('i', { class: 'tab-dot', 'aria-label': T('Your move', 'Jij bent aan zet') }) : null)));
+      // the rows are drawn again, the pill stays: removing it would end its glide before it started
+      bar.replaceChildren(pill, ...[last ? resumeStrip(last) : null, searching ? searchRow(tab) : tabsRow(tab, turns, daily)].filter(Boolean));
       requestAnimationFrame(() => placePill(glide));
     },
   };

@@ -104,4 +104,5 @@ self.PLAYDECK_GAMES = [
   'stunt-rider',
   'badger-blast',
   'waddle-way',
+  'detective',
 ];

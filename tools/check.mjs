@@ -98,6 +98,11 @@ try {
 // pages for search engines: a page per game and language, a label and colour per category, help within the allow-list
 try {
   const C = catalog(), files = staticFiles(), titles = new Map();
+  // every game has an illustrated tile (art, or js/shell/gameart.js), not just the line icon
+  for (const g of C[Object.keys(ROUTES)[0]].games) {
+    if (!g.art) errors.push(`${g.id}.js: add an illustrated tile in "art" (viewBox 0 0 48 48), in the style of the other games: see "Illustrated tile" in docs/game-contract.md`);
+    else if (g.art.includes('data-placeholder')) warn.push(`${g.id}.js: "art" still has the placeholder object from the template: draw the game's own object (docs/game-contract.md, "Illustrated tile")`);
+  }
   for (const lang of Object.keys(ROUTES)) {
     for (const g of C[lang].games) {
       if (!C[lang].cats[g.cat]) errors.push(`${g.id}.js: category '${g.cat}' is not in App.CATS (js/core/registry.js): use one of ${Object.keys(C[lang].cats).join(', ')}`);
@@ -153,10 +158,10 @@ try {
    (js/shell/display-settings.js, css/app.css; fitting the game itself is in js/shell/fit.js, loaded later); 1120 kB
    leaves room again. About 1122 kB after illustrated tiles for the last five games (js/shell/gameart.js, about 4 kB)
    and the iOS tab bar fix (js/shell/nav.js); 1128 kB leaves room for a few more tiles. About 1129 kB after the free
-   play and level labels in the game bar (js/shell/chrome.js, css/shell.css); 1136 kB leaves room again. About 1138 kB
-   after the gliding tab pill, the search button in the top bar and the 'Surprise me' slot machine (js/shell/nav.js,
-   js/shell/home.js, css/toy.css); 1144 kB leaves room for a few more games. To win room back: load the level map (js/shell/levels.js) on demand. */
-const BUDGET = { startup: 1144 * 1024, gameFile: 300 * 1024, gameMeta: 8 * 1024 };
+   play and level labels in the game bar (js/shell/chrome.js, css/shell.css); 1136 kB leaves room again. About 1143 kB
+   after the new tab bar: the strip with the game played last and the search field in the bar (js/shell/nav.js,
+   css/toy.css); 1150 kB leaves room again. To win room back: load the level map (js/shell/levels.js) on demand. */
+const BUDGET = { startup: 1150 * 1024, gameFile: 300 * 1024, gameMeta: 8 * 1024 };
 const kb = (n) => (n / 1024).toFixed(0) + ' kB';
 const startup = refs.filter((r) => /\.(js|css)$/.test(r) && r !== META_FILE).reduce((n, r) => { try { return n + statSync(join(root, r)).size; } catch { return n; } }, 0);
 if (startup > BUDGET.startup) errors.push(`budget: index.html loads ${kb(startup)} of scripts and CSS before the first screen (budget ${kb(BUDGET.startup)})`);
