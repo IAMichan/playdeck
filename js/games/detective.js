@@ -948,98 +948,196 @@
   }
 
   const css = `
-  .dt { width: 100%; max-width: 760px; margin: 0 auto; display: grid; gap: 12px; text-align: left; }
+  .dt { --dt-acc: var(--c-logic); width: 100%; max-width: 760px; margin: 0 auto; display: grid; gap: 14px; text-align: left; color: var(--ink); }
+  [data-theme="dark"] .dt { --dt-acc: #A78BF0; }
   .dt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .dt h2, .dt h3, .dt h4 { margin: 0; letter-spacing: -.01em; }
+  .dt h2, .dt h3, .dt h4 { margin: 0; font-family: var(--round); color: var(--ink); letter-spacing: -.01em; }
+  .dt h3 { font-size: 17px; font-weight: 850; line-height: 1.25; }
+  .dt h4 { font-size: 12px; font-weight: 850; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
   .dt p { margin: 0; line-height: 1.55; }
-  .dt-card { border: 1px solid var(--line); background: var(--surface); border-radius: var(--r); padding: 14px; display: grid; gap: 10px; }
-  .dt-file { background: var(--p-paper); color: var(--ill-ink); border: 2px solid var(--ill-ink); box-shadow: 0 4px 0 var(--ill-shadow); }
-  [data-theme="dark"] .dt-file { box-shadow: 0 4px 0 rgba(0, 0, 0, .6); }
-  .dt-file .dt-meta { color: #5b5560; }
-  .dt-meta { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
-  .dt-tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px; border: 1.5px solid currentColor; }
-  .dt-cases { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
-  .dt-case { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 6px; padding: 16px; border-radius: var(--r); background: var(--p-paper); color: var(--ill-ink); border: 2px solid var(--ill-ink); box-shadow: 0 4px 0 var(--ill-shadow); transition: transform .08s; }
-  [data-theme="dark"] .dt-case { box-shadow: 0 4px 0 rgba(0, 0, 0, .6); }
-  .dt-case:active { transform: translateY(2px); }
-  .dt-case:focus-visible { outline: 3px solid var(--c-logic); outline-offset: 3px; }
-  .dt-case h3 { font-size: 19px; font-family: Georgia, "Times New Roman", serif; }
-  .dt-case .dt-meta { color: #5b5560; }
-  .dt-case .dt-teaser { font-size: 14px; line-height: 1.45; color: #3b3640; }
-  .dt-case .dt-best { font-size: 13px; font-weight: 600; }
-  .dt-head { display: grid; gap: 4px; }
-  .dt-head h2 { font-family: Georgia, "Times New Roman", serif; font-size: 22px; }
-  .dt-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: var(--r); background: var(--accent-soft); border: 1px solid var(--line); position: sticky; top: 0; z-index: 2; }
-  .dt-tabs button { all: unset; box-sizing: border-box; cursor: pointer; text-align: center; padding: 8px 2px; border-radius: var(--r-sm); font-size: 13px; font-weight: 600; color: var(--muted); position: relative; min-height: 40px; display: grid; place-items: center; }
-  .dt-tabs button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
-  .dt-tabs button:focus-visible { outline: 2px solid var(--ink); }
-  .dt-dot { position: absolute; top: 3px; right: 4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 99px; background: var(--c-logic); color: #fff; font-size: 10px; line-height: 16px; }
-  .dt-list { display: grid; gap: 8px; }
-  .dt-item { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 12px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); }
-  .dt-item:hover { border-color: var(--muted); }
-  .dt-item:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-  .dt-item small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
-  .dt-item .dt-count { font-size: 12px; color: var(--muted); white-space: nowrap; }
-  .dt-ava { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 15px; background: var(--accent-soft); border: 2px solid var(--dt-c, var(--line)); color: var(--ink); flex: none; }
-  .dt-ava.big { width: 52px; height: 52px; font-size: 18px; }
-  .dt-who { display: flex; gap: 12px; align-items: center; }
-  .dt-quote { font-style: italic; font-family: Georgia, "Times New Roman", serif; }
-  .dt-acts { display: grid; gap: 6px; }
-  .dt-act { all: unset; box-sizing: border-box; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 10px 12px; border-radius: var(--r-md); border: 1.5px dashed var(--muted); font-size: 14.5px; }
-  .dt-act:hover { border-style: solid; }
-  .dt-act:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-  .dt-act[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
-  .dt-act .dt-cost { font-size: 12px; color: var(--muted); white-space: nowrap; }
-  .dt-log { display: grid; gap: 10px; }
-  .dt-entry { display: grid; gap: 4px; padding: 10px 12px; border-left: 3px solid var(--line); }
-  .dt-entry.last { border-left-color: var(--c-logic); background: var(--accent-soft); border-radius: 0 var(--r-sm) var(--r-sm) 0; }
-  .dt-entry .q { font-weight: 600; font-size: 14px; }
-  .dt-entry .a { font-size: 14.5px; line-height: 1.55; }
-  .dt-got { font-size: 12.5px; color: var(--muted); }
-  .dt-got b { color: var(--ink); }
+  .dt-stack { display: grid; gap: 12px; min-width: 0; }
+  .dt-card { min-width: 0; display: grid; gap: 12px; padding: 16px; border: 2px solid var(--edge); border-radius: var(--r); background: var(--surface); box-shadow: var(--toy); }
+  .dt-card-h { display: flex; align-items: center; gap: 10px; }
+  .dt-muted { color: var(--muted); font-size: 13.5px; }
+
+  /* small pieces: icon tile, chips, avatars */
+  .dt-ic { --dt-c: var(--c-logic); flex: none; width: 36px; height: 36px; display: grid; place-items: center; border: 2px solid var(--edge); border-radius: 11px; background: color-mix(in srgb, var(--dt-c) 24%, var(--surface)); color: var(--ink); box-shadow: var(--toy-sm); }
+  .dt-ic svg { width: 18px; height: 18px; stroke-width: 2.3; }
+  .dt-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .dt-chip { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border: 2px solid var(--edge); border-radius: 99px; background: var(--surface); color: var(--ink); font: 800 12.5px/1 var(--round); white-space: nowrap; }
+  .dt-chip svg { width: 13px; height: 13px; stroke-width: 2.6; }
+  .dt-chip.acc { background: color-mix(in srgb, var(--c-logic) 24%, var(--surface)); }
+  .dt-chip.hi { background: var(--hi); color: var(--hi-ink); }
+  .dt-chip.ok { background: var(--ok-soft); }
+  .dt-chip.bad { background: var(--bad-soft); }
+  .dt-chip.soft { background: var(--surface-2); color: var(--ink-2); border-color: var(--line-2); }
+  .dt-new { display: inline-grid; place-items: center; height: 20px; padding: 0 7px; border: 2px solid var(--edge); border-radius: 99px; background: #BD4378; color: #fff; font: 800 10.5px/1 var(--round); letter-spacing: .03em; text-transform: uppercase; }
+  .dt-ava { --dt-c: var(--p-blue); flex: none; width: 46px; height: 46px; display: grid; place-items: center; border: 2px solid var(--edge); border-radius: 50%; background: color-mix(in srgb, var(--dt-c) 32%, var(--surface)); color: var(--ink); font: 900 15px/1 var(--round); box-shadow: var(--toy-sm); }
+  .dt-ava.big { width: 64px; height: 64px; font-size: 21px; }
+  .dt-ava.sm { width: 32px; height: 32px; font-size: 11.5px; box-shadow: none; }
+
+  /* the case file at the top of the Case tab */
+  .dt-hero { padding: 0; gap: 0; grid-template-columns: minmax(0, 1fr) 128px; overflow: hidden; }
+  .dt-hero-body { padding: 18px; display: grid; gap: 8px; align-content: center; }
+  .dt-hero h2 { font-size: clamp(23px, 5.4vw, 31px); font-weight: 900; line-height: 1.08; }
+  .dt-where { color: var(--ink-2); font-size: 14px; font-weight: 600; }
+  .dt-hero-art { display: grid; place-items: center; padding: 12px; border-left: 2px solid var(--edge); background: color-mix(in srgb, var(--c-logic) 24%, var(--surface-2)) var(--dots); background-size: 14px 14px; }
+  .dt-hero-art .gi { width: 88px; height: 88px; }
+  .dt-hero-art svg { width: 100%; height: 100%; }
+  @media (max-width: 460px) { .dt-hero { grid-template-columns: minmax(0, 1fr) 84px; } .dt-hero-art .gi { width: 60px; height: 60px; } .dt-hero-body { padding: 14px; } }
+  .dt-intro { gap: 10px; }
+  .dt-task { grid-template-columns: auto minmax(0, 1fr); align-items: start; background: color-mix(in srgb, var(--hi) 26%, var(--surface)); }
+  .dt-task .dt-ic { --dt-c: var(--hi); }
+  .dt-task b { font-family: var(--round); font-size: 15.5px; }
+  .dt-prog { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .dt-prog div { display: grid; gap: 2px; padding: 10px 12px; border: 2px solid var(--edge); border-radius: var(--r-md); background: var(--surface-2); }
+  .dt-prog b { font: 900 21px/1.1 var(--round); font-variant-numeric: tabular-nums; }
+  .dt-prog span { color: var(--muted); font-size: 12px; font-weight: 700; }
+  .dt-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .dt-btns .btn { flex: 1 1 auto; }
+  .dt-hintcard { background: color-mix(in srgb, var(--warn) 12%, var(--surface)); }
+  .dt-hintcard .dt-ic { --dt-c: var(--warn); }
+  .dt-hintcard ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; line-height: 1.5; }
+
+  /* tabs: the same segmented look as the shell, with an icon per part */
+  .dt-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; padding: 3px; border: 2px solid var(--edge); border-radius: 16px; background: var(--surface-2); box-shadow: var(--toy-sm); }
+  .dt-tabs button { all: unset; box-sizing: border-box; position: relative; cursor: pointer; display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 52px; padding: 5px 2px; border-radius: 12px; color: var(--ink-2); font: 800 11.5px/1.1 var(--round); text-align: center; }
+  .dt-tabs button svg { width: 19px; height: 19px; stroke-width: 2.3; }
+  .dt-tabs button:hover { background: var(--surface); }
+  .dt-tabs button[aria-pressed="true"] { background: var(--hi); color: var(--hi-ink); box-shadow: 0 0 0 2px var(--edge); }
+  .dt-tabs button:focus-visible { outline: 3px solid var(--c-puzzle); outline-offset: -3px; }
+  .dt-tabs .dt-new { position: absolute; top: 1px; left: calc(50% + 6px); }
+  @media (min-width: 600px) { .dt-tabs button { grid-auto-flow: column; gap: 7px; min-height: 44px; font-size: 13.5px; } .dt-tabs .dt-new { top: -8px; left: auto; right: 2px; } }
+
+  /* places and people: tiles that open a page */
+  .dt-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+  .dt-tile { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 12px; align-items: center; align-content: start; padding: 12px 14px; border: 2px solid var(--edge); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--toy); transition: transform .12s var(--ease), box-shadow .12s var(--ease); }
+  .dt-tile:hover { transform: translateY(-2px); box-shadow: var(--toy-up); }
+  .dt-tile:active { transform: translateY(3px); box-shadow: none; }
+  .dt-tile:focus-visible { outline: 3px solid var(--c-puzzle); outline-offset: 2px; }
+  .dt-tile > .dt-ic, .dt-tile > .dt-ava { grid-row: 1 / span 3; align-self: start; }
+  .dt-tile b { font: 850 15.5px/1.25 var(--round); color: var(--ink); }
+  .dt-tile small { color: var(--muted); font-size: 13px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .dt-tile .dt-chips { margin-top: 5px; }
+  .dt-tile.done { background: var(--surface-2); box-shadow: var(--toy-sm); }
+  .dt-sec { display: grid; gap: 10px; }
+  .dt-sec > h4 { display: flex; align-items: center; gap: 8px; }
+
+  /* a place or a person */
   .dt-back { justify-self: start; }
-  .dt-show { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .dt-show select { flex: 1 1 200px; min-width: 0; height: 38px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; padding: 0 8px; }
-  .dt-clue { display: grid; gap: 3px; padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); }
-  .dt-clue h4 { font-size: 14.5px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
-  .dt-clue p { font-size: 14px; }
-  .dt-clue .src { font-size: 12px; color: var(--muted); }
-  .dt-clue.lie { border-color: var(--bad); background: var(--bad-soft); }
-  .dt-clue.lie h4 span:first-child { text-decoration: line-through; }
-  .dt-new { font-size: 11px; font-weight: 700; color: var(--c-logic); text-transform: uppercase; letter-spacing: .04em; }
-  .dt-liemark { font-size: 11px; font-weight: 700; color: var(--bad); text-transform: uppercase; letter-spacing: .04em; }
-  .dt-notes textarea { width: 100%; min-height: 110px; box-sizing: border-box; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; padding: 10px; resize: vertical; }
-  .dt-hint { border: 1.5px solid var(--warn); background: color-mix(in srgb, var(--warn) 8%, transparent); }
-  .dt fieldset { border: 1px solid var(--line); border-radius: var(--r); padding: 12px; margin: 0; display: grid; gap: 6px; }
-  .dt legend { font-weight: 700; padding: 0 6px; }
-  .dt-opt { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: var(--r-sm); cursor: pointer; font-size: 14.5px; line-height: 1.45; }
-  .dt-opt:hover { background: var(--accent-soft); }
-  .dt-opt input { margin-top: 3px; width: 18px; height: 18px; flex: none; accent-color: var(--c-logic); }
-  .dt-opt.off { opacity: .5; }
-  .dt-confirm { border: 2px solid var(--bad); }
-  .dt-btns { display: flex; gap: 8px; flex-wrap: wrap; }
-  .dt-verdict { font-family: Georgia, "Times New Roman", serif; font-size: 24px; }
-  .dt-score { font-size: 44px; font-weight: 800; letter-spacing: -.02em; }
-  .dt-score small { font-size: 18px; color: var(--muted); font-weight: 600; }
-  .dt-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  .dt-table td { padding: 6px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  .dt-table td:last-child { text-align: right; font-weight: 700; white-space: nowrap; }
-  .dt-time { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 14px; margin: 0; }
-  .dt-time dt { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .dt-time dd { margin: 0; }
-  .dt-why { display: grid; gap: 6px; padding: 0; margin: 0; list-style: none; font-size: 14px; }
-  .dt-why li { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
-  .dt-mark { font-weight: 700; }
-  .dt-mark.ok { color: var(--ok); }
-  .dt-mark.no { color: var(--muted); }
-  .dt-out { border: 1.5px solid var(--bad); background: var(--bad-soft); }
-  @media (max-width: 420px) { .dt-tabs button { font-size: 11.5px; } .dt-card { padding: 12px; } }
+  .dt-who { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; }
+  .dt-who h3 { font-size: 21px; font-weight: 900; }
+  .dt-who .dt-chips { margin-top: 6px; }
+  .dt-quote { position: relative; margin: 2px 0 0; padding: 10px 14px; border: 2px solid var(--edge); border-radius: 14px; background: var(--surface-2); font-style: italic; color: var(--ink-2); }
+  .dt-quote::before { content: ""; position: absolute; top: -9px; left: 22px; width: 14px; height: 14px; background: var(--surface-2); border-left: 2px solid var(--edge); border-top: 2px solid var(--edge); transform: rotate(45deg); }
+
+  /* conversation: your questions right, the answers left */
+  .dt-thread { display: grid; gap: 10px; }
+  .dt-q { justify-self: end; max-width: 86%; padding: 8px 12px; border: 2px solid var(--edge); border-radius: 15px 15px 4px 15px; background: color-mix(in srgb, var(--hi) 38%, var(--surface)); font-weight: 700; font-size: 14px; line-height: 1.4; }
+  .dt-a { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: end; max-width: 94%; }
+  .dt-a > .dt-ic { width: 32px; height: 32px; box-shadow: none; }
+  .dt-a > .dt-ic svg { width: 16px; height: 16px; }
+  .dt-bubble { display: grid; gap: 8px; padding: 10px 13px; border: 2px solid var(--edge); border-radius: 15px 15px 15px 4px; background: var(--surface-2); font-size: 14.5px; line-height: 1.55; }
+  .dt-a.last .dt-bubble { box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-logic) 40%, transparent); }
+  .dt-gain { display: flex; flex-wrap: wrap; gap: 5px; }
+  .dt-gain .dt-chip { height: auto; min-height: 24px; padding: 3px 9px; white-space: normal; line-height: 1.25; border-width: 1.5px; }
+
+  /* things to do: each costs time on the case clock */
+  .dt-acts { display: grid; gap: 8px; }
+  .dt-act { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 11px 12px 11px 14px; border: 2px solid var(--edge); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--toy-sm); font-size: 14.5px; font-weight: 650; line-height: 1.35; transition: transform .1s, box-shadow .1s, background .15s; }
+  .dt-act:hover { transform: translateY(-1px); box-shadow: var(--toy); background: color-mix(in srgb, var(--hi) 14%, var(--surface)); }
+  .dt-act:active { transform: translateY(2px); box-shadow: none; }
+  .dt-act:focus-visible { outline: 3px solid var(--c-puzzle); outline-offset: 2px; }
+  .dt-act[aria-disabled="true"] { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; background: var(--surface); }
+  .dt-cost { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 99px; background: var(--surface-3); color: var(--ink-2); font: 800 12px/1 var(--round); white-space: nowrap; }
+  .dt-cost svg { width: 13px; height: 13px; stroke-width: 2.5; }
+  .dt-show { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .dt-show .choice { flex: 1 1 220px; min-width: 0; }
+  .dt-show .choice-btn { width: 100%; justify-content: space-between; }
+  .dt-show .choice-btn > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dt-empty { padding: 12px 14px; border: 2px dashed var(--line-2); border-radius: var(--r-md); color: var(--muted); font-size: 14px; }
+
+  /* notebook */
+  .dt-filter { justify-self: start; max-width: 100%; }
+  .dt-clue { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 12px; padding: 12px 14px; border: 2px solid var(--edge); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--toy-sm); }
+  .dt-clue > .dt-ic { grid-row: 1 / span 3; width: 32px; height: 32px; box-shadow: none; }
+  .dt-clue > .dt-ic svg { width: 16px; height: 16px; }
+  .dt-cn { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font: 850 15px/1.3 var(--round); }
+  .dt-clue p { font-size: 14px; color: var(--ink-2); }
+  .dt-src { color: var(--muted); font-size: 12px; font-weight: 700; }
+  .dt-clue.lie { background: var(--bad-soft); }
+  .dt-clue.lie .dt-cn > span:first-child { text-decoration: line-through; text-decoration-thickness: 2px; }
+  .dt-notes textarea { width: 100%; min-height: 120px; box-sizing: border-box; padding: 12px; border: 2px solid var(--edge); border-radius: var(--r-md); background: var(--surface-2); color: var(--ink); font: inherit; font-size: 14.5px; line-height: 1.5; resize: vertical; }
+  .dt-notes textarea:focus { outline: none; box-shadow: 0 0 0 4px var(--accent-soft); }
+
+  /* accusation */
+  .dt-warn { grid-template-columns: auto minmax(0, 1fr); align-items: start; background: var(--bad-soft); }
+  .dt-warn .dt-ic { --dt-c: var(--bad); }
+  .dt-step { margin: 0; min-inline-size: 0; }
+  .dt-step legend { float: left; width: 100%; display: flex; align-items: center; gap: 10px; padding: 0; font: 850 17px/1.25 var(--round); }
+  .dt-step legend + * { clear: both; }
+  .dt-num { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border: 2px solid var(--edge); border-radius: 50%; background: var(--surface-2); font: 900 14px/1 var(--round); }
+  .dt-num svg { width: 15px; height: 15px; stroke-width: 3; }
+  .dt-step.ok .dt-num { background: var(--hi); color: var(--hi-ink); }
+  .dt-step legend small { margin-left: auto; color: var(--muted); font: 700 12.5px/1 var(--font); }
+  .dt-picks { display: grid; gap: 8px; }
+  .dt-picks.cols { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
+  .dt-pick { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; padding: 10px 12px; border: 2px solid var(--edge); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--toy-sm); cursor: pointer; font-size: 14.5px; line-height: 1.4; transition: background .15s, transform .1s, box-shadow .1s; }
+  .dt-pick:active { transform: translateY(2px); box-shadow: none; }
+  .dt-pick input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+  .dt-pick:has(input:checked) { background: color-mix(in srgb, var(--hi) 42%, var(--surface)); }
+  .dt-pick:has(input:focus-visible) { outline: 3px solid var(--c-puzzle); outline-offset: 2px; }
+  .dt-pick.off { opacity: .45; }
+  .dt-pick small { display: block; color: var(--muted); font-size: 12.5px; }
+  .dt-pick .dt-ava { width: 36px; height: 36px; font-size: 13px; box-shadow: none; }
+  .dt-box { flex: none; width: 22px; height: 22px; display: grid; place-items: center; border: 2px solid var(--edge); border-radius: 7px; background: var(--surface); color: transparent; }
+  .dt-box.round { border-radius: 50%; }
+  .dt-box svg { width: 14px; height: 14px; stroke-width: 3.2; }
+  .dt-pick input:checked ~ .dt-box { background: var(--edge); color: var(--surface); }
+  .dt-pick .dt-pickmain { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .dt-confirm { background: var(--bad-soft); }
+  .dt-submit { width: 100%; }
+  .dt-submit[aria-disabled="true"] { filter: saturate(.4); opacity: .75; }
+
+  /* the reveal */
+  .dt-verdict { justify-items: center; text-align: center; gap: 10px; padding: 22px 16px; background: color-mix(in srgb, var(--ok) 16%, var(--surface)); }
+  .dt-verdict.no { background: color-mix(in srgb, var(--bad) 14%, var(--surface)); }
+  .dt-verdict h2 { font-size: clamp(22px, 5vw, 28px); font-weight: 900; line-height: 1.15; }
+  .dt-score { font: 900 60px/1 var(--round); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .dt-score small { font-size: 20px; color: var(--muted); font-weight: 800; letter-spacing: 0; }
+  .dt-stars { display: flex; gap: 6px; }
+  .dt-stars svg { width: 32px; height: 32px; color: var(--line-2); }
+  .dt-stars .on { color: var(--hi); filter: drop-shadow(0 2px 0 var(--edge)); }
+  .dt-rows { display: grid; gap: 0; }
+  .dt-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 2px dashed var(--line); font-size: 14.5px; }
+  .dt-row:last-child { border-bottom: 0; }
+  .dt-row .pts { font: 850 15px/1 var(--round); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .dt-row.total { border-top: 2px solid var(--edge); border-bottom: 0; margin-top: 4px; padding-top: 12px; font-weight: 800; }
+  .dt-mark { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border: 2px solid var(--edge); border-radius: 50%; }
+  .dt-mark svg { width: 13px; height: 13px; stroke-width: 3.2; }
+  .dt-mark.ok { background: var(--ok-soft); color: var(--ok); }
+  .dt-mark.no { background: var(--bad-soft); color: var(--bad); }
+  .dt-mark.na { border-color: transparent; }
+  .dt-truth dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; margin: 0; font-size: 14.5px; }
+  .dt-truth dt { font-weight: 800; font-family: var(--round); }
+  .dt-truth dd { margin: 0; }
+  .dt-time { position: relative; display: grid; gap: 12px; margin: 0; padding: 0 0 0 22px; list-style: none; }
+  .dt-time::before { content: ""; position: absolute; left: 6px; top: 6px; bottom: 6px; width: 2px; background: var(--line-2); }
+  .dt-time li { position: relative; display: grid; gap: 2px; font-size: 14.5px; line-height: 1.5; }
+  .dt-time li::before { content: ""; position: absolute; left: -22px; top: 4px; width: 10px; height: 10px; border: 2px solid var(--edge); border-radius: 50%; background: var(--hi); }
+  .dt-time b { font: 850 13px/1.2 var(--round); font-variant-numeric: tabular-nums; color: var(--ink-2); }
+  .dt-why { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .dt-why li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; font-size: 14.5px; line-height: 1.5; }
+  .dt-next { background: color-mix(in srgb, var(--c-logic) 14%, var(--surface)); }
   `;
 
   const TUNE = [
     { key: 'time', name: T('Time available', 'Beschikbare tijd'), desc: T('How many actions fit on the case clock.', 'Hoeveel acties er op de klok van de zaak passen.'), min: 0.5, max: 2, step: 0.25, def: 1, restart: true, fmt: pct },
     { key: 'hintcost', name: T('Points per hint', 'Punten per hint'), min: 0, max: 10, step: 1, def: 5 },
   ];
+  /* an icon per place (by id; others get the magnifier) and a colour per tile */
+  const PLACE_IC = { workshop: 'pencil', kitchen: 'flame', pieterroom: 'home', adriaanroom: 'home', cafe: 'users', gallery: 'image', studio: 'pencil', office: 'mail', corridor: 'arrowR', pub: 'users', home: 'home', beach: 'sun', light: 'bulb', cottage: 'home', harbour: 'flag', dunes: 'globe' };
+  const TINTS = ['var(--p-orange)', 'var(--p-teal)', 'var(--p-blue)', 'var(--p-green)', 'var(--p-pink)', 'var(--p-purple)'];
   const AVA = ['var(--p-red)', 'var(--p-blue)', 'var(--p-green)', 'var(--p-orange)', 'var(--p-purple)', 'var(--p-teal)', 'var(--p-pink)'];
   const initials = (name) => name.replace(/^(Dr|Mrs|Mr|Baron)\.? /, '').split(/\s+/).filter((w) => /^[A-ZÀ-Þ]/.test(w)).slice(0, 2).map((w) => w[0]).join('');
 
@@ -1102,21 +1200,40 @@
     tune: TUNE,
 
     mount(root, ctx) {
-      const { h } = ctx;
+      const { h, icon } = ctx;
       const lvl = ctx.mode === 'level';
       const hintCost = () => ctx.tune('hintcost');
+      // the case: fixed in a level; in free play the one chosen above the case (the first unsolved one at the start)
+      const firstOpen = (CASES.find((c) => !ctx.stat('solved:' + c.id, 0)) || CASES[0]).id;
+      const C = BY_ID[lvl ? ctx.option('case', CASES[0].id) : ctx.setting('case', firstOpen)] || CASES[0];
+      const budget = Math.max(8, Math.round(C.budget * ctx.tune('time')));
+      // progress is kept per case, so switching cases never throws an investigation away
+      const saved = ctx.load();
+      const files = saved && saved.cases && typeof saved.cases === 'object' ? saved.cases : {};
+      const blank = () => ({ c: C.id, found: C.begin.slice(), fresh: [], done: {}, lies: [], log: [], used: 0, hints: 0, hintLog: [], notes: '' });
+      const old = files[C.id];
+      const st = old && !old.result && Array.isArray(old.found) ? Object.assign(blank(), old) : blank();
+      let view = { tab: 'case' };
+
       const live = h('div', { class: 'dt-sr', 'aria-live': 'polite' });
       const box = h('div', { class: 'dt' });
-      root.append(box, live);
-      let C = null, st = null, view = null, bar = null, budget = 0;
       const say = (text) => { live.textContent = ''; ctx.timeout(() => { live.textContent = text; }, 30); };
+      const bar = ctx.bar([
+        { key: 'time', label: T('Clock', 'Klok'), value: clockOf(C.start) },
+        { key: 'left', label: T('Actions left', 'Acties over'), value: budget },
+        { key: 'clues', label: T('Clues', 'Sporen'), value: C.begin.length },
+      ]);
+      const caseRow = lvl ? null : h('div', { class: 'g-row' }, ctx.choice(CASES.map((c, i) => [c.id, (i + 1) + '. ' + L(c.title) + (ctx.stat('solved:' + c.id, 0) ? ' ✓' : '')]), C.id, (v) => { ctx.setSetting('case', v); ctx.restart(); }, T('Case', 'Zaak')));
+      const main = h('div', { class: 'dt-stack' });
+      box.append(bar, caseRow || '', main);
+      root.append(box, live);
 
       ctx.onHint(giveHint);
-      ctx.canHint(false);
+      ctx.canHint(true);
       ctx.on(document, 'keydown', (e) => {
-        if (!C || st.result || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (st.result || e.ctrlKey || e.metaKey || e.altKey) return;
         const tag = (e.target && e.target.tagName) || '';
-        if (/INPUT|TEXTAREA|SELECT/.test(tag) || document.querySelector('.modal-bg')) return;
+        if (/INPUT|TEXTAREA|SELECT/.test(tag) || document.querySelector('.modal-bg, .choice-menu')) return;
         const i = '12345'.indexOf(e.key);
         if (i < 0) return;
         e.preventDefault();
@@ -1128,48 +1245,11 @@
       const has = (needs) => !needs || needs.every(found);
       const timeLeft = () => Math.max(0, budget - st.used);
       const nameOf = (pid) => { const p = C.people.find((x) => x.id === pid); return p ? p.name : ''; };
-      function save() { if (!st.result) ctx.save(st); }
-
-
-      /* ---------- the case files ---------- */
-      function picker() {
-        C = null; st = null;
-        ctx.canHint(false);
-        const saved = ctx.load();
-        box.replaceChildren(
-          h('div', { class: 'dt-head' },
-            h('h2', null, T('Case files', 'Dossiers')),
-            h('p', { class: 'dt-meta' }, T('Pick a case. Every case has one fixed solution that you can find with the clues in it.', 'Kies een zaak. Elke zaak heeft één vaste oplossing die je kunt vinden met de aanwijzingen erin.'))),
-          h('div', { class: 'dt-cases' }, CASES.map((c, i) => {
-            const best = ctx.best('case:' + c.id);
-            const busy = saved && saved.c === c.id && !saved.result;
-            return h('button', { type: 'button', class: 'dt-case', onclick: () => openCase(c) },
-              h('div', { class: 'dt-meta' }, h('span', { class: 'dt-tag' }, T(`Case ${i + 1}`, `Zaak ${i + 1}`)), h('span', null, KIND[c.kind]), h('span', null, '· ' + DIFF[c.diff])),
-              h('h3', null, L(c.title)),
-              h('div', { class: 'dt-meta' }, L(c.where)),
-              h('p', { class: 'dt-teaser' }, L(c.intro[0]).split('. ')[0] + '.'),
-              h('div', { class: 'dt-best' }, busy ? T('In progress: tap to continue', 'Bezig: tik om verder te gaan') : best != null ? T(`Best: ${best}/100`, `Beste: ${best}/100`) : T('Unsolved', 'Onopgelost')));
-          })));
-      }
-
-      function openCase(c) {
-        C = c;
-        budget = Math.max(8, Math.round(c.budget * ctx.tune('time')));
-        const saved = ctx.load();
-        if (saved && saved.c === c.id && !saved.result && Array.isArray(saved.found)) {
-          st = Object.assign({ fresh: [], done: {}, lies: [], log: [], hintLog: [], notes: '', used: 0, hints: 0 }, saved);
-        } else {
-          st = { c: c.id, found: c.begin.slice(), fresh: [], done: {}, lies: [], log: [], used: 0, hints: 0, hintLog: [], notes: '' };
-        }
-        view = { tab: 'case' };
-        ctx.canHint(true);
-        bar = ctx.bar([
-          { key: 'time', label: T('Time', 'Tijd'), value: clockOf(c.start) },
-          { key: 'left', label: T('Actions left', 'Acties over'), value: budget },
-          { key: 'clues', label: T('Clues', 'Sporen'), value: 0 },
-        ]);
-        save();
-        draw();
+      const spotKey = (p, s) => 'spot:' + p.id + ':' + s.id;
+      const askKey = (p, a) => 'ask:' + p.id + ':' + a.id;
+      function save() {
+        if (st.result) delete files[C.id]; else files[C.id] = st;
+        ctx.save({ cases: files });
       }
 
       /* ---------- doing things ---------- */
@@ -1184,8 +1264,7 @@
           news.forEach((id) => { st.found.push(id); st.fresh.push(id); });
           const exposed = (res.exposes || []).filter((id) => !st.lies.includes(id));
           st.lies.push(...exposed);
-          const shownLies = exposed.filter(found);
-          if (shownLies.length) { ctx.sfx.good(); ctx.vibrate(30); ctx.toast(T('Lie exposed!', 'Leugen ontmaskerd!')); }
+          if (exposed.some(found)) { ctx.sfx.good(); ctx.vibrate(30); ctx.toast(T('Lie exposed!', 'Leugen ontmaskerd!')); }
           else if (news.length) { ctx.sfx.tap(); ctx.toast(news.length === 1 ? T('New clue: ', 'Nieuwe aanwijzing: ') + L(C.clues[news[0]].n) : T(`${news.length} new clues`, `${news.length} nieuwe aanwijzingen`)); }
           else ctx.sfx.tap();
           if (timeLeft() === 0) ctx.toast(T('Time is up. Make your accusation.', 'De tijd is op. Doe je beschuldiging.'));
@@ -1194,13 +1273,12 @@
         view.last = key;
         draw();
         say(L(res.a));
-        const el = box.querySelector('.dt-entry.last');
+        const el = box.querySelector('.dt-a.last');
         if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', behavior: App.reducedMotion() ? 'auto' : 'smooth' });
       }
 
       function giveHint() {
-        if (!C || st.result) return false;
-        if (st.hints >= 3) return false;
+        if (st.result || st.hints >= 3) return false;
         const hint = C.hints.find((x) => !x.until || !found(x.until));
         if (!hint) return false;
         st.hints++;
@@ -1213,221 +1291,271 @@
       }
 
       const TABS = [
-        ['case', T('Case', 'Zaak')],
-        ['places', T('Places', 'Plekken')],
-        ['people', T('People', 'Mensen')],
-        ['notes', T('Notes', 'Notities')],
-        ['accuse', T('Accuse', 'Beschuldig')],
+        ['case', T('Case', 'Zaak'), 'flag'],
+        ['places', T('Places', 'Plekken'), 'search'],
+        ['people', T('People', 'Mensen'), 'users'],
+        ['notes', T('Notes', 'Notities'), 'pencil'],
+        ['accuse', T('Accuse', 'Beschuldig'), 'swords'],
       ];
-      function go(v) { view = v; draw(); const f = box.querySelector('[data-focus]') || box.querySelector('.dt-panel h3'); if (f) f.focus({ preventScroll: false }); }
+      function go(v) {
+        view = v;
+        draw();
+        const f = main.querySelector('[data-focus]');
+        if (f) f.focus({ preventScroll: true });
+        const top = box.querySelector('.dt-tabs');
+        if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: 'start', behavior: App.reducedMotion() ? 'auto' : 'smooth' });
+      }
+
+      /* ---------- small pieces ---------- */
+      const chip = (cls, ...kids) => h('span', { class: 'dt-chip ' + (cls || '') }, ...kids);
+      const tileIcon = (name, color) => h('span', { class: 'dt-ic', style: color ? { '--dt-c': color } : null, 'aria-hidden': 'true' }, icon(name));
+      const heading = (text, ic, color) => h('div', { class: 'dt-card-h' }, ic ? tileIcon(ic, color) : null, h('h3', { tabindex: '-1', 'data-focus': '' }, text));
+      function avatar(p, size) {
+        const i = C.people.indexOf(p);
+        return h('span', { class: 'dt-ava' + (size ? ' ' + size : ''), style: { '--dt-c': AVA[i % AVA.length] }, 'aria-hidden': 'true' }, initials(p.name));
+      }
+      const back = (label, tab) => ctx.btn(label, () => go({ tab }), 'sm ghost dt-back', 'back');
 
       /* ---------- drawing ---------- */
       function draw() {
-        if (!C) return;
         bar.set('time', clockOf(C.start + st.used * C.step));
         bar.set('left', timeLeft());
         bar.set('clues', st.found.length);
-        if (st.result) { box.replaceChildren(bar, reveal()); return; }
+        if (st.result) { main.replaceChildren(h('div', { class: 'dt-stack' }, reveal())); return; }
         const fresh = st.fresh.length;
-        const tabs = h('nav', { class: 'dt-tabs', 'aria-label': T('Parts of the case', 'Onderdelen van de zaak') }, TABS.map(([id, label]) =>
-          h('button', { type: 'button', 'aria-pressed': String(view.tab === id), onclick: () => go({ tab: id }) },
-            label, id === 'notes' && fresh ? h('span', { class: 'dt-dot', 'aria-label': T(`${fresh} new`, `${fresh} nieuw`) }, String(fresh)) : null)));
+        const tabs = h('nav', { class: 'dt-tabs', 'aria-label': T('Parts of the case', 'Onderdelen van de zaak') }, TABS.map(([id, label, ic], i) =>
+          h('button', { type: 'button', 'aria-pressed': String(view.tab === id), title: label + ' (' + (i + 1) + ')', onclick: () => go({ tab: id }) },
+            icon(ic), h('span', null, label),
+            id === 'notes' && fresh ? h('span', { class: 'dt-new', 'aria-label': T(`${fresh} new`, `${fresh} nieuw`) }, '+' + fresh) : null)));
         let panel;
         if (view.tab === 'places') panel = view.place ? placePanel(C.places.find((p) => p.id === view.place)) : placesPanel();
         else if (view.tab === 'people') panel = view.person ? personPanel(C.people.find((p) => p.id === view.person)) : peoplePanel();
         else if (view.tab === 'notes') panel = notesPanel();
         else if (view.tab === 'accuse') panel = accusePanel();
         else panel = casePanel();
-        box.replaceChildren(
-          h('div', { class: 'dt-head' },
-            h('div', { class: 'dt-meta' }, h('span', { class: 'dt-tag' }, KIND[C.kind]), h('span', null, L(C.where))),
-            h('h2', null, L(C.title))),
-          bar, tabs, h('div', { class: 'dt-panel' }, panel));
+        main.replaceChildren(tabs, h('div', { class: 'dt-stack dt-panel' }, panel));
         if (view.tab === 'notes' && st.fresh.length) { st.fresh = []; save(); }
       }
 
       function outBanner() {
-        return timeLeft() > 0 ? null : h('div', { class: 'dt-card dt-out', role: 'note' },
-          h('p', null, h('b', null, T('Time is up. ', 'De tijd is op. ')), T('Nobody will answer any more questions. Make your accusation.', 'Niemand beantwoordt nog vragen. Doe je beschuldiging.')),
-          h('div', null, ctx.btn(T('Accuse', 'Beschuldig'), () => go({ tab: 'accuse' }), 'primary')));
+        return timeLeft() > 0 ? null : h('section', { class: 'dt-card dt-warn', role: 'note' },
+          tileIcon('clock'),
+          h('div', { class: 'dt-stack' },
+            h('p', null, h('b', null, T('Time is up. ', 'De tijd is op. ')), T('Nobody will answer any more questions. Make your accusation.', 'Niemand beantwoordt nog vragen. Doe je beschuldiging.')),
+            h('div', null, ctx.btn(T('Accuse', 'Beschuldig'), () => go({ tab: 'accuse' }), 'primary', 'swords'))));
       }
 
       function casePanel() {
+        const art = App.GAME_ART && App.GAME_ART.detective;
         const hints = st.hintLog.map((i) => C.hints[i]).filter(Boolean);
-        return h('div', { class: 'dt-list' },
+        const placesDone = C.places.filter((p) => p.spots.some((s) => st.done[spotKey(p, s)])).length;
+        const talked = C.people.filter((p) => st.log.some((x) => x.p === p.id)).length;
+        const lies = st.lies.filter(found).length;
+        return [
           outBanner(),
-          h('section', { class: 'dt-card dt-file' },
-            h('h3', { tabindex: '-1' }, T('The case', 'De zaak')),
-            C.intro.map((p) => h('p', null, L(p))),
-            h('p', null, h('b', null, L(C.task)))),
-          hints.length ? h('section', { class: 'dt-card dt-hint' }, h('h3', null, T('Your hints', 'Je hints')), hints.map((x) => h('p', null, L(x.h)))) : null,
+          h('section', { class: 'dt-card dt-hero' },
+            h('div', { class: 'dt-hero-body' },
+              h('div', { class: 'dt-chips' },
+                chip('acc', lvl ? 'Level ' + ctx.session.level : T(`Case ${CASES.indexOf(C) + 1}`, `Zaak ${CASES.indexOf(C) + 1}`)),
+                chip('', KIND[C.kind]), chip('soft', DIFF[C.diff])),
+              h('h2', { tabindex: '-1', 'data-focus': '' }, L(C.title)),
+              h('div', { class: 'dt-where' }, L(C.where))),
+            h('div', { class: 'dt-hero-art', 'aria-hidden': 'true' }, art ? h('div', { class: 'gi art' }, App.svg(art, null, '0 0 48 48')) : icon('search'))),
+          h('section', { class: 'dt-card dt-intro' }, C.intro.map((p) => h('p', null, L(p)))),
+          h('section', { class: 'dt-card dt-task' }, tileIcon('flag'), h('div', { class: 'dt-stack' }, h('h4', null, T('Your task', 'Je opdracht')), h('b', null, L(C.task)))),
+          hints.length ? h('section', { class: 'dt-card dt-hintcard' }, heading(T('Your hints', 'Je hints'), 'bulb'), h('ol', null, hints.map((x) => h('li', null, L(x.h))))) : null,
           h('section', { class: 'dt-card' },
-            h('h3', null, T('Where to start', 'Waar begin je')),
-            h('p', null, T(`Every new search, question or piece of evidence you show costs ${C.step} minutes. You have ${budget} actions; a sharp detective needs about ${C.par}.`, `Elk nieuw onderzoek, elke vraag en elk bewijsstuk dat je toont kost ${C.step} minuten. Je hebt ${budget} acties; een scherpe speurder heeft er ongeveer ${C.par} nodig.`)),
+            heading(T('Investigation', 'Onderzoek'), 'chart'),
+            h('div', { class: 'dt-prog' },
+              h('div', null, h('b', null, placesDone + '/' + C.places.length), h('span', null, T('places searched', 'plekken doorzocht'))),
+              h('div', null, h('b', null, talked + '/' + C.people.length), h('span', null, T('people heard', 'mensen gehoord'))),
+              h('div', null, h('b', null, String(lies)), h('span', null, T(lies === 1 ? 'lie exposed' : 'lies exposed', lies === 1 ? 'leugen ontmaskerd' : 'leugens ontmaskerd')))),
+            h('p', { class: 'dt-muted' }, T(`Every new search, question or piece of evidence costs ${C.step} minutes. You have ${budget} actions; a sharp detective needs about ${C.par}.`, `Elk nieuw onderzoek, elke vraag en elk getoond bewijsstuk kost ${C.step} minuten. Je hebt ${budget} acties; een scherpe speurder heeft er ongeveer ${C.par} nodig.`)),
             h('div', { class: 'dt-btns' },
-              ctx.btn(T('Search the places', 'Doorzoek de plekken'), () => go({ tab: 'places' }), 'primary'),
-              ctx.btn(T('Talk to people', 'Praat met mensen'), () => go({ tab: 'people' })),
-              lvl ? null : ctx.btn(T('Other cases', 'Andere zaken'), () => picker()))));
+              ctx.btn(T('Search the places', 'Doorzoek de plekken'), () => go({ tab: 'places' }), 'primary', 'search'),
+              ctx.btn(T('Talk to people', 'Praat met mensen'), () => go({ tab: 'people' }), '', 'users'))),
+        ];
       }
 
       function placesPanel() {
-        return h('div', { class: 'dt-list' }, outBanner(), h('h3', { class: 'dt-sr', tabindex: '-1' }, T('Places', 'Plekken')),
-          C.places.map((p) => {
-            const open = p.spots.filter((s) => has(s.needs) && !st.done['spot:' + p.id + ':' + s.id]).length;
-            const done = p.spots.filter((s) => st.done['spot:' + p.id + ':' + s.id]).length;
-            return h('button', { type: 'button', class: 'dt-item', onclick: () => go({ tab: 'places', place: p.id }) },
-              h('span', { class: 'dt-ava', 'aria-hidden': 'true' }, App.icon('search')),
-              h('span', null, h('b', null, L(p.name)), h('small', null, L(p.about))),
-              h('span', { class: 'dt-count' }, open ? T(`${open} to search`, `${open} te doen`) : done ? '✓' : ''));
-          }));
+        return [outBanner(), h('h3', { class: 'dt-sr', tabindex: '-1', 'data-focus': '' }, T('Places', 'Plekken')),
+          h('div', { class: 'dt-grid' }, C.places.map((p, i) => {
+            const open = p.spots.filter((s) => has(s.needs) && !st.done[spotKey(p, s)]).length;
+            const done = p.spots.filter((s) => st.done[spotKey(p, s)]).length;
+            return h('button', { type: 'button', class: 'dt-tile' + (!open && done ? ' done' : ''), onclick: () => go({ tab: 'places', place: p.id }) },
+              tileIcon(PLACE_IC[p.id] || 'search', TINTS[i % TINTS.length]),
+              h('b', null, L(p.name)), h('small', null, L(p.about)),
+              h('span', { class: 'dt-chips' },
+                open ? chip('hi', T(`${open} to search`, `${open} te onderzoeken`)) : done ? chip('ok', icon('check'), T('Searched', 'Doorzocht')) : chip('soft', T('Nothing yet', 'Nog niets')),
+                done && open ? chip('soft', icon('check'), String(done)) : null));
+          }))];
       }
 
       function placePanel(p) {
-        const done = p.spots.filter((s) => st.done['spot:' + p.id + ':' + s.id]);
-        const open = p.spots.filter((s) => has(s.needs) && !st.done['spot:' + p.id + ':' + s.id]);
-        return h('div', { class: 'dt-list' },
-          ctx.btn(T('All places', 'Alle plekken'), () => go({ tab: 'places' }), 'dt-back', 'back'),
+        const i = C.places.indexOf(p);
+        const done = p.spots.filter((s) => st.done[spotKey(p, s)]);
+        const open = p.spots.filter((s) => has(s.needs) && !st.done[spotKey(p, s)]);
+        return [
+          back(T('All places', 'Alle plekken'), 'places'),
           outBanner(),
           h('section', { class: 'dt-card' },
-            h('h3', { tabindex: '-1', 'data-focus': '' }, L(p.name)),
-            h('p', null, L(p.about)),
-            done.length ? h('div', { class: 'dt-log' }, done.map((s) => entry('spot:' + p.id + ':' + s.id, L(s.q), s))) : null,
-            open.length ? h('div', { class: 'dt-acts' }, open.map((s) => action(L(s.q), () => act('spot:' + p.id + ':' + s.id, s, { t: 'spot', p: p.id, s: s.id })))) :
-              h('p', { class: 'dt-meta' }, T('Nothing more to search here for now.', 'Hier valt voorlopig niets meer te onderzoeken.'))));
+            h('div', { class: 'dt-who' }, tileIcon(PLACE_IC[p.id] || 'search', TINTS[i % TINTS.length]),
+              h('div', null, h('h3', { tabindex: '-1', 'data-focus': '' }, L(p.name)), h('div', { class: 'dt-muted' }, L(p.about)))),
+            done.length ? h('div', { class: 'dt-thread' }, done.map((s) => exchange(spotKey(p, s), L(s.q), s, tileIcon('search')))) : null),
+          h('section', { class: 'dt-card' },
+            h('h4', null, T('Search', 'Onderzoek')),
+            open.length ? h('div', { class: 'dt-acts' }, open.map((s) => action(L(s.q), () => act(spotKey(p, s), s, { t: 'spot', p: p.id, s: s.id })))) :
+              h('div', { class: 'dt-empty' }, T('Nothing more to search here for now. New clues may open up more.', 'Hier valt voorlopig niets meer te onderzoeken. Nieuwe aanwijzingen kunnen meer openen.'))),
+        ];
       }
 
       function action(label, fn) {
         const out = timeLeft() <= 0;
         return h('button', { type: 'button', class: 'dt-act', 'aria-disabled': String(out), onclick: () => (out ? ctx.toast(T('Time is up.', 'De tijd is op.')) : fn()) },
-          h('span', null, label), h('span', { class: 'dt-cost' }, '+' + C.step + ' min'));
+          h('span', null, label), h('span', { class: 'dt-cost' }, icon('clock'), '+' + C.step + ' min'));
       }
 
-      /** One question or search with its answer, and the clues it gave. */
-      function entry(key, q, res) {
+      /** One question (or search) with its answer, and the clues it gave. */
+      function exchange(key, q, res, who) {
         const got = (res.gives || []).filter(found);
         const lies = (res.exposes || []).filter((id) => found(id) && st.lies.includes(id));
-        return h('div', { class: 'dt-entry' + (view.last === key ? ' last' : '') },
-          h('div', { class: 'q' }, q),
-          h('div', { class: 'a' }, L(res.a)),
-          got.length ? h('div', { class: 'dt-got' }, T('In your notes: ', 'In je notities: '), got.map((id, i) => [i ? ', ' : '', h('b', null, L(C.clues[id].n))])) : null,
-          lies.length ? h('div', { class: 'dt-got' }, h('span', { class: 'dt-liemark' }, T('Lie exposed: ', 'Leugen ontmaskerd: ')), lies.map((id) => L(C.clues[id].n)).join(', ')) : null);
-      }
-
-      function avatar(p, big) {
-        const i = C.people.indexOf(p);
-        return h('span', { class: 'dt-ava' + (big ? ' big' : ''), style: { '--dt-c': AVA[i % AVA.length] }, 'aria-hidden': 'true' }, initials(p.name));
+        return [
+          h('div', { class: 'dt-q' }, q),
+          h('div', { class: 'dt-a' + (view.last === key ? ' last' : '') }, who,
+            h('div', { class: 'dt-bubble' },
+              h('div', null, L(res.a)),
+              got.length || lies.length ? h('div', { class: 'dt-gain' },
+                got.map((id) => chip('ok', icon('plus'), L(C.clues[id].n))),
+                lies.map((id) => chip('bad', icon('x'), T('Lie: ', 'Leugen: ') + L(C.clues[id].n)))) : null)),
+        ];
       }
 
       function peoplePanel() {
-        const group = (title, list) => list.length ? [h('h3', null, title), list.map((p) => {
-          const open = p.ask.filter((a) => has(a.needs) && !st.done['ask:' + p.id + ':' + a.id]).length;
-          return h('button', { type: 'button', class: 'dt-item', onclick: () => go({ tab: 'people', person: p.id }) },
-            avatar(p), h('span', null, h('b', null, p.name), h('small', null, L(p.role))),
-            h('span', { class: 'dt-count' }, open ? T(`${open} questions`, `${open} vragen`) : ''));
-        })] : null;
-        return h('div', { class: 'dt-list' }, outBanner(),
+        const group = (title, list) => list.length ? h('section', { class: 'dt-sec' }, h('h4', null, title + ' · ' + list.length),
+          h('div', { class: 'dt-grid' }, list.map((p) => {
+            const open = p.ask.filter((a) => has(a.needs) && !st.done[askKey(p, a)]).length;
+            const heard = st.log.some((x) => x.p === p.id);
+            return h('button', { type: 'button', class: 'dt-tile', onclick: () => go({ tab: 'people', person: p.id }) },
+              avatar(p), h('b', null, p.name), h('small', null, L(p.role)),
+              h('span', { class: 'dt-chips' },
+                open ? chip('hi', T(`${open} ${open === 1 ? 'question' : 'questions'}`, `${open} ${open === 1 ? 'vraag' : 'vragen'}`)) : null,
+                heard ? chip('soft', icon('check'), T('Heard', 'Gehoord')) : null));
+          }))) : null;
+        return [outBanner(), h('h3', { class: 'dt-sr', tabindex: '-1', 'data-focus': '' }, T('People', 'Mensen')),
           group(T('Suspects', 'Verdachten'), C.people.filter((p) => p.suspect)),
-          group(T('Witnesses', 'Getuigen'), C.people.filter((p) => !p.suspect)));
+          group(T('Witnesses', 'Getuigen'), C.people.filter((p) => !p.suspect))];
       }
 
       function personPanel(p) {
         const asked = st.log.filter((x) => x.p === p.id && (x.t === 'ask' || x.t === 'show'));
-        const open = p.ask.filter((a) => has(a.needs) && !st.done['ask:' + p.id + ':' + a.id]);
+        const open = p.ask.filter((a) => has(a.needs) && !st.done[askKey(p, a)]);
         const evidence = st.found.filter((id) => C.clues[id] && C.clues[id].by !== p.id);
-        const sel = h('select', { 'aria-label': T('Evidence to show', 'Bewijs om te tonen') },
-          h('option', { value: '' }, T('Choose a clue…', 'Kies een aanwijzing…')),
-          evidence.map((id) => h('option', { value: id }, L(C.clues[id].n) + (st.done['show:' + p.id + ':' + id] ? ' ✓' : ''))));
+        let pick = '';
+        const sel = ctx.choice([['', T('Choose a clue…', 'Kies een aanwijzing…')]].concat(evidence.map((id) => [id, L(C.clues[id].n) + (st.done['show:' + p.id + ':' + id] ? ' ✓' : '')])), '', (v) => { pick = v; }, T('Evidence', 'Bewijs'));
         const show = () => {
-          const id = sel.value;
-          if (!id) { ctx.toast(T('Choose a clue first.', 'Kies eerst een aanwijzing.')); return; }
-          const res = p.show[id] || { a: p.deny };
-          act('show:' + p.id + ':' + id, res, { t: 'show', p: p.id, id });
+          if (!pick) { ctx.toast(T('Choose a clue first.', 'Kies eerst een aanwijzing.')); return; }
+          act('show:' + p.id + ':' + pick, p.show[pick] || { a: p.deny }, { t: 'show', p: p.id, id: pick });
         };
-        return h('div', { class: 'dt-list' },
-          ctx.btn(T('All people', 'Alle mensen'), () => go({ tab: 'people' }), 'dt-back', 'back'),
+        return [
+          back(T('All people', 'Alle mensen'), 'people'),
           outBanner(),
           h('section', { class: 'dt-card' },
-            h('div', { class: 'dt-who' }, avatar(p, true), h('div', null, h('h3', { tabindex: '-1', 'data-focus': '' }, p.name), h('div', { class: 'dt-meta' }, L(p.role), p.suspect ? h('span', { class: 'dt-tag' }, T('Suspect', 'Verdachte')) : h('span', { class: 'dt-tag' }, T('Witness', 'Getuige'))))),
+            h('div', { class: 'dt-who' }, avatar(p, 'big'),
+              h('div', null, h('h3', { tabindex: '-1', 'data-focus': '' }, p.name), h('div', { class: 'dt-muted' }, L(p.role)),
+                h('div', { class: 'dt-chips' }, p.suspect ? chip('bad', T('Suspect', 'Verdachte')) : chip('soft', T('Witness', 'Getuige'))))),
             h('p', null, L(p.about)),
             h('p', { class: 'dt-quote' }, L(p.quote)),
-            asked.length ? h('div', { class: 'dt-log' }, asked.map((x) => {
-              if (x.t === 'ask') { const a = p.ask.find((y) => y.id === x.id || y.id === x.s); return a ? entry('ask:' + p.id + ':' + a.id, L(a.q), a) : null; }
-              const res = p.show[x.id] || { a: p.deny };
-              return entry('show:' + p.id + ':' + x.id, T('You show: ', 'Je toont: ') + L(C.clues[x.id].n), res);
-            })) : null,
-            open.length ? h('div', null, h('h4', null, T('Ask', 'Vraag')), h('div', { class: 'dt-acts' }, open.map((a) => action(L(a.q), () => act('ask:' + p.id + ':' + a.id, a, { t: 'ask', p: p.id, id: a.id }))))) : null,
-            h('div', null, h('h4', null, T('Confront with evidence', 'Confronteer met bewijs')),
-              h('div', { class: 'dt-show' }, sel, ctx.btn(T('Show', 'Toon') + ' (+' + C.step + ' min)', show)))));
+            asked.length ? h('div', { class: 'dt-thread' }, asked.map((x) => {
+              if (x.t === 'ask') { const a = p.ask.find((y) => y.id === x.id); return a ? exchange(askKey(p, a), L(a.q), a, avatar(p, 'sm')) : null; }
+              return exchange('show:' + p.id + ':' + x.id, T('You show: ', 'Je toont: ') + L(C.clues[x.id].n), p.show[x.id] || { a: p.deny }, avatar(p, 'sm'));
+            })) : null),
+          h('section', { class: 'dt-card' },
+            h('h4', null, T('Ask', 'Vraag')),
+            open.length ? h('div', { class: 'dt-acts' }, open.map((a) => action(L(a.q), () => act(askKey(p, a), a, { t: 'ask', p: p.id, id: a.id })))) :
+              h('div', { class: 'dt-empty' }, T('No new questions for now. Show some evidence, or find more clues first.', 'Voorlopig geen nieuwe vragen. Toon bewijs, of zoek eerst meer aanwijzingen.')),
+            h('h4', null, T('Confront with evidence', 'Confronteer met bewijs')),
+            h('div', { class: 'dt-show' }, sel, ctx.btn(T('Show', 'Toon') + ' · +' + C.step + ' min', show, '', 'arrowR'))),
+        ];
       }
 
       function notesPanel() {
+        const filter = view.filter || 'all';
+        const lieList = st.found.filter((id) => st.lies.includes(id));
+        const facts = st.found.filter((id) => C.clues[id].k === 'f' && !st.lies.includes(id));
+        const says = st.found.filter((id) => C.clues[id].k === 's' && !st.lies.includes(id));
+        const list = { all: st.found, f: facts, s: says, lie: lieList }[filter] || st.found;
         const card = (id) => {
           const c = C.clues[id], lie = st.lies.includes(id);
-          const src = c.by ? T('Statement by ', 'Verklaring van ') + nameOf(c.by) : T('Fact', 'Feit');
           return h('div', { class: 'dt-clue' + (lie ? ' lie' : '') },
-            h('h4', null, h('span', null, L(c.n)), lie ? h('span', { class: 'dt-liemark' }, T('Lie', 'Leugen')) : null, st.fresh.includes(id) ? h('span', { class: 'dt-new' }, T('New', 'Nieuw')) : null),
-            h('p', null, L(c.t)), h('div', { class: 'src' }, src));
+            lie ? tileIcon('x', 'var(--bad)') : c.by ? tileIcon('user', 'var(--p-blue)') : tileIcon('check', 'var(--p-green)'),
+            h('div', { class: 'dt-cn' }, h('span', null, L(c.n)), lie ? chip('bad', T('Lie', 'Leugen')) : null, st.fresh.includes(id) ? h('span', { class: 'dt-new' }, T('New', 'Nieuw')) : null),
+            h('p', null, L(c.t)),
+            h('div', { class: 'dt-src' }, c.by ? T('Statement by ', 'Verklaring van ') + nameOf(c.by) : T('Fact', 'Feit')));
         };
-        const facts = st.found.filter((id) => C.clues[id].k === 'f');
-        const says = st.found.filter((id) => C.clues[id].k === 's' && !st.lies.includes(id));
-        const lies = st.found.filter((id) => st.lies.includes(id));
         const ta = h('textarea', { 'aria-label': T('Your theories', 'Je vermoedens'), placeholder: T('Who is lying? What doesn’t fit? Write it down here.', 'Wie liegt er? Wat klopt er niet? Schrijf het hier op.') }, st.notes || '');
         ta.addEventListener('input', () => { st.notes = ta.value.slice(0, 4000); save(); });
-        const sec = (title, list, empty) => h('section', { class: 'dt-card' }, h('h3', null, title + ' (' + list.length + ')'), list.length ? h('div', { class: 'dt-list' }, list.slice().reverse().map(card)) : h('p', { class: 'dt-meta' }, empty));
-        return h('div', { class: 'dt-list' },
-          h('h3', { class: 'dt-sr', tabindex: '-1' }, T('Notes', 'Notities')),
-          lies.length ? sec(T('Exposed lies', 'Ontmaskerde leugens'), lies, '') : null,
-          sec(T('Facts', 'Feiten'), facts, T('No facts yet.', 'Nog geen feiten.')),
-          sec(T('Statements', 'Verklaringen'), says, T('Nobody has said anything yet. Statements may be lies.', 'Nog niemand heeft iets verklaard. Verklaringen kunnen leugens zijn.')),
-          h('section', { class: 'dt-card dt-notes' }, h('h3', null, T('Your theories', 'Je vermoedens')), ta));
+        const seg = ctx.seg([
+          ['all', T('All', 'Alles') + ' ' + st.found.length], ['f', T('Facts', 'Feiten') + ' ' + facts.length],
+          ['s', T('Statements', 'Verklaringen') + ' ' + says.length], ['lie', T('Lies', 'Leugens') + ' ' + lieList.length],
+        ], filter, (v) => { view.filter = v; draw(); });
+        seg.classList.add('dt-filter');
+        seg.setAttribute('aria-label', T('Show', 'Toon'));
+        return [
+          h('h3', { class: 'dt-sr', tabindex: '-1', 'data-focus': '' }, T('Notes', 'Notities')),
+          seg,
+          list.length ? h('div', { class: 'dt-stack' }, list.slice().reverse().map(card)) :
+            h('div', { class: 'dt-empty' }, filter === 'lie' ? T('No lies exposed yet. Show people evidence that contradicts them.', 'Nog geen leugens ontmaskerd. Toon mensen bewijs dat hen tegenspreekt.') : T('Nothing here yet.', 'Hier staat nog niets.')),
+          h('section', { class: 'dt-card dt-notes' }, heading(T('Your theories', 'Je vermoedens'), 'pencil'), ta),
+        ];
       }
 
       function accusePanel() {
         const acc = view.acc || (view.acc = { who: null, motive: null, method: null, evidence: [] });
         const suspects = C.people.filter((p) => p.suspect);
-        const radio = (name, value, label, key) => h('label', { class: 'dt-opt' },
-          h('input', { type: 'radio', name: 'dt-' + name, value, checked: acc[key] === value, onchange: () => { acc[key] = value; refresh(); } }), h('span', null, label));
-        const evid = st.found.slice();
-        const evOpts = evid.map((id) => {
-          const on = acc.evidence.includes(id);
-          const input = h('input', { type: 'checkbox', checked: on, onchange: () => {
-            if (input.checked) { if (acc.evidence.length >= 3) { input.checked = false; ctx.toast(T('Choose at most three pieces of evidence.', 'Kies maximaal drie bewijsstukken.')); return; } acc.evidence.push(id); }
-            else acc.evidence = acc.evidence.filter((x) => x !== id);
-            refresh();
-          } });
-          return h('label', { class: 'dt-opt' + (!on && acc.evidence.length >= 3 ? ' off' : '') }, input, h('span', null, h('b', null, L(C.clues[id].n)), st.lies.includes(id) ? ' (' + T('lie', 'leugen') + ')' : ''));
+        const box2 = (round) => h('span', { class: 'dt-box' + (round ? ' round' : ''), 'aria-hidden': 'true' }, icon('check'));
+        const radio = (key, value, ...label) => h('label', { class: 'dt-pick' },
+          h('input', { type: 'radio', name: 'dt-' + key, value, checked: acc[key] === value, onchange: () => { acc[key] = value; draw(); } }),
+          box2(true), h('span', { class: 'dt-pickmain' }, ...label));
+        const evOpts = st.found.map((id) => {
+          const on = acc.evidence.includes(id), full = !on && acc.evidence.length >= 3;
+          return h('label', { class: 'dt-pick' + (full ? ' off' : '') },
+            h('input', { type: 'checkbox', checked: on, onchange: (e) => {
+              if (e.target.checked) { if (acc.evidence.length >= 3) { e.target.checked = false; ctx.toast(T('Choose at most three pieces of evidence.', 'Kies maximaal drie bewijsstukken.')); return; } acc.evidence.push(id); }
+              else acc.evidence = acc.evidence.filter((x) => x !== id);
+              draw();
+            } }),
+            box2(false), h('span', null, L(C.clues[id].n), st.lies.includes(id) ? h('small', null, T('exposed lie', 'ontmaskerde leugen')) : null));
         });
-        const ready = () => acc.who && acc.motive && acc.method && acc.evidence.length > 0;
-        const submit = ctx.btn(T('Make the official accusation', 'Doe de officiële beschuldiging'), () => {
-          if (!ready()) { ctx.toast(T('Choose a culprit, a motive, a method and at least one piece of evidence.', 'Kies een dader, een motief, een werkwijze en minstens één bewijsstuk.')); return; }
-          view.confirm = true; draw();
-          const y = box.querySelector('.dt-confirm button'); if (y) y.focus();
-        }, 'primary');
-        function refresh() {
-          submit.setAttribute('aria-disabled', String(!ready()));
-          box.querySelectorAll('.dt-opt.off, .dt-opt').forEach((l) => { const i = l.querySelector('input[type=checkbox]'); if (i) l.classList.toggle('off', !i.checked && acc.evidence.length >= 3); });
-        }
-        refresh();
-        return h('div', { class: 'dt-list' },
-          h('section', { class: 'dt-card dt-file' },
-            h('h3', { tabindex: '-1' }, T('Official accusation', 'Officiële beschuldiging')),
-            h('p', null, T('You get one chance. Name the culprit, the motive and the method, and pick up to three pieces of evidence that prove it.', 'Je hebt één kans. Noem de dader, het motief en de werkwijze, en kies maximaal drie bewijsstukken die het bewijzen.'))),
-          h('fieldset', null, h('legend', null, T('1. Who did it?', '1. Wie heeft het gedaan?')), suspects.map((p) => radio('who', p.id, p.name + ', ' + L(p.role), 'who'))),
-          h('fieldset', null, h('legend', null, T('2. Why?', '2. Waarom?')), C.motives.map(([id, t]) => radio('motive', id, L(t), 'motive'))),
-          h('fieldset', null, h('legend', null, T('3. How?', '3. Hoe?')), C.methods.map(([id, t]) => radio('method', id, L(t), 'method'))),
-          h('fieldset', null, h('legend', null, T('4. Which evidence proves it? (max. 3)', '4. Welk bewijs onderbouwt het? (max. 3)')), evOpts),
-          view.confirm ? h('section', { class: 'dt-card dt-confirm', role: 'alertdialog', 'aria-label': T('Confirm the accusation', 'Bevestig de beschuldiging') },
+        const ready = acc.who && acc.motive && acc.method && acc.evidence.length > 0;
+        const step = (n, done, title, extra, picks, cols) => h('fieldset', { class: 'dt-card dt-step' + (done ? ' ok' : '') },
+          h('legend', null, h('span', { class: 'dt-num', 'aria-hidden': 'true' }, done ? icon('check') : String(n)), h('span', null, title), extra ? h('small', null, extra) : null),
+          h('div', { class: 'dt-picks' + (cols ? ' cols' : '') }, picks));
+        return [
+          h('section', { class: 'dt-card dt-warn' }, tileIcon('swords'),
+            h('div', { class: 'dt-stack' },
+              h('h3', { tabindex: '-1', 'data-focus': '' }, T('Official accusation', 'Officiële beschuldiging')),
+              h('p', null, T('You get one chance. Name the culprit, the motive and the method, and pick up to three pieces of evidence that prove it.', 'Je hebt één kans. Noem de dader, het motief en de werkwijze, en kies maximaal drie bewijsstukken die het bewijzen.')))),
+          step(1, !!acc.who, T('Who did it?', 'Wie heeft het gedaan?'), null, suspects.map((p) => radio('who', p.id, avatar(p, 'sm'), h('span', null, p.name, h('small', null, L(p.role))))), true),
+          step(2, !!acc.motive, T('Why?', 'Waarom?'), null, C.motives.map(([id, t]) => radio('motive', id, h('span', null, L(t))))),
+          step(3, !!acc.method, T('How?', 'Hoe?'), null, C.methods.map(([id, t]) => radio('method', id, h('span', null, L(t))))),
+          step(4, acc.evidence.length > 0, T('Which evidence proves it?', 'Welk bewijs onderbouwt het?'), acc.evidence.length + '/3', evOpts, true),
+          view.confirm && ready ? h('section', { class: 'dt-card dt-confirm', role: 'alertdialog', 'aria-label': T('Confirm the accusation', 'Bevestig de beschuldiging') },
             h('p', null, h('b', null, T(`You accuse ${nameOf(acc.who)}. `, `Je beschuldigt ${nameOf(acc.who)}. `)), T('This cannot be undone. Are you sure?', 'Dit kun je niet terugdraaien. Weet je het zeker?')),
             h('div', { class: 'dt-btns' },
-              ctx.btn(T('Yes, accuse', 'Ja, beschuldig'), () => accuse(acc), 'primary'),
+              ctx.btn(T('Yes, accuse', 'Ja, beschuldig'), () => accuse(acc), 'primary', 'check'),
               ctx.btn(T('Not yet', 'Nog niet'), () => { view.confirm = false; draw(); }))) :
-            h('div', { class: 'dt-btns' }, submit));
+            h('button', { type: 'button', class: 'btn primary lg dt-submit', 'aria-disabled': String(!ready), onclick: () => {
+              if (!ready) { ctx.toast(T('Choose a culprit, a motive, a method and at least one piece of evidence.', 'Kies een dader, een motief, een werkwijze en minstens één bewijsstuk.')); return; }
+              view.confirm = true; draw();
+              const y = main.querySelector('.dt-confirm .btn'); if (y) y.focus();
+            } }, icon('swords'), T('Make the official accusation', 'Doe de officiële beschuldiging')),
+        ];
       }
 
       function accuse(acc) {
         const r = scoreOf(C, acc, st.used, st.hints, hintCost());
         st.result = { acc: { who: acc.who, motive: acc.motive, method: acc.method, evidence: acc.evidence.slice() }, total: r.total, pts: r.pts, who: r.who };
-        ctx.clearSave();
+        save();
         ctx.canHint(false);
         let solvedAll = false;
         if (r.who && !ctx.sandbox) {
@@ -1440,66 +1568,68 @@
         r.who ? ctx.sfx.win() : ctx.sfx.bad();
         draw();
         window.scrollTo({ top: 0, behavior: App.reducedMotion() ? 'auto' : 'smooth' });
-        const idx = CASES.indexOf(C);
-        const nextCase = CASES[idx + 1];
+        const nextCase = CASES[CASES.indexOf(C) + 1];
         ctx.finish({
           win: r.who, score: r.total, hints: st.hints,
           title: r.who ? T('Case solved!', 'Zaak opgelost!') : T('Wrong suspect', 'Verkeerde verdachte'),
           text: T(`${r.total} of 100 points`, `${r.total} van de 100 punten`),
           stats: [[T('Actions', 'Acties'), st.used], [T('Clues', 'Aanwijzingen'), st.found.length], [T('Lies exposed', 'Leugens ontmaskerd'), st.lies.filter(found).length]],
           data: { case: C.id, lies: st.lies.filter(found).length, solvedAll },
-          finishExtra: (close) => [h('button', { class: 'btn block', onclick: close }, App.icon('search'), T('Read what really happened', 'Lees wat er echt gebeurde'))],
-          again: lvl ? undefined : nextCase ? T('Next case', 'Volgende zaak') : T('Case files', 'Dossiers'),
-          onAgain: lvl ? undefined : () => { if (nextCase) ctx.setSetting('next', nextCase.id); ctx.restart(); },
+          finishExtra: (close) => [h('button', { class: 'btn block', onclick: close }, icon('search'), T('Read what really happened', 'Lees wat er echt gebeurde'))],
+          again: lvl || !nextCase ? undefined : T('Next case', 'Volgende zaak'),
+          onAgain: lvl || !nextCase ? undefined : () => { ctx.setSetting('case', nextCase.id); ctx.restart(); },
         });
       }
 
+      const STARS = [50, 75, 90];
       function reveal() {
         const res = st.result, acc = res.acc, p = res.pts;
         const rating = RATING.find(([min]) => res.total >= min)[1];
-        const row = (label, v) => h('tr', null, h('td', null, label), h('td', null, (v > 0 ? '+' : '') + v));
-        const good = (ok) => h('span', { class: 'dt-mark ' + (ok ? 'ok' : 'no'), 'aria-label': ok ? T('correct', 'goed') : T('wrong', 'fout') }, ok ? '✓' : '✗');
+        const stars = res.who ? STARS.filter((x) => res.total >= x).length : 0;
+        const mark = (ok) => h('span', { class: 'dt-mark ' + (ok ? 'ok' : 'no'), role: 'img', 'aria-label': ok ? T('correct', 'goed') : T('wrong', 'fout') }, icon(ok ? 'check' : 'x'));
+        const row = (ok, label, v) => h('div', { class: 'dt-row' }, ok == null ? h('span', { class: 'dt-mark na' }) : mark(ok), h('span', null, label), h('span', { class: 'pts' }, (v > 0 ? '+' : '') + v));
         const culprit = C.people.find((x) => x.id === C.culprit);
-        const evidenceOk = acc.evidence.map((id) => [id, C.key.includes(id)]);
-        return h('div', { class: 'dt-list' },
-          h('section', { class: 'dt-card dt-file' },
-            h('div', { class: 'dt-meta' }, h('span', { class: 'dt-tag' }, KIND[C.kind]), L(C.where)),
-            h('h2', { class: 'dt-verdict', tabindex: '-1' }, res.who ? T(`Case closed: ${culprit.name}`, `Zaak gesloten: ${culprit.name}`) : T(`${nameOf(acc.who)} is innocent`, `${nameOf(acc.who)} is onschuldig`)),
+        const nextCase = CASES[CASES.indexOf(C) + 1];
+        return [
+          h('section', { class: 'dt-card dt-verdict' + (res.who ? '' : ' no') },
+            h('div', { class: 'dt-chips' }, chip('acc', KIND[C.kind]), chip('', L(C.title))),
+            h('h2', { tabindex: '-1' }, res.who ? T(`Case closed: ${culprit.name}`, `Zaak gesloten: ${culprit.name}`) : T(`${nameOf(acc.who)} is innocent`, `${nameOf(acc.who)} is onschuldig`)),
             h('div', { class: 'dt-score' }, String(res.total), h('small', null, ' / 100')),
+            h('div', { class: 'dt-stars', role: 'img', 'aria-label': T(`${stars} of 3 stars`, `${stars} van 3 sterren`) }, [0, 1, 2].map((i) => icon('starFill', i < stars ? 'on' : ''))),
             h('p', null, rating)),
           h('section', { class: 'dt-card' },
-            h('h3', null, T('Your accusation', 'Je beschuldiging')),
-            h('table', { class: 'dt-table' }, h('tbody', null,
-              h('tr', null, h('td', null, good(res.who), ' ', T('Culprit: ', 'Dader: '), nameOf(acc.who)), h('td', null, '+' + p.who)),
-              h('tr', null, h('td', null, good(acc.motive === C.motive), ' ', T('Motive', 'Motief')), h('td', null, '+' + p.motive)),
-              h('tr', null, h('td', null, good(acc.method === C.method), ' ', T('Method', 'Werkwijze')), h('td', null, '+' + p.method)),
-              h('tr', null, h('td', null, T('Evidence: ', 'Bewijs: '), evidenceOk.map(([id, ok], i) => [i ? ', ' : '', good(ok), ' ', L(C.clues[id].n)])), h('td', null, '+' + p.evidence)),
-              p.time ? row(T(`Time: ${st.used} actions, about ${C.par} needed`, `Tijd: ${st.used} acties, ongeveer ${C.par} nodig`), p.time) : null,
-              p.hints ? row(T(`Hints: ${st.hints}`, `Hints: ${st.hints}`), p.hints) : null,
-              h('tr', null, h('td', null, h('b', null, T('Total', 'Totaal'))), h('td', null, res.total + ' / 100'))))),
-          h('section', { class: 'dt-card dt-file' },
-            h('h3', null, T('What really happened', 'Wat er echt gebeurde')),
-            h('p', null, h('b', null, T('Culprit: ', 'Dader: ')), culprit.name + ', ' + L(culprit.role)),
-            h('p', null, h('b', null, T('Motive: ', 'Motief: ')), L(C.motives.find((m) => m[0] === C.motive)[1])),
-            h('p', null, h('b', null, T('Method: ', 'Werkwijze: ')), L(C.methods.find((m) => m[0] === C.method)[1])),
+            heading(T('Your accusation', 'Je beschuldiging'), 'swords'),
+            h('div', { class: 'dt-rows' },
+              row(res.who, T('Culprit: ', 'Dader: ') + nameOf(acc.who), p.who),
+              row(acc.motive === C.motive, T('Motive', 'Motief'), p.motive),
+              row(acc.method === C.method, T('Method', 'Werkwijze'), p.method),
+              h('div', { class: 'dt-row' }, mark(acc.evidence.some((id) => C.key.includes(id))),
+                h('span', null, T('Evidence: ', 'Bewijs: '), acc.evidence.map((id, i) => [i ? ', ' : '', L(C.clues[id].n), C.key.includes(id) ? ' ✓' : ' ✗'])), h('span', { class: 'pts' }, '+' + p.evidence)),
+              p.time ? row(null, T(`Time: ${st.used} actions, about ${C.par} needed`, `Tijd: ${st.used} acties, ongeveer ${C.par} nodig`), p.time) : null,
+              p.hints ? row(null, T(`Hints: ${st.hints}`, `Hints: ${st.hints}`), p.hints) : null,
+              h('div', { class: 'dt-row total' }, h('span', { class: 'dt-mark na' }), h('span', null, T('Total', 'Totaal')), h('span', { class: 'pts' }, res.total + ' / 100')))),
+          h('section', { class: 'dt-card dt-truth' },
+            heading(T('What really happened', 'Wat er echt gebeurde'), 'search'),
+            h('dl', null,
+              h('dt', null, T('Culprit', 'Dader')), h('dd', null, culprit.name + ', ' + L(culprit.role)),
+              h('dt', null, T('Motive', 'Motief')), h('dd', null, L(C.motives.find((m) => m[0] === C.motive)[1])),
+              h('dt', null, T('Method', 'Werkwijze')), h('dd', null, L(C.methods.find((m) => m[0] === C.method)[1]))),
             C.story.map((x) => h('p', null, L(x)))),
           h('section', { class: 'dt-card' },
-            h('h3', null, T('Timeline', 'Tijdlijn')),
-            h('dl', { class: 'dt-time' }, C.timeline.map(([t, x]) => [h('dt', null, t), h('dd', null, L(x))]))),
+            heading(T('Timeline', 'Tijdlijn'), 'clock'),
+            h('ol', { class: 'dt-time' }, C.timeline.map(([t, x]) => h('li', null, h('b', null, t), h('span', null, L(x)))))),
           h('section', { class: 'dt-card' },
-            h('h3', null, T('How the clues fit', 'Hoe de aanwijzingen passen')),
-            h('ul', { class: 'dt-why' }, C.why.map(([id, x]) => h('li', null, good(found(id)), h('span', null, h('b', null, L(C.clues[id].n) + ': '), L(x))))),
-            h('p', { class: 'dt-meta' }, T('✓ found by you · ✗ missed', '✓ door jou gevonden · ✗ gemist'))),
-          h('section', { class: 'dt-card dt-hint' }, h('h3', null, T('Coming up', 'Hierna')), h('p', null, L(C.next))),
-          lvl ? null : h('div', { class: 'dt-btns' }, ctx.btn(T('Case files', 'Dossiers'), () => ctx.restart(), 'primary')));
+            heading(T('How the clues fit', 'Hoe de aanwijzingen passen'), 'check'),
+            h('ul', { class: 'dt-why' }, C.why.map(([id, x]) => h('li', null, mark(found(id)), h('span', null, h('b', null, L(C.clues[id].n) + ': '), L(x))))),
+            h('p', { class: 'dt-muted' }, T('Green: found by you. Red: missed.', 'Groen: door jou gevonden. Rood: gemist.'))),
+          h('section', { class: 'dt-card dt-next' }, heading(T('Coming up', 'Hierna'), 'arrowR'), h('p', null, L(C.next)),
+            lvl ? null : h('div', { class: 'dt-btns' },
+              nextCase ? ctx.btn(T('Next case', 'Volgende zaak'), () => { ctx.setSetting('case', nextCase.id); ctx.restart(); }, 'primary', 'arrowR') : null,
+              ctx.btn(T('Play this case again', 'Speel deze zaak opnieuw'), () => ctx.restart(), nextCase ? '' : 'primary', 'restart'))),
+        ];
       }
 
-      // start: a level opens its case; a solo restart after "Next case" opens that case; otherwise the case files
-      const next = lvl ? null : ctx.setting('next', null);
-      if (next) ctx.setSetting('next', null);
-      if (lvl) openCase(BY_ID[ctx.option('case', CASES[0].id)] || CASES[0]);
-      else if (next && BY_ID[next]) openCase(BY_ID[next]);
-      else picker();
+      draw();
     },
   });
 

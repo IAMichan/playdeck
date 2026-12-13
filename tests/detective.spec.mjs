@@ -1,14 +1,14 @@
 import { test, expect } from '@playwright/test';
 import { watchErrors, skipIntros } from './helpers.mjs';
 
-/* Detective: every case is complete and solvable with what the player can find, and a case plays from the case files
+/* Detective: every case is complete and solvable with what the player can find, and a case plays from choosing it
    to the accusation, the reveal and the end screen. */
 
 test('Detective: every case is consistent and solvable', async ({ page }) => {
   const errors = watchErrors(page);
   await skipIntros(page);
   await page.goto('./#/detective');
-  await expect(page.locator('.dt-case').first()).toBeVisible();
+  await expect(page.locator('.dt-hero h2')).toBeVisible();
   const problems = await page.evaluate(() => {
     const { CASES, scoreOf } = App.detective;
     const out = [];
@@ -90,25 +90,25 @@ test('Detective: investigate, show evidence, accuse and read the reveal', async 
   await skipIntros(page);
   await page.goto('./#/detective');
   await page.evaluate(() => document.querySelectorAll('.modal-bg').forEach((m) => m.remove()));
-  // the blackmail case (the third file)
-  await page.locator('.dt-case').nth(2).click();
-  await expect(page.locator('.dt-head h2')).toBeVisible();
+  // the blackmail case (the third file): the case is an option, which the shell keeps behind the gear like any other
+  await page.evaluate(() => document.querySelector('.dt .g-row .choice').choose('letters'));
+  await expect(page.locator('.dt-hero h2')).toHaveText(/Printed at Night|Bij Nacht Geprint/);
 
   // search a place: costs one action and gives a clue
   await page.locator('.dt-tabs button').nth(1).click();
-  await page.locator('.dt-item').first().click();
+  await page.locator('.dt-tile').first().click();
   await page.locator('.dt-act').first().click();
-  await expect(page.locator('.dt-entry.last')).toBeVisible();
-  await expect(page.locator('.dt-tabs .dt-dot')).toBeVisible();
+  await expect(page.locator('.dt-a.last')).toBeVisible();
+  await expect(page.locator('.dt-tabs .dt-new')).toBeVisible();
 
   // question Bart, then confront him with evidence
   await page.locator('.dt-tabs button').nth(2).click();
-  await page.locator('.dt-item', { hasText: 'Bart Kok' }).click();
+  await page.locator('.dt-tile', { hasText: 'Bart Kok' }).click();
   await page.locator('.dt-act').first().click();
-  await expect(page.locator('.dt-entry.last')).toBeVisible();
-  await page.locator('.dt-show select').selectOption({ index: 1 });
-  await page.locator('.dt-show button').click();
-  await expect(page.locator('.dt-entry')).toHaveCount(2);
+  await expect(page.locator('.dt-a.last')).toBeVisible();
+  await page.evaluate(() => { const c = document.querySelector('.dt-show .choice'); c.choose(c.options[1][0]); });
+  await page.locator('.dt-show > .btn').click();
+  await expect(page.locator('.dt-a')).toHaveCount(2);
 
   // the notebook lists what was found, and keeps the player's own notes
   await page.locator('.dt-tabs button').nth(3).click();
@@ -117,11 +117,9 @@ test('Detective: investigate, show evidence, accuse and read the reveal', async 
 
   // the official accusation: one of each, confirmed
   await page.locator('.dt-tabs button').nth(4).click();
-  await page.locator('fieldset').nth(0).locator('input').first().check();
-  await page.locator('fieldset').nth(1).locator('input').first().check();
-  await page.locator('fieldset').nth(2).locator('input').first().check();
-  await page.locator('fieldset').nth(3).locator('input').first().check();
-  await page.locator('.dt-btns .btn.primary').click();
+  for (let i = 0; i < 4; i++) await page.locator('fieldset').nth(i).locator('.dt-pick').first().click();
+  await expect(page.locator('.dt-step.ok')).toHaveCount(4);
+  await page.locator('.dt-submit').click();
   await page.locator('.dt-confirm .btn.primary').click();
 
   await expect(page.locator('.dt-verdict')).toBeVisible();
