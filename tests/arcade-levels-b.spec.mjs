@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { watchErrors, skipIntros, loadGames } from './helpers.mjs';
 
-/* Levels for Rock Blaster, Block Fit and Gem Swap: the level list itself, the first and the last level in the game,
+/* Levels for Rock Blaster, Block Fit, Gem Swap and Stunt Rider: the level list itself, the first and the last level in the game,
    and the pass and star rules (graded directly, since playing a whole level is impractical in a test). */
-const GAMES = { 'rock-blaster': { count: 36, worlds: 4 }, 'block-fit': { count: 36, worlds: 4 }, 'gem-swap': { count: 40, worlds: 4 } };
+const GAMES = { 'rock-blaster': { count: 36, worlds: 4 }, 'block-fit': { count: 36, worlds: 4 }, 'gem-swap': { count: 40, worlds: 4 }, 'stunt-rider': { count: 40, worlds: 4 } };
 
 /** Unlocks every level of a game, so the last one can be opened. */
 const unlockAll = (page, id) => page.evaluate((id) => { const g = App.byId[id], d = {}; for (let i = 1; i < g.levels.count; i++) d[i] = 1; App.profile.set('lv:' + id, d); }, id);
