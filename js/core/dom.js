@@ -100,6 +100,7 @@
     keyboard: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M7 10h0m4 0h0m4 0h0M8 14h8"/>',
     gamepad: '<rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M8 11v3M6.5 12.5h3m6-1.5h0m1.5 2h0"/>',
     phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+    tap: '<path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10l4.3.9a2 2 0 0 1 1.6 2.2l-.6 4.6A3 3 0 0 1 14.3 20h-2.6a3 3 0 0 1-2.4-1.2L6 14.4a1.5 1.5 0 0 1 2.3-1.9L9 13.3"/><path d="M5 4.5a6 6 0 0 1 4-2m6 0a6 6 0 0 1 3 2"/>',
     logout: '<path d="M9 20H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3"/><path d="M16 16.5l4.5-4.5L16 7.5M20.5 12H10"/>',
     bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21a2 2 0 0 0 4 0"/>',
   };
