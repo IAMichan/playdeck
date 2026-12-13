@@ -227,8 +227,12 @@ test.describe('dominoes', () => {
     };
     await expect.poll(async () => (await page.locator('.dm-tb.ok').count()) + (await page.locator('.dm-actions .btn').count()), { timeout: 10000 }).toBeGreaterThan(0);
     const before = await page.locator('.dm-line .dm-t').count();
-    await act();
-    await expect.poll(async () => page.locator('.dm-line .dm-t').count(), { timeout: 10000 }).toBeGreaterThan(before);
+    // with nothing that fits, Ann draws first (the line stays as it is) until a tile fits, then plays it
+    await expect.poll(async () => {
+      if ((await page.locator('.dm-line .dm-t').count()) > before) return true;
+      await act();
+      return (await page.locator('.dm-line .dm-t').count()) > before;
+    }, { timeout: 15000 }).toBe(true);
     expect(errors.list).toEqual([]);
   });
 
