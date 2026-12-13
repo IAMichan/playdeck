@@ -160,8 +160,10 @@ try {
    and the iOS tab bar fix (js/shell/nav.js); 1128 kB leaves room for a few more tiles. About 1129 kB after the free
    play and level labels in the game bar (js/shell/chrome.js, css/shell.css); 1136 kB leaves room again. About 1143 kB
    after the new tab bar: the strip with the game played last and the search field in the bar (js/shell/nav.js,
-   css/toy.css); 1150 kB leaves room again. To win room back: load the level map (js/shell/levels.js) on demand. */
-const BUDGET = { startup: 1150 * 1024, gameFile: 300 * 1024, gameMeta: 8 * 1024 };
+   css/toy.css); 1150 kB leaves room again. About 1156 kB after the gliding tab pill, the search button in the top bar
+   and the 'Surprise me' slot machine (js/shell/nav.js, js/shell/home.js, css/toy.css); 1164 kB leaves room again.
+   To win room back: load the level map (js/shell/levels.js) on demand. */
+const BUDGET = { startup: 1164 * 1024, gameFile: 300 * 1024, gameMeta: 8 * 1024 };
 const kb = (n) => (n / 1024).toFixed(0) + ' kB';
 const startup = refs.filter((r) => /\.(js|css)$/.test(r) && r !== META_FILE).reduce((n, r) => { try { return n + statSync(join(root, r)).size; } catch { return n; } }, 0);
 if (startup > BUDGET.startup) errors.push(`budget: index.html loads ${kb(startup)} of scripts and CSS before the first screen (budget ${kb(BUDGET.startup)})`);
