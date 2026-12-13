@@ -105,7 +105,7 @@ self.PLAYDECK_GAMES = [
   'badger-blast',
   'waddle-way',
   'detective',
-  'groups',
+  'word-groups',
   'crowns',
   'bridges',
   'liars-dice',

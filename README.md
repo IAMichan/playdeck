@@ -41,9 +41,9 @@ friends.**
   Nonogram, Solitaire, Chess, Four in a Row, Word Hunt, Snake, Pool and many more.
 - **Works offline.** Install it from the browser (Add to Home Screen / Install app); after the first visit every game
   runs without a connection.
-- **Daily challenge**: the same puzzle for everyone each day (73 games), with a streak and a shareable result.
+- **Daily challenge**: the same puzzle for everyone each day (74 games), with a streak and a shareable result.
 - **Duels**: play a round and challenge someone with a link or QR code. They get exactly the same puzzle.
-- **Levels**: over 3,500 fixed levels with stars and unlocking, in 86 games, then endless levels that keep getting harder in 40 of them.
+- **Levels**: over 3,900 fixed levels with stars and unlocking, in 93 games, then endless levels that keep getting harder in 46 of them.
 - **Play together**: taking turns or split screen on one device, game night for 2 to 8 players, **Nearby** for 2 to 6
   devices over WebRTC without internet (pair by QR code, works on a phone's hotspot), **Online** rooms with friends,
   and **At your pace**: turn-based games where each player moves whenever it suits them, with a push notification.
@@ -58,7 +58,7 @@ friends.**
 - **Groups** for family, class or friends: your own weekly leaderboard, offered right after a game night, tournament
   or duel with one QR code for everyone at the table. Optional notifications when someone passes you, for the winner
   of the week and when the others already did today's challenge.
-- **Make your own**: build puzzles, levels and maps in 31 games, test them, and share them in the gallery. Makers see
+- **Make your own**: build puzzles, levels and maps in 35 games, test them, and share them in the gallery. Makers see
   how often their creations are played and liked, with a notification for the first players and likes.
 - **Build with AI**: describe a game in a chat (or photograph a drawing), play it a minute later, and keep asking for
   changes. Games run in a sandbox without network access and stay on your device.
@@ -104,8 +104,8 @@ supports besides solo play; games with a score also get duels, leaderboards and 
 | [Pipe Link](js/games/pipe-link.js) | Turn the pipe tiles until water from the pump reaches every pipe. | daily · 60 levels + endless |
 | [Snack Tycoon](js/games/snack-tycoon.js) | Grow a lemonade stand into a snack empire: read the forecast, set your prices and expand in time. | daily · 30 levels + endless |
 | [Detective](js/games/detective.js) | Question suspects, catch their lies and unmask the culprit in hand-written mystery cases. | 4 levels |
-| [Crowns](js/games/crowns.js) | Short one-sentence description. | daily |
-| [Bridges](js/games/bridges.js) | Short one-sentence description. | daily |
+| [Crowns](js/games/crowns.js) | One crown in every row, column and colour, and no two may touch. | daily · 80 levels + endless · Make |
+| [Bridges](js/games/bridges.js) | Join numbered islands with bridges until every island has its number and all form one group. | daily · 80 levels + endless · Make |
 
 ### Puzzle (12)
 
@@ -140,7 +140,7 @@ supports besides solo play; games with a score also get duels, leaderboards and 
 | [Imposter](js/games/imposter.js) | Everyone knows the secret word, except the imposter. Say one word each, then point at the faker. | 3–12 players |
 | [Hot Potato](js/games/hot-potato.js) | Say a word that fits the card and pass the phone before the potato blows! | 2–12 players |
 | [Explain It](js/games/explain-it.js) | Teams race the clock: explain five words without saying them, your team shouts the answers. | 4–16 players |
-| [Groups](js/games/groups.js) | Short one-sentence description. | daily |
+| [Word Groups](js/games/word-groups.js) | Sort sixteen words into four hidden groups of four, with only a few mistakes allowed. | daily · 60 levels + endless · Make |
 
 ### Arcade (31)
 
@@ -174,9 +174,9 @@ supports besides solo play; games with a score also get duels, leaderboards and 
 | [Stunt Rider](js/games/stunt-rider.js) | Race a motorbike over hills and ramps in four maps, flip in the air and beat the other riders to the flag. | daily · 40 levels |
 | [Badger Blast](js/games/badger-blast.js) | Drop fuse bombs, blow open the crates and clear the garden of beetles and wasps. | daily · 30 levels + endless |
 | [Waddle Way](js/games/waddle-way.js) | Hop a duckling across busy roads, rivers and railway tracks, one row at a time. | daily · 30 levels + endless |
-| [Block Drop](js/games/block-drop.js) | Short one-sentence description. | daily |
-| [Tower Watch](js/games/tower-watch.js) | Short one-sentence description. | daily |
-| [Cloud Jumper](js/games/cloud-jumper.js) | Short one-sentence description. | daily |
+| [Block Drop](js/games/block-drop.js) | Toy blocks rain from a cloud: turn them, slide them and fill whole rows to clear the well. | daily · 40 levels + endless |
+| [Tower Watch](js/games/tower-watch.js) | Build towers along the winding path and keep the critters away from the castle gate. | daily · 30 levels + endless · Make |
+| [Cloud Jumper](js/games/cloud-jumper.js) | Bounce a balloon frog up from cloud to cloud, as high as you dare. | daily · 30 levels + endless |
 
 ### Board (22)
 
@@ -200,10 +200,10 @@ supports besides solo play; games with a score also get duels, leaderboards and 
 | [Tile Rummy](js/games/tile-rummy.js) | Lay down runs and groups of number tiles and rearrange the table. Empty your rack first! | 30 levels · vs computer · Nearby & Online · At your pace |
 | [Cannon Clash](js/games/cannon-clash.js) | Artillery duel on hills you blow to bits. Mind the wind! | daily · 24 levels · vs computer · Nearby & Online · At your pace |
 | [Mill](js/games/mill.js) | Line up three to make a mill and take your opponent's pieces. | daily · 30 levels · vs computer · Nearby & Online · At your pace |
-| [Bluff Dice](js/games/liars-dice.js) | Turn-based game for 2–4 players. | 30 levels · vs computer · Nearby & Online · At your pace |
-| [Mexxen](js/games/mexxen.js) | Short one-sentence description. | daily |
-| [Keezen](js/games/keezen.js) | Turn-based game for 2–4 players. | 30 levels · vs computer · Nearby & Online · At your pace |
-| [Hidden Army](js/games/hidden-army.js) | Turn-based game for 2–4 players. | 30 levels · vs computer · Nearby & Online · At your pace |
+| [Bluff Dice](js/games/liars-dice.js) | Bid on all the dice under the cups, or call Bluff! The last player with dice wins. | daily · 30 levels · vs computer · Nearby & Online · At your pace |
+| [Mexxen](js/games/mexxen.js) | Shake the cup, beat the lowest throw and hope for Mex: the Dutch dice game for 2 to 12 players. | daily · 2–12 players · vs computer |
+| [Keezen](js/games/keezen.js) | The Dutch partnership marble game with cards: race your marbles home together with your partner. | 20 levels · vs computer · Nearby & Online · At your pace |
+| [Hidden Army](js/games/hidden-army.js) | Hide your animal army, unmask the other side and capture their Egg. | 30 levels · vs computer · Nearby & Online · At your pace |
 
 ### Cards (11)
 
@@ -217,9 +217,9 @@ supports besides solo play; games with a score also get duels, leaderboards and 
 | [Hearts](js/games/hearts.js) | Four players, 52 cards: dodge every heart and the queen of spades, or take them all and shoot the moon. | 30 levels · vs computer · Nearby & Online · At your pace |
 | [FreeCell](js/games/freecell.js) | Every card face up, four free cells: almost every deal can be solved, if you plan ahead. | daily · 30 levels |
 | [Pyramid](js/games/pyramid.js) | Clear the pyramid of cards by pairing two cards that add up to 13. Every deal can be won. | daily · 30 levels |
-| [President](js/games/president.js) | Turn-based game for 2–4 players. | 30 levels · vs computer · Nearby & Online · At your pace |
-| [Cheat](js/games/cheat.js) | Turn-based game for 2–4 players. | 30 levels · vs computer · Nearby & Online · At your pace |
-| [Spider Solitaire](js/games/spider.js) | Short one-sentence description. | daily |
+| [President](js/games/president.js) | Get rid of your cards first and become President. Last one out is the Peasant and hands over their best cards. | 30 levels · vs computer · Nearby & Online · At your pace |
+| [Cheat](js/games/cheat.js) | The bluffing card game: play your cards face down and lie with a straight face. | 30 levels · vs computer · Nearby & Online · At your pace |
+| [Spider Solitaire](js/games/spider.js) | Two decks, ten columns: build runs from king to ace and clear the table. | daily · 60 levels |
 
 ### Trivia (6)
 
