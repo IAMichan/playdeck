@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { watchErrors, skipIntros } from './helpers.mjs';
 
-/* The tab bar (js/shell/nav.js): four tabs, the search button that turns the bar into a search field, and the strip
+/* The tab bar (js/shell/nav.js): three tabs, the search button that turns the bar into a search field, and the strip
    with the game played last. */
 
 test('the search button turns the tab bar into a search field for Play', async ({ page }) => {
@@ -9,7 +9,7 @@ test('the search button turns the tab bar into a search field for Play', async (
   await skipIntros(page);
   await page.goto('./#/together');
   const bar = page.locator('.tabbar');
-  await expect(bar.locator('.tabs a')).toHaveCount(4);
+  await expect(bar.locator('.tabs a')).toHaveCount(3);
   await expect(bar.locator('.tabs a.on')).toHaveAttribute('href', '#/together');
 
   // from another tab: Play, with the field in the bar focused and Play's own field hidden
@@ -35,7 +35,46 @@ test('the search button turns the tab bar into a search field for Play', async (
   await page.keyboard.press('Escape');
   await expect(bar.locator('.tab-find')).toBeVisible();
   await page.goto('./#/together');
-  await expect(page.locator('.tg-card', { hasText: 'Make' })).toBeVisible();
+  await expect(page.locator('.mode', { hasText: 'Make' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('tab screens: today lives on Play, Together groups the modes, no back button on a tab', async ({ page }) => {
+  const errors = watchErrors(page);
+  await skipIntros(page);
+  // #/daily asks for today's leaderboards: answer with nothing instead of the real server
+  await page.context().route(/\/rest\/v1\/rpc\/sk_daily_(count|board)$/, (route) => route.request().method() === 'OPTIONS'
+    ? route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'apikey, authorization, content-type' } })
+    : route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: null }));
+  await page.goto('./#/');
+  const bar = page.locator('.tabbar');
+  await expect(bar.locator('.tabs a')).toHaveText([/Play/, /Together/, /Me/]);
+  // today's challenge has no tab of its own: its count sits on Play, the Today card opens #/daily as a sub-screen
+  await expect(bar.locator('.tabs a[href="#/"] .tab-count')).toHaveText('0/3');
+  await expect(bar.locator('.tabs a[href="#/daily"]')).toHaveCount(0);
+  await expect(page.locator('.home .today')).toBeVisible();
+  // Play no longer repeats Together: no modes and no party shelf there
+  await expect(page.locator('.home .mode, .home .party-shelf')).toHaveCount(0);
+  await page.locator('.today .td-week').click();
+  await expect(page).toHaveURL(/#\/daily$/);
+  await expect(bar).toBeHidden();
+  await expect(page.locator('.game-top [aria-label="Back"]')).toBeVisible();
+
+  // Together: the app top bar, no back button, the modes by how you play, the party games under one device
+  await page.goto('./#/together');
+  await expect(page.locator('.game-top')).toHaveCount(0);
+  await expect(page.locator('.tabpage .hero h1')).toContainText('Together');
+  await expect(page.locator('.tp-sec .section-h h2')).toHaveText(['On one device', 'Everyone their own phone', 'Apart', 'Make and share']);
+  await expect(page.locator('.tp-sec').first().locator('.mode')).toHaveText([/Game night/, /Tournament/]);
+  // 'All' on the party games opens Play with the Party filter
+  await page.locator('.tabpage .party-shelf .more').click();
+  await expect(page).toHaveURL(/#\/$/);
+  await expect(page.locator('.home .filtered-h h2')).toHaveText('Party');
+
+  // Me: a tab too, so the app top bar and no back button
+  await page.goto('./#/profile');
+  await expect(page.locator('.game-top')).toHaveCount(0);
+  await expect(page.locator('.tabpage .pf-head')).toBeVisible();
   expect(errors).toEqual([]);
 });
 

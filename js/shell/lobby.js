@@ -737,7 +737,7 @@
   // a play mode on the home screen and in #/together (js/shell/nav.js)
   if (Array.isArray(S.modes)) {
     const at = S.modes.findIndex((m) => m.id === 'turns');
-    S.modes.splice(at < 0 ? S.modes.length : at, 0, { id: 'tv', art: 'computer', color: 'var(--c-trivia)', title: () => T('Big screen', 'Groot scherm'), sub: () => T('A TV or laptop as the board', 'Een tv of laptop als bord'), hash: '#/tv', group: 'together' });
+    S.modes.splice(at < 0 ? S.modes.length : at, 0, { id: 'tv', art: 'computer', color: 'var(--c-trivia)', title: () => T('Big screen', 'Groot scherm'), sub: () => T('A TV or laptop as the board', 'Een tv of laptop als bord'), hash: '#/tv', group: 'together', where: 'own' });
   }
   // load it ahead while idle, so a phone that joins a room for the big screen has it at once
   (self.requestIdleCallback || ((fn) => setTimeout(fn, 1500)))(() => loadTv(), { timeout: 5000 });

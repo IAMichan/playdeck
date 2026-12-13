@@ -319,7 +319,7 @@ test('groups everywhere: a card under Together, a leaderboard per group in the d
   await expect(page.locator('.gr-row')).toContainText('Familie');
   // and Together has a card for them
   await page.goto('./#/together');
-  await page.locator('.tg-card', { hasText: 'Groups' }).click();
+  await page.locator('.mode', { hasText: 'Groups' }).click();
   await expect(page).toHaveURL(/#\/groups$/);
   await expect(page.locator('.gr-row')).toContainText('Familie');
   expect(errors).toEqual([]);
