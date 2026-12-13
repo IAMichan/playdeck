@@ -102,4 +102,6 @@ self.PLAYDECK_GAMES = [
   'rope-rider',
   'berry-maze',
   'stunt-rider',
+  'badger-blast',
+  'waddle-way',
 ];

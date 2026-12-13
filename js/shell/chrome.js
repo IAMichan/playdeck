@@ -104,7 +104,7 @@
     }
     return h('header', { class: 'topbar game-top' }, h('div', { class: 'wrap' },
       h('button', { class: 'icon-btn bordered', 'aria-label': T('Back', 'Terug'), onclick: () => S.go(backTarget()) }, icon('back')),
-      h('div', { class: 'game-title' }, h('b', null, game.name), h('small', null, App.catLabel(game.cat))),
+      h('div', { class: 'game-title' }, h('b', null, game.name), h('small', null, modeLabel(game, session))),
       h('div', { class: 'spacer' }),
       S.syncChip(true),
       S.assistButtons ? S.assistButtons(game, session) : null, // Undo and Hint (js/shell/assist.js)
@@ -112,8 +112,20 @@
       S.fullscreenBtn ? S.fullscreenBtn() : null,
       h('button', { class: 'icon-btn', title: T('How to play', 'Uitleg'), 'aria-label': T('How to play', 'Uitleg'), onclick: () => S.openHelp(game) }, icon('help')),
       h('button', { class: 'icon-btn', title: T('Settings', 'Instellingen'), 'aria-label': T('Game settings', 'Spelinstellingen'), 'aria-haspopup': 'dialog', onclick: () => S.openGameOptions(game, document.querySelector('.game-main .stage')) }, icon('settings')),
-      noRestart(session) ? null : h('button', { class: 'icon-btn', title: T('Restart', 'Opnieuw'), 'aria-label': T('Restart', 'Opnieuw'), onclick: () => { App.sfx.soft(); S.remount(); } }, icon('restart'))));
+      noRestart(session) ? null : h('button', { class: 'icon-btn tb-restart', title: restartLabel(game, session), 'aria-label': restartLabel(game, session), onclick: () => { App.sfx.soft(); S.remount(); } }, icon('restart'))));
   };
+  /** Under the game's name: in a game with levels, whether this round is a level or free play; otherwise the category. */
+  function modeLabel(game, session) {
+    if (session && session.mode === 'level') return 'Level ' + session.level;
+    if (session && session.mode === 'solo' && App.levels.has(game) && !session.sandbox && !session.zen && !session.tutorial) return T('Free play', 'Vrij spel');
+    return App.catLabel(game.cat);
+  }
+  /** What restart does: a level and the daily challenge replay the same round, free play deals a new one. */
+  function restartLabel(game, session) {
+    if (session && session.mode === 'level') return T(`Level ${session.level} again`, 'Level ' + session.level + ' opnieuw');
+    if (session && session.mode === 'solo') return T('New round', 'Nieuw potje');
+    return T('Restart', 'Opnieuw');
+  }
   /** Where 'back' goes: to the screen the game was opened from. */
   function backTarget() {
     const hs = location.hash;
