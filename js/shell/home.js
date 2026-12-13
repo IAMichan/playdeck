@@ -247,11 +247,52 @@
     while (i < pool.length - 1 && (r -= w[i]) > 0) i++;
     return pool[i].id;
   };
-  S.surprise = function () {
-    const id = S.surprisePick();
+  S.surprise = function (id) {
+    id = id || S.surprisePick();
     S.pendingSurprise = id;
     if (location.hash === '#/' + id) S.go('#/' + id); else location.hash = '#/' + id;
   };
+  /** 'Surprise me' on the home screen: a little slot machine runs through game tiles, slows down and lands on the
+      pick, then opens it. The game file loads meanwhile. A tap or Escape skips it; reduced motion skips it entirely. */
+  let rolling = false;
+  S.surpriseRoll = surpriseRoll; // also after a round (js/shell/results.js) and on the surprise banner (js/shell/view.js)
+  function surpriseRoll() {
+    const id = S.surprisePick();
+    if (rolling) return;
+    if (App.reducedMotion()) { S.surprise(id); return; }
+    rolling = true;
+    if (App.lazy) App.preloadGames([id]);
+    const pool = App.games.filter((g) => g.surprise !== false && g.id !== id).sort(() => Math.random() - 0.5).slice(0, 11).concat(App.byId[id]);
+    // only the landing is read out: the names flashing by stay hidden from screen readers
+    const slot = h('span', { class: 'roll-slot', 'aria-hidden': 'true' });
+    const name = h('b', { class: 'roll-name', 'aria-hidden': 'true' });
+    const say = h('small', null, T('Surprise me', 'Verras me'));
+    const card = h('div', { class: 'roll-card', role: 'status' }, say, slot, name);
+    const ov = h('div', { class: 'roll-ov', onclick: () => done(0) }, card);
+    let i = 0, timer = 0;
+    const show = (g) => { slot.replaceChildren(S.gameIcon(g)); name.textContent = g.name; slot.style.setProperty('--c', `var(--c-${g.cat})`); };
+    const done = (wait) => {
+      clearTimeout(timer);
+      removeEventListener('keydown', key);
+      timer = setTimeout(() => { ov.remove(); rolling = false; S.surprise(id); }, wait);
+    };
+    const key = (e) => { if (e.key === 'Escape') done(0); };
+    // the gaps grow like a wheel running out: fast at first, then a few slow clicks before the stop
+    const tick = () => {
+      show(pool[i]);
+      App.sfx.tap();
+      if (++i < pool.length) { timer = setTimeout(tick, 40 + i * i); return; }
+      card.classList.add('landed');
+      say.textContent = T('Here we go!', 'Daar gaan we!');
+      name.removeAttribute('aria-hidden');
+      App.sfx.good();
+      App.vibrate([8, 30, 8]);
+      done(650);
+    };
+    addEventListener('keydown', key);
+    document.body.appendChild(ov);
+    tick();
+  }
 
   S.renderHome = function () {
     const games = App.games, meta = S.meta.all(), favs = S.favs.all();
@@ -283,18 +324,27 @@
     // Browsing: shelves per category. Searching or a category picked: the card grid with favourites and records.
     const gridEl = h('div', { class: 'grid' });
     const shelfEl = shelves(games, favs, setFilter);
+    // while searching: how many games match, read out by screen readers as you type
+    const countEl = h('p', { class: 'search-count', 'aria-live': 'polite' });
     const fill = () => {
       const browsing = !query.trim() && filter === 'all';
       shelfEl.hidden = !browsing;
       gridEl.hidden = browsing;
-      if (browsing) return;
+      const q = query.trim();
+      countEl.hidden = !q;
+      if (browsing) { countEl.textContent = ''; return; }
       const list = filter === 'party' ? partyGames(games).filter((g) => matches(g, favs)) : filter === 'liked' ? likedGames(games).filter((g) => matches(g, favs)) : games.filter((g) => matches(g, favs));
-      gridEl.replaceChildren(...(list.length ? list.map((g, i) => card(g, i, meta)) : [S.placeholder({ big: true, art: 'search', color: '#3A78C9', title: T('No games found', 'Geen spellen gevonden'), text: T('Try another word, or look in another category.', 'Probeer een ander woord, of kijk in een andere categorie.') })]));
+      const n = list.length;
+      countEl.textContent = !q ? '' : n === 1 ? T(`1 game for "${q}"`, `1 spel voor "${q}"`) : T(`${n} games for "${q}"`, `${n} spellen voor "${q}"`);
+      // nothing found: a way on right there, not only advice
+      const none = S.placeholder({ big: true, art: 'search', color: '#3A78C9', title: T('No games found', 'Geen spellen gevonden'), text: T('Try another word, or look in another category.', 'Probeer een ander woord, of kijk in een andere categorie.'),
+        actions: [q ? h('button', { class: 'btn sm', onclick: () => setQuery('') }, icon('x'), T('Clear search', 'Zoekopdracht wissen')) : null,
+          h('button', { class: 'btn sm primary', onclick: surpriseRoll }, S.art('dice', 'sb-art'), T('Surprise me', 'Verras me'))] });
+      gridEl.replaceChildren(...(n ? list.map((g, i) => card(g, i, meta)) : [none]));
     };
-    fill();
 
     const chips = h('div', { class: 'chips' }, cats.map((c) =>
-      h('button', { class: 'chip' + (filter === c ? ' active' : ''), style: App.CATS[c] ? { '--c': App.CATS[c].color } : null, onclick: () => setFilter(c) },
+      h('button', { class: 'chip' + (filter === c ? ' active' : ''), style: App.CATS[c] ? { '--c': App.CATS[c].color } : null, onclick: () => { App.vibrate(6); setFilter(c); } },
         App.CATS[c] ? h('span', { class: 'sw', style: { background: App.CATS[c].color } }) : c === 'party' ? h('span', { class: 'sw', style: { background: PARTY_COLOR } }) : c === 'liked' ? icon('thumbUp', 'chip-ic') : null, chipLabel(c), h('span', { class: 'n' }, counts[c] || 0))));
 
     const recent = games.filter((g) => meta[g.id] && meta[g.id].last).sort((a, b) => meta[b.id].last - meta[a.id].last).slice(0, 10);
@@ -308,13 +358,23 @@
     // (on phones they otherwise land below the fold).
     const extras = [];
     const extra = (node) => (extras.push(node), node);
-    const onSearch = (e) => {
-      query = e.target.value;
+    const input = h('input', { type: 'search', placeholder: T(`Search ${games.length} games…`, `Zoek in ${games.length} spellen…`), value: query, 'aria-label': T('Search for a game', 'Zoek een spel'), enterkeyhint: 'search',
+      oninput: () => applyQuery(true),
+      // Escape clears what you typed (and keeps you in the field); with nothing typed it leaves the field
+      onkeydown: (e) => { if (e.key !== 'Escape') return; e.preventDefault(); if (input.value) setQuery(''); else input.blur(); } });
+    // our own clear button: Safari on iPhone shows none, and the browser's own one ignores the toy style
+    const clearBtn = h('button', { class: 'search-clear', type: 'button', 'aria-label': T('Clear search', 'Zoekopdracht wissen'), onclick: () => setQuery('') }, icon('x'));
+    const searchEl = h('div', { class: 'search' + (query ? ' has-q' : '') }, icon('search'), input, clearBtn, h('kbd', null, '/'));
+    function applyQuery(scroll) {
+      query = input.value;
+      searchEl.classList.toggle('has-q', !!query);
       fill();
       const hide = !!query.trim() || filter !== 'all';
       extras.forEach((el) => (el.hidden = hide));
-      if (hide && matchMedia('(max-width: 720px)').matches) e.target.closest('.search').scrollIntoView({ block: 'start' });
-    };
+      if (scroll && hide && matchMedia('(max-width: 720px)').matches) searchEl.scrollIntoView({ block: 'start' });
+    }
+    function setQuery(v) { input.value = v; applyQuery(false); input.focus({ preventScroll: true }); }
+    fill();
     const turns = S.turns ? S.turns.count() : 0;
 
     return h('main', { class: 'home' }, h('div', { class: 'wrap' },
@@ -345,11 +405,10 @@
           : h('div', { class: 'filtered-title' },
             h('button', { class: 'btn sm back-all', onclick: () => S.homeReset() }, icon('back'), T('All games', 'Alle spellen')),
             h('h2', null, chipLabel(filter))),
-        h('button', { class: 'btn sm surprise', onclick: () => S.surprise(), title: T(`A random game, +${App.progress.SURPRISE_XP} XP bonus`, `Een willekeurig spel, +${App.progress.SURPRISE_XP} XP bonus`) }, S.art('dice', 'sb-art'), T('Surprise me', 'Verras me'))),
-      h('div', { class: 'search' }, icon('search'),
-        h('input', { type: 'search', placeholder: T(`Search ${games.length} games…`, `Zoek in ${games.length} spellen…`), value: query, 'aria-label': T('Search for a game', 'Zoek een spel'), oninput: onSearch }),
-        h('kbd', null, '/')),
+        h('button', { class: 'btn sm surprise', onclick: surpriseRoll, title: T(`A random game, +${App.progress.SURPRISE_XP} XP bonus`, `Een willekeurig spel, +${App.progress.SURPRISE_XP} XP bonus`) }, S.art('dice', 'sb-art'), T('Surprise me', 'Verras me'))),
+      searchEl,
       chips,
+      countEl,
       shelfEl,
       gridEl,
       h('footer', { class: 'foot home-foot' },

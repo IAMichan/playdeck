@@ -121,7 +121,7 @@ svg { display: block; }
 .spacer { flex: 1; }
 
 .icon-btn {
-  width: 38px; height: 38px; border-radius: 11px;
+  width: 38px; height: 38px; border-radius: 11px; padding: 0;
   display: inline-grid; place-items: center;
   border: 1px solid transparent; background: transparent; cursor: pointer;
   color: var(--ink-2);
@@ -468,7 +468,7 @@ svg { display: block; }
 .sync-chip.compact { position: relative; width: 38px; height: 38px; padding: 0; justify-content: center; border-color: transparent; background: transparent; border-radius: 11px; }
 .sync-chip.compact .sc-dot { box-shadow: 0 0 0 2px var(--bg); }
 .sync-chip.compact.local .sc-dot { box-shadow: inset 0 0 0 1.5px var(--muted), 0 0 0 2px var(--bg); }
-.sync-chip.compact svg { width: 20px; height: 20px; }
+.sync-chip.compact svg { width: 18px; height: 18px; } /* the cloud is wider than the other icons: a little smaller so it reads the same size */
 .sync-chip.compact:hover { background: var(--surface-2); }
 .sync-chip.compact b { position: absolute; transform: translate(10px, -10px); min-width: 16px; height: 16px; font-size: 10px; }
 @keyframes sync-pulse { 50% { opacity: .35; } }
