@@ -578,7 +578,8 @@
       });
       ctx.on(window, 'pointerup', () => { if (drag && drag.moved) { const stop = (ev) => { ev.stopPropagation(); ev.preventDefault(); }; scroll.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => scroll.removeEventListener('click', stop, { capture: true }), 0); } drag = null; });
       if (window.ResizeObserver) {
-        const ro = new ResizeObserver(() => { if (scroll.clientWidth !== lastW) fit(); });
+        // fit() changes the layout: in the next frame, not inside the observer (WebKit reports a "ResizeObserver loop")
+        const ro = new ResizeObserver(() => requestAnimationFrame(() => { if (scroll.isConnected && scroll.clientWidth !== lastW) fit(); }));
         ro.observe(scroll);
         ctx.cleanup(() => ro.disconnect());
       }
