@@ -122,6 +122,20 @@
     `<rect x="12" y="11" width="24" height="24" rx="6" fill="${C.paper}" ${O} transform="rotate(-8 24 23)"/>` +
     [[18.5, 17.5], [24, 23], [29.5, 28.5], [29.5, 17.5], [18.5, 28.5]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.2" fill="${K}" ${N} transform="rotate(-8 24 23)"/>`).join('');
   A.star = tile(C.blue) + shadow(24, 41, 10) + `<path d="${star(24, 23.5, 14, 6.2)}" fill="${C.yellow}" ${O}/>` + glint('M21 15.5l-1.4 3.4');
+  // sticker book: an open album with stickers on its pages, one of them peeling at the corner
+  A.stickers = tile(C.purple) + shadow(24, 42, 16) +
+    `<path d="M6 16h36v22.6c-7-1-13-.2-18 2.4-5-2.6-11-3.4-18-2.4z" fill="${C.red}" ${O}/>` +
+    `<path d="M24 14.6c-4.4-2.4-9.6-3-15.4-2v23.2c5.8-1 11-.4 15.4 2z" fill="${C.paper}" ${O}/>` +
+    `<path d="M24 14.6c4.4-2.4 9.6-3 15.4-2v23.2c-5.8-1-11-.4-15.4 2z" fill="${C.paper}" ${O}/>` +
+    `<circle cx="16.2" cy="20.4" r="3.2" fill="${C.yellow}" ${T}/>` +
+    `<path d="${star(16.2, 20.55, 2, 0.85)}" fill="${C.orange}" ${N}/>` +
+    `<rect x="13.8" y="27.1" width="5.2" height="4.6" rx="1.2" fill="${C.teal}" ${T} transform="rotate(-8 16.4 29.4)"/>` +
+    `<rect x="29.1" y="17.3" width="5.4" height="5.4" rx="1.3" fill="${C.green}" ${T} transform="rotate(7 31.8 20)"/>` +
+    `<path d="M31.8 22.4c-2.3-1.4-3.3-2.5-3.3-3.6a1.65 1.65 0 0 1 3.3-.5 1.65 1.65 0 0 1 3.3.5c0 1.1-1 2.2-3.3 3.6z" fill="${C.paper}" ${N} transform="rotate(7 31.8 20) translate(31.8 20) scale(.55) translate(-31.8 -19.4)"/>` +
+    `<path d="M28.8 26.4h6v3.4l-2.6 2.6h-3.4z" fill="${C.pink}" ${T}/>` +
+    `<path d="M34.8 29.8l-2.6 2.6v-1.8a.8.8 0 0 1 .8-.8z" fill="${C.cream}" ${T}/>` +
+    glint('M11.6 15.4c2.6-.4 5-.3 7.2.3') +
+    `<path d="M40.5 4.6c.6 2.8.6 2.8 3.4 3.4-2.8.6-2.8.6-3.4 3.4-.6-2.8-.6-2.8-3.4-3.4 2.8-.6 2.8-.6 3.4-3.4z" fill="#fff" stroke="${K}" stroke-width="1.2" stroke-linejoin="round"/>`;
 
   /** Standalone shapes without a tile, for small spots next to text. */
   const FREE = {

@@ -227,7 +227,7 @@
       e.currentTarget.disabled = true;
     } }, x.unlocks.length > 1 ? T('Use them', 'Gebruik ze') : T('Use it', 'Gebruik het')) : null;
     return h('div', { class: 'week-note stk-note' + (x.unlocks.length ? ' unlock' : '') },
-      x.got.length ? h('span', { class: 'stk-note-art t' + x.got[0].tier }, S.gameIcon(x.got[0].game)) : S.art('star'),
+      x.got.length ? h('span', { class: 'stk-note-art t' + x.got[0].tier }, S.gameIcon(x.got[0].game)) : S.art('stickers'),
       h('div', null,
         lines(x).map((l) => h('b', null, l)),
         h('small', null, T(`${x.count} of ${x.total} stickers`, `${x.count} van ${x.total} stickers`) + (x.next ? T(` · next reward at ${x.next.at}`, ` · volgende beloning bij ${x.next.at}`) : '')),
@@ -246,7 +246,7 @@
   S.stickerCard = function () {
     const st = C.state(), nx = st.next;
     return h('button', { class: 'stk-card', style: { '--m': 'var(--hi)' }, onclick: () => { S.stickersBack = location.hash || '#/'; S.stickersPage = null; S.go('#/stickers'); } },
-      S.art('star', 'ev-art'),
+      S.art('stickers', 'ev-art'),
       h('span', { class: 'ev-txt' }, h('b', null, T('Sticker book', 'Stickerboek')),
         h('small', null, T(`${st.count} / ${st.total} stickers`, `${st.count} / ${st.total} stickers`) + (nx ? T(` · next reward at ${nx.at}`, ` · volgende beloning bij ${nx.at}`) : T(' · every reward unlocked', ' · alle beloningen vrijgespeeld')))),
       icon('arrowR', 'chev'));
