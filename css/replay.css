@@ -20,3 +20,7 @@
 .rp-open b { font-weight: 800; }
 .rp-open small { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 380px) { .rp-btn { width: 40px; height: 40px; } .rp-play { width: 50px; } .rp-count { min-width: 76px; font-size: 12.5px; } }
+/* clips: a recorded round of any other game, shown read-only above the controls */
+.rp-clip-main { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.rp-clip { pointer-events: none; user-select: none; }
+.rp-clip video { display: block; background: #000; }

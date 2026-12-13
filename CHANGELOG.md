@@ -16,6 +16,11 @@ places to see what changed:
 
 ### Added
 
+- Replays for every game, not only board games. `js/core/clip.js` records a round as it was on screen (the stage as
+  HTML, the playing field canvas as a video) and keeps finished rounds in IndexedDB (new store `clips`, database
+  version 2); `#/replay/clip/<id>` plays them back. A game can turn it off with `replay: false` in `App.register`
+  (see [docs/game-contract.md](docs/game-contract.md#board-games)).
+
 - A German dictionary for word games (`js/data/dict-de.js`, about 1,800 common words of 3 to 7 letters, no ß), shared
   data like the English and Dutch ones. Word Swipe uses it, so its puzzles are in English, Dutch or German, following
   the app language.
