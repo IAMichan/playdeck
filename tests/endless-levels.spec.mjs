@@ -184,3 +184,37 @@ test("a board game level: 'Play again' replays the level, 'Level 2' goes on", as
   await expect(page.locator('.mode-banner.level')).toContainText('Level 2');
   expect(errors).toEqual([]);
 });
+
+test('free play and a level are told apart: the banner, the top bar and the end screens say which one you play', async ({ page }) => {
+  const errors = watchErrors(page);
+  await skipIntros(page);
+  await page.goto('./');
+  await loadGames(page, ['sudoku']);
+  // free play: not a level, with the way to the next level
+  await page.goto('./#/sudoku');
+  const free = page.locator('.mode-banner.free-play');
+  await expect(free).toContainText(/Free play|Vrij spel/);
+  await expect(free).toContainText(/not a level/i);
+  await expect(free.locator('.btn.primary')).toContainText(/To level 1|Naar level 1/);
+  await expect(page.locator('.game-title small')).toHaveText(/Free play|Vrij spel/);
+  await expect(page.locator('.tb-restart')).toHaveAttribute('aria-label', /New round|Nieuw potje/);
+  // the end of a free round: a new round, and the way to the levels
+  await page.evaluate(() => App.shell.current().ctx.finish({ win: true, score: 60 }));
+  await expect(page.locator('.modal .actions .btn.primary')).toHaveText(/New round|Nieuw potje/);
+  await page.locator('.modal .lv-from-free').click();
+  await expect(page).toHaveURL(/#\/sudoku\/level\/1$/);
+  // in a level: the top bar names it, and a failed round offers this same level again
+  await expect(page.locator('.game-title small')).toHaveText('Level 1');
+  await expect(page.locator('.tb-restart')).toHaveAttribute('aria-label', /Level 1 again|Level 1 opnieuw/);
+  await expect(page.locator('.mode-banner.free-play')).toHaveCount(0);
+  const seed = await page.evaluate(() => App.shell.current().ctx.seed);
+  await page.evaluate(() => App.shell.current().ctx.finish({ win: false }));
+  const again = page.locator('.modal .lv-again');
+  await expect(again).toHaveText(/Level 1 again|Level 1 opnieuw/);
+  await expect(again).toHaveClass(/primary/);
+  await expect(page.locator('.modal')).toContainText(/same level|hetzelfde level/);
+  await again.click();
+  await expect(page).toHaveURL(/#\/sudoku\/level\/1$/);
+  expect(await page.evaluate(() => App.shell.current().ctx.seed)).toBe(seed); // the same puzzle
+  expect(errors).toEqual([]);
+});
