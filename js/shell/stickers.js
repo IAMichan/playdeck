@@ -172,7 +172,8 @@
     };
     let raf = 0;
     // one page or a spread: a turned phone or a resized window recounts
-    if (self.ResizeObserver) new ResizeObserver(() => { shown = -1; sync(); }).observe(pages);
+    // in the next frame, not inside the observer (WebKit reports a "ResizeObserver loop")
+    if (self.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(() => { shown = -1; sync(); })).observe(pages);
     pages.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; sync(); }); }, { passive: true });
     pages.addEventListener('keydown', (e) => {
       if (e.target !== pages) return;
