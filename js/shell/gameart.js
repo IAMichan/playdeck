@@ -390,6 +390,18 @@
     `<circle cx="26.4" cy="13.6" r="4.2" fill="#F6D35B" ${O}/><path d="M22.6 13.4l-3.2.9 3.1 1.2z" fill="${C.orange}" ${T}/><circle cx="25.6" cy="12.8" r=".9" fill="${K}" ${N}/>` +
     glint('M28.4 11.6l1-1');
 
+  /* Detective: a case file with a photo and a red string, a magnifying glass over it. */
+  A.detective = tile('logic') +
+    `<path d="M7 13h12l2.5 3H41v21H7z" fill="${C.wood}" ${O}/>` +
+    `<rect x="10" y="17.5" width="22" height="16" rx="1" fill="${C.paper}" ${T}/>` +
+    `<rect x="12.5" y="20" width="7" height="8" fill="${C.cream}" ${T}/><circle cx="16" cy="23.2" r="1.7" fill="${K}" ${N}/><path d="M13.4 27.6c.6-1.8 4.6-1.8 5.2 0" fill="${K}" ${N}/>` +
+    line('M22 21h7M22 24h6M12.5 31h11', 'rgba(35,31,42,.45)', 1.4) +
+    line('M19.5 21l6 9', C.red, 1.4) +
+    shadow(33, 40, 7) +
+    `<path d="M35.6 30.6l6 6" fill="none" stroke="${K}" stroke-width="4" stroke-linecap="round"/>` +
+    `<circle cx="31" cy="26" r="6.4" fill="#CFE6F2" ${O}/>` +
+    glint('M28 23.6c.8-1.1 2-1.7 3.2-1.7');
+
   /* Berry Maze: a hedgehog in a hedge corridor, a row of berries ahead of it. */
   A['berry-maze'] = tile('arcade') +
     `<path d="M6 8h36v8H14v16h28v8H6z" fill="${C.green}" ${O}/>` +
