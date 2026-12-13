@@ -6,7 +6,7 @@
    Uses the same rules as the app (js/packs/rules.js), so a pack that passes here installs in Playdeck.
    During development you don't need to build at all: with `npm start` running, open
    http://localhost:3000/?pack=http://localhost:3000/packs/<id>/ and the app downloads the folder directly. */
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
@@ -44,6 +44,24 @@ export function buildPack(id) {
   const text = JSON.stringify(obj);
   if (text.length > P.LIMITS.packBytes) r.errors.push(`the pack is ${Math.round(text.length / 1024)} kB (limit ${P.LIMITS.packBytes / 1024} kB)`);
   return { errors: [...new Set(r.errors)], pack: r.errors.length ? null : obj, text };
+}
+
+/** The starter collection: every pack in packs/, built, as the site serves it (tools/build.mjs writes these files into
+    dist/, tools/serve.mjs serves them on the fly). The app lists packs/index.json in the Community games section, so
+    players find games there from the start; installing one still goes through the usual consent (docs/game-packs.md).
+    A pack that doesn't build stops the build: a broken game never reaches the list. */
+export function starterFiles() {
+  const ids = readdirSync(join(root, 'packs'), { withFileTypes: true })
+    .filter((d) => d.isDirectory() && existsSync(join(root, 'packs', d.name, 'manifest.json'))).map((d) => d.name).sort();
+  const files = {}, list = [];
+  for (const id of ids) {
+    const r = buildPack(id);
+    if (r.errors.length) throw new Error(`packs/${id} can't be installed: ` + r.errors.join('; '));
+    files[`packs/${id}.pack.json`] = r.text;
+    list.push({ file: id + '.pack.json', bytes: r.text.length, manifest: r.pack.manifest });
+  }
+  files['packs/index.json'] = JSON.stringify({ playdeck: 'starters', v: 1, packs: list });
+  return files;
 }
 
 function main(args) {

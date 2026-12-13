@@ -6,7 +6,8 @@
    for search engines (tools/seo.mjs). Generated next to them (none of it is in the repository):
    - a static page per game in English and Dutch, the two game hubs, 404.html, sitemap.xml and llms.txt (tools/pages.mjs)
    - robots.txt (tools/seo.mjs), _headers and .well-known/security.txt (tools/headers.mjs)
-   - locales/index.js and a locales/<lang>.js per translated language (tools/i18n.mjs) */
+   - locales/index.js and a locales/<lang>.js per translated language (tools/i18n.mjs)
+   - packs/index.json and packs/<id>.pack.json, the starter collection of community games (tools/pack.mjs) */
 import { cpSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { root, siteVersion, swSource } from './version.mjs';
@@ -15,6 +16,7 @@ import { headersFile, securityTxt } from './headers.mjs';
 import { META_FILE, metaSource } from './meta.mjs';
 import { fileHashes } from './hashes.mjs';
 import { localeFiles } from './i18n.mjs';
+import { starterFiles } from './pack.mjs';
 
 const dist = join(root, 'dist');
 export const SITE = ['index.html', 'sandbox.html', 'pack.html', 'pack-fetch.html', 'over', 'sw.js', 'manifest.webmanifest', 'css', 'fonts', 'js', 'icons', 'LICENSE', 'THIRD_PARTY_NOTICES.md'];
@@ -33,6 +35,9 @@ for (const [f, body] of Object.entries(pages)) {
   mkdirSync(dirname(join(dist, f)), { recursive: true });
   writeFileSync(join(dist, f), body);
 }
+// the starter collection of community games: packs/index.json and packs/<id>.pack.json (tools/pack.mjs)
+mkdirSync(join(dist, 'packs'));
+for (const [f, body] of Object.entries(starterFiles())) writeFileSync(join(dist, f), body);
 writeFileSync(join(dist, '_headers'), headersFile());
 mkdirSync(join(dist, '.well-known'));
 writeFileSync(join(dist, '.well-known', 'security.txt'), securityTxt());
