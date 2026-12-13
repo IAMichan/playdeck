@@ -53,6 +53,7 @@
     undo: 'boolean', // true = the shell shows an Undo button (Ctrl/Cmd+Z) once the game calls ctx.onUndo(fn)
     hints: 'any', // true or { max?, cost?, explain? }: the shell shows a Hint button (H) once the game calls ctx.onHint(fn)
     tv: 'object', // big screen layout: { min, max, options?, screen(stage, room, info, api), phone(...) }, see js/shell/tv.js
+    replay: 'boolean', // false = don't record replays of this game (js/core/clip.js; board games: App.registerBoardGame)
     controls: 'object', // keys and controller buttons: [{ keys: 'F', pad: 'X', do: 'Flag' }], shown in the help (js/core/input.js)
   };
   /** Controller buttons a `controls` entry may name (dpad and stick are the arrows). */

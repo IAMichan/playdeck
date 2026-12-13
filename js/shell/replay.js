@@ -1,5 +1,6 @@
-/* Replays: watch a finished board game again, move by move, in the game's own view (read-only).
-   Routes: #/replay (saved replays on this device) · #/replay/local/<id> · #/replay/<code> (a shared link).
+/* Replays: watch a finished board game again, move by move, in the game's own view (read-only), and any other game
+   as a recording of its screen (a clip, js/core/clip.js).
+   Routes: #/replay (saved replays on this device) · #/replay/local/<id> · #/replay/clip/<id> · #/replay/<code> (a shared link).
    Recording happens in js/core/turnbased.js (App.replays); this file is loaded on demand (js/shell/party.js).
 
    Code = 'R1.' + base64url(JSON) + '.' + checksum, the same approach as duel codes (js/core/duel.js), at most
@@ -240,6 +241,217 @@
     ]);
   }
 
+  /* ---------- clips: a recorded round of any other game (js/core/clip.js) ---------- */
+  /** Brings live's children in line with next's, keeping the elements that stay (so animations don't restart).
+      A canvas with data-clip-v becomes that segment's video. */
+  const isSpot = (n) => n.nodeType === 1 && n.tagName === 'CANVAS' && n.hasAttribute('data-clip-v');
+  /** The segment's video, dressed like the canvas it stands in for (or null without a video). */
+  function videoAt(n, videoFor) {
+    const v = videoFor(+n.getAttribute('data-clip-v'));
+    if (!v) return null;
+    v.className = n.getAttribute('class') || '';
+    v.setAttribute('style', n.getAttribute('style') || '');
+    const w = +n.getAttribute('data-clip-w'), hh = +n.getAttribute('data-clip-h');
+    if (w && hh) Object.assign(v.style, { width: w + 'px', height: 'auto', maxWidth: '100%', aspectRatio: w + ' / ' + hh });
+    v.style.objectFit = 'fill';
+    return v;
+  }
+  /** A new node from a snapshot, with its canvas placeholders already swapped for their videos. */
+  function fresh(n, videoFor) {
+    if (n.nodeType !== 1) return n;
+    if (isSpot(n)) return videoAt(n, videoFor) || n;
+    n.querySelectorAll('canvas[data-clip-v]').forEach((c) => { const v = videoAt(c, videoFor); if (v) c.replaceWith(v); });
+    return n;
+  }
+  function sync(live, next, videoFor) {
+    const want = [...next.childNodes];
+    want.forEach((n, i) => {
+      const l = live.childNodes[i] || null;
+      if (isSpot(n)) {
+        const v = videoAt(n, videoFor);
+        if (v) {
+          if (l !== v) { if (l) live.replaceChild(v, l); else live.appendChild(v); }
+          return;
+        }
+      }
+      if (!l || l.nodeType !== n.nodeType || l.nodeName !== n.nodeName || l.tagName === 'VIDEO') {
+        const add = fresh(n, videoFor);
+        if (l) live.replaceChild(add, l); else live.appendChild(add);
+        return;
+      }
+      if (n.nodeType !== 1) { if (l.nodeValue !== n.nodeValue) l.nodeValue = n.nodeValue; return; }
+      for (const a of [...l.attributes]) if (!n.hasAttribute(a.name)) l.removeAttribute(a.name);
+      for (const a of n.attributes) if (l.getAttribute(a.name) !== a.value) l.setAttribute(a.name, a.value);
+      sync(l, n, videoFor);
+    });
+    while (live.childNodes.length > want.length) live.lastChild.remove();
+  }
+  function morph(el, html, videoFor) {
+    const tpl = document.createElement('template');
+    tpl.innerHTML = html;
+    sync(el, tpl.content, videoFor);
+  }
+
+  /** Playing time → recorded time. Long quiet stretches (thinking, no video running) are shortened to a second. */
+  function timeline(body) {
+    const segs = body.s || [];
+    const marks = [...new Set([0].concat(body.f.map((f) => f[0]), segs.flatMap((s) => [s.t0, s.t1 || 0])))].sort((a, b) => a - b);
+    const anchors = [[0, marks[0]]];
+    for (let k = 1; k < marks.length; k++) {
+      const a = marks[k - 1], b = marks[k], gap = b - a;
+      const video = segs.some((s) => s.t0 < b && (s.t1 || Infinity) > a);
+      anchors.push([anchors[k - 1][0] + (gap > 3000 && !video ? 1000 : gap), b]);
+    }
+    const V = anchors[anchors.length - 1][0];
+    const toRec = (v) => {
+      let lo = 0, hi = anchors.length - 1;
+      while (lo < hi) { const m = (lo + hi + 1) >> 1; if (anchors[m][0] <= v) lo = m; else hi = m - 1; }
+      const [v0, r0] = anchors[lo], nx = anchors[lo + 1];
+      if (!nx || nx[0] === v0) return r0;
+      return r0 + ((v - v0) * (nx[1] - r0)) / (nx[0] - v0);
+    };
+    return { V, toRec };
+  }
+  const clock = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+  function openClip(root, id) {
+    const at = location.hash;
+    const meta = App.clips && App.clips.get(id);
+    if (!meta) return showError(root, T('This replay is no longer on this device.', 'Deze herhaling staat niet meer op dit toestel.'));
+    Promise.all([App.loadGame(meta.g), App.clips.load(id)]).then(([game, clip]) => {
+      if (location.hash !== at) return;
+      if (!game) return showError(root, App.link.up() ? T("This game couldn't be loaded.", 'Dit spel kon niet geladen worden.') : T("This game isn't on this device yet. Connect to the internet once to download it.", 'Dit spel staat nog niet op dit toestel. Maak één keer verbinding met internet om het te downloaden.'));
+      if (!clip || !clip.body || !Array.isArray(clip.body.f)) return showError(root, T('This replay could not be read.', 'Deze herhaling kon niet worden gelezen.'));
+      clipStage(root, game, clip);
+    });
+  }
+
+  function clipStage(root, game, clip) {
+    const { body, meta } = clip;
+    App.injectCss(game.id, game.css);
+    const frames = body.f, segs = body.s || [];
+    const { V, toRec } = timeline(body);
+    const urls = [];
+    const videos = segs.map((s, k) => {
+      const blob = clip.videos[k];
+      if (!blob) return null;
+      const url = URL.createObjectURL(blob);
+      urls.push(url);
+      const v = h('video', { muted: true, playsinline: true, preload: 'auto', 'aria-hidden': 'true' });
+      v.muted = true;
+      v.playsInline = true;
+      v.src = url;
+      return v;
+    });
+    const stage = h('div', { class: ((body.cls || 'stage') + ' rp-clip').trim(), inert: '', 'aria-hidden': 'true' });
+    if (body.style) stage.setAttribute('style', body.style);
+    let v = 0, playing = false, touched = false, cur = -1, last = 0, raf = 0, speed = App.store.get('replay:speed', 1);
+    const scrub = h('input', { type: 'range', class: 'rp-scrub', min: 0, max: Math.max(1, Math.round(V)), step: 50, value: 0, 'aria-label': T('Time', 'Tijd') });
+    const count = h('span', { class: 'rp-count' });
+    const btn = (path, label, fn, cls) => h('button', { class: 'icon-btn bordered rp-btn ' + (cls || ''), 'aria-label': label, title: label, onclick: fn }, App.icon(path));
+    const playBtn = btn('play', T('Play', 'Afspelen'), () => { touched = true; playing ? pause() : play(); }, 'rp-play');
+    const result = meta.win === true ? T('Won', 'Gewonnen') : meta.win === false ? T('Not completed', 'Niet gehaald') : '';
+    const score = meta.score != null && game.score ? App.progress.formatScore(game, meta.score) : '';
+    root.replaceChildren(
+      h('header', { class: 'topbar game-top' }, h('div', { class: 'wrap' },
+        h('button', { class: 'icon-btn bordered', 'aria-label': T('Back', 'Terug'), onclick: () => S.go('#/replay') }, icon('back')),
+        h('div', { class: 'game-title' }, h('b', null, game.name), h('small', null, T('Replay', 'Herhaling') + (meta.t ? ' · ' + when(meta.t) : ''))),
+        h('div', { class: 'spacer' }))),
+      h('main', { class: 'game-main rp-clip-main' },
+        h('div', { class: 'mode-banner' }, S.art('play'), h('span', null, h('b', null, T('Replay', 'Herhaling')), [result, score].filter(Boolean).map((x) => ' · ' + x).join(''))),
+        stage,
+        h('div', { class: 'rp-controls' },
+          h('div', { class: 'rp-row' },
+            btn('<path d="M6 5v14M18 6l-8 6 8 6z"/>', T('Back to the start', 'Terug naar het begin'), () => { touched = true; seek(0); }, 'rp-first'),
+            playBtn),
+          h('div', { class: 'rp-row rp-track' }, scrub, count),
+          h('div', { class: 'rp-row' }, h('span', { class: 'rp-label' }, T('Speed', 'Snelheid')),
+            S.seg(SPEEDS, speed, (x) => { speed = x; App.store.set('replay:speed', x); }))),
+        meta.cut ? h('p', { class: 'pg-note' }, T('Only the first 20 minutes of this round were recorded.', 'Alleen de eerste 20 minuten van dit potje zijn opgenomen.')) : null,
+        h('div', { class: 'g-row rp-actions' },
+          h('button', { class: 'btn', onclick: () => S.go('#/replay') }, T('All replays', 'Alle herhalingen')),
+          h('button', { class: 'btn primary', onclick: () => S.go('#/' + game.id) }, icon('play'), T('Play ', 'Speel ') + game.name))));
+    window.scrollTo(0, 0);
+
+    const frameAt = (rt) => {
+      let lo = 0, hi = frames.length - 1;
+      while (lo < hi) { const m = (lo + hi + 1) >> 1; if (frames[m][0] <= rt) lo = m; else hi = m - 1; }
+      return lo;
+    };
+    function render() {
+      const rt = toRec(v);
+      const k = frameAt(rt);
+      if (k !== cur) {
+        cur = k;
+        try { morph(stage, frames[k][1], (n) => videos[n] || null); } catch (e) { console.warn('[Playdeck] replay frame', e); }
+      }
+      segs.forEach((s, n) => {
+        const vid = videos[n];
+        if (!vid) return;
+        const on = rt >= s.t0 && rt < (s.t1 || Infinity);
+        const want = Math.max(0, (rt - s.t0) / 1000);
+        if (on && playing) {
+          vid.playbackRate = speed;
+          if (vid.paused) vid.play().catch(() => {});
+          if (Math.abs(vid.currentTime - want) > 0.4) vid.currentTime = want;
+        } else {
+          if (!vid.paused) vid.pause();
+          if (on && Math.abs(vid.currentTime - want) > 0.05) try { vid.currentTime = want; } catch (_e) { /* not loaded yet */ }
+        }
+      });
+      scrub.value = String(Math.round(v));
+      count.textContent = clock(v) + ' / ' + clock(V);
+      root.dataset.time = String(Math.round(v));
+    }
+    function loop(t) {
+      if (!stage.isConnected) return close();
+      if (playing) {
+        v = Math.min(V, v + (t - last) * speed);
+        if (v >= V) pause();
+      }
+      last = t;
+      render();
+      raf = requestAnimationFrame(loop);
+    }
+    function seek(x) { v = Math.max(0, Math.min(V, x)); if (playing && v >= V) pause(); render(); }
+    function play() {
+      if (v >= V) v = 0;
+      playing = true;
+      playBtn.replaceChildren(App.icon('pause'));
+      playBtn.setAttribute('aria-label', T('Pause', 'Pauze'));
+    }
+    function pause() {
+      playing = false;
+      playBtn.replaceChildren(App.icon('play'));
+      playBtn.setAttribute('aria-label', T('Play', 'Afspelen'));
+      videos.forEach((x) => x && x.pause());
+    }
+    const keys = (e) => {
+      if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target !== scrub) return;
+      if (e.key === 'ArrowLeft') seek(v - 5000);
+      else if (e.key === 'ArrowRight') seek(v + 5000);
+      else if (e.key === 'Home') seek(0);
+      else if (e.key === 'End') seek(V);
+      else if (e.key === ' ' && e.target === document.body) { e.preventDefault(); touched = true; playing ? pause() : play(); }
+      else return;
+      touched = true;
+    };
+    function close() {
+      cancelAnimationFrame(raf);
+      document.removeEventListener('keydown', keys);
+      window.removeEventListener('hashchange', close);
+      videos.forEach((x) => x && (x.pause(), x.removeAttribute('src'), x.load()));
+      urls.forEach((u) => URL.revokeObjectURL(u));
+    }
+    scrub.addEventListener('input', () => { touched = true; if (playing) pause(); seek(+scrub.value); });
+    document.addEventListener('keydown', keys);
+    window.addEventListener('hashchange', close);
+    render();
+    raf = requestAnimationFrame((t) => { last = t; loop(t); });
+    // starts playing by itself, unless the viewer already took the controls
+    setTimeout(() => { if (!touched && stage.isConnected) play(); }, 600);
+  }
+
   /* ---------- screens ---------- */
   function problem(text) {
     return S.placeholder({ big: true, alert: true, cls: 'rp-error', art: 'x', title: T("Can't show this replay", 'Deze herhaling kan niet worden getoond'), text,
@@ -262,19 +474,29 @@
   const when = (t) => (t ? new Date(t).toLocaleString(App.locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
   function list(root) {
     const draw = () => {
-      const all = App.replays.list();
-      S.page(root, T('Replays', 'Herhalingen'), T('Your last board games on this device', 'Je laatste bordspellen op dit toestel'), [
+      // board games (moves) and every other game (clips), newest first
+      const clips = App.clips ? App.clips.list().map((c) => Object.assign({ clip: true }, c)) : [];
+      const all = App.replays.list().concat(clips).sort((a, b) => (b.t || 0) - (a.t || 0));
+      S.page(root, T('Replays', 'Herhalingen'), T('Your last games on this device', 'Je laatste potjes op dit toestel'), [
         all.length ? h('div', { class: 'rp-list' }, all.map((r) => {
           const g = App.byId[r.g];
           if (!g) return null;
+          if (r.clip) {
+            const res = r.win === true ? T('Won', 'Gewonnen') : r.win === false ? T('Not completed', 'Niet gehaald') : '';
+            const sc = r.score != null && g.score ? App.progress.formatScore(g, r.score) : '';
+            return h('div', { class: 'rp-item' },
+              S.gameIcon(g, 'sm'),
+              h('button', { class: 'rp-open', onclick: () => S.go('#/replay/clip/' + r.id) }, h('b', null, g.name), h('small', null, [res, sc, clock((r.d || 0) * 1000), when(r.t)].filter(Boolean).join(' · '))),
+              h('button', { class: 'icon-btn', 'aria-label': T('Delete', 'Verwijder'), title: T('Delete', 'Verwijder'), onclick: () => { App.clips.remove(r.id); draw(); } }, icon('x')));
+          }
           const w = r.w != null && r.w >= 0 && r.p[r.w] ? r.p[r.w].n + T(' won', ' won') : r.w === -1 ? T('Draw', 'Gelijkspel') : '';
           return h('div', { class: 'rp-item' },
             S.gameIcon(g, 'sm'),
             h('button', { class: 'rp-open', onclick: () => S.go('#/replay/local/' + r.id) }, h('b', null, g.name), h('small', null, r.p.map((p) => p.a + ' ' + p.n).join(T(' vs ', ' tegen '))), h('small', null, [w, T(`${r.m.length} moves`, `${r.m.length} zetten`), when(r.t)].filter(Boolean).join(' · '))),
             h('button', { class: 'icon-btn', 'aria-label': T('Delete', 'Verwijder'), title: T('Delete', 'Verwijder'), onclick: () => { App.replays.remove(r.id); draw(); } }, icon('x')));
-        })) : S.placeholder({ big: true, art: 'play', color: '#EE8E33', title: T('No replays yet', 'Nog geen herhalingen'), text: T('Finish a board game, like Tic-Tac-Toe or Four in a Row, and you can watch it again here.', 'Speel een bordspel uit, zoals Boter, kaas en eieren of Vier op een rij, en je kunt het hier terugkijken.'),
-          actions: h('button', { class: 'btn primary', onclick: () => S.go('#/tic-tac-toe') }, icon('play'), T('Play Tic-Tac-Toe', 'Speel Boter, kaas en eieren')) }),
-        h('p', { class: 'pg-note' }, T('The last 5 games per board game are kept, 20 in total.', 'De laatste 5 potjes per bordspel worden bewaard, 20 in totaal.')),
+        })) : S.placeholder({ big: true, art: 'play', color: '#EE8E33', title: T('No replays yet', 'Nog geen herhalingen'), text: T('Finish a game and you can watch it again here.', 'Speel een potje uit en je kunt het hier terugkijken.'),
+          actions: h('button', { class: 'btn primary', onclick: () => S.go('#/') }, icon('play'), T('Pick a game', 'Kies een spel')) }),
+        h('p', { class: 'pg-note' }, T('The last 5 games per game are kept on this device.', 'Van elk spel worden de laatste 5 potjes op dit toestel bewaard.')),
       ]);
     };
     draw();
@@ -282,6 +504,7 @@
 
   function screen(root, param) {
     if (!param) return list(root);
+    if (param.startsWith('clip/')) return openClip(root, param.slice(5));
     if (param.startsWith('local/')) {
       const r = App.replays.get(param.slice(6));
       return r ? open(root, r) : showError(root, T('This replay is no longer on this device.', 'Deze herhaling staat niet meer op dit toestel.'));

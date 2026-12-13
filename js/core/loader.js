@@ -86,7 +86,7 @@
     App.loadScript('js/core/social.js');
     if (App.loadWizard) App.loadWizard(); // ctx.wizard and ctx.cards for the setup of party games (js/core/wizard.js)
     // js/shell/votes.js draws with the shell (App.shell): only once every script of the page has run
-    const votes = () => { ['votes', 'suggest', 'grow', 'credits', 'fit'].forEach((n) => App.loadScript('js/shell/' + n + '.js')); App.loadStickers(); }; // suggest.js: 'You might like this too' on the home screen; grow.js: groups after playing together, maker news; credits.js: #/changelog, #/credits and the makers of a game; fit.js: a game on a short screen
+    const votes = () => { ['votes', 'suggest', 'grow', 'credits', 'fit'].forEach((n) => App.loadScript('js/shell/' + n + '.js')); App.loadScript('js/core/clip.js'); App.loadStickers(); }; // suggest.js: 'You might like this too' on the home screen; grow.js: groups after playing together, maker news; credits.js: #/changelog, #/credits and the makers of a game; fit.js: a game on a short screen
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', votes, { once: true }); else votes();
   }, { timeout: 4000 });
 
