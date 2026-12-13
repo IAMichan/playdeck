@@ -85,6 +85,13 @@ html, body { margin: 0; height: 100%; }
 /* No zoom on a quick double or triple tap: every element pans and pinches, but never double-tap-zooms.
    Classes that need less (.canvas-wrap: none) still win over this. */
 * { touch-action: manipulation; }
+/* Text is not selectable, so a long press or drag never highlights labels, buttons or board text.
+   Only what can be edited keeps selection: text fields and contenteditable. */
+html { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+:is(input, textarea, select, [contenteditable=""], [contenteditable="true"]),
+:is(input, textarea, [contenteditable=""], [contenteditable="true"]) * {
+  -webkit-user-select: text; user-select: text; -webkit-touch-callout: default;
+}
 body {
   background: var(--bg);
   color: var(--ink);
