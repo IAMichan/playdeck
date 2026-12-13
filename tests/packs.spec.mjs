@@ -39,7 +39,7 @@ async function playing(page) {
 
 test('install the example pack from a file, play it to the end: a little XP, nothing else', async ({ page }) => {
   const rpc = [];
-  page.on('request', (r) => { if (/\/rpc\/sk_/.test(r.url()) && !/\/rpc\/sk_(game_votes|level_week)$/.test(r.url())) rpc.push(r.url()); }); // the vote totals and level of the week are reads at every start, not results
+  page.on('request', (r) => { if (/\/rpc\/sk_/.test(r.url()) && !/\/rpc\/sk_(game_votes|level_week|game_related)$/.test(r.url())) rpc.push(r.url()); }); // the vote totals, level of the week and related games are reads, not results
   const dialog = await installFromFile(page);
   // the consent screen says what this is and what it can't do
   await expect(dialog).toContainText('Pig Dice');
