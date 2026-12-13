@@ -44,12 +44,23 @@
       restart: S.remount,
       home: () => S.go('#/'),
       played: (win) => S.meta.played(game.id, win),
-      finish: (o) => S.finish(game, ctx, o, hooks),
+      // a replay of this round (js/core/clip.js): the end screen links to it
+      finish: (o) => S.finish(game, ctx, clip && o && !o.replay ? Object.assign({}, o, { replayClip: clip.finish(o) }) : o, hooks),
       assist: () => S.assistSync && S.assistSync(), // Undo/Hint buttons in the top bar (js/shell/assist.js)
       // daily: remember the clock of the attempt, so leaving and resuming never gives back time
       onTime: session.ranked && session.mode === 'daily' ? trackTime(game, session) : null,
     };
     const ctx = App.makeContext(game, stage, hooks);
+    // every game but a board game (those replay from their moves) is recorded as a clip, see js/core/clip.js
+    // (loaded with the first game or while idle; a round that starts before it is in is recorded from then on)
+    let clip = null, gone = false;
+    const record = () => {
+      if (gone || clip || !App.clips) return;
+      try { clip = App.clips.start(game, stage, session); } catch (e) { console.warn('[Playdeck] clip', e); }
+    };
+    if (App.clips) record();
+    else App.loadScript('js/core/clip.js').then(record, () => {});
+    ctx.cleanup(() => { gone = true; if (clip) clip.stop(); });
     current = { game, ctx, root, session };
     if (S.tabbar) S.tabbar.update(); // no tab bar over a game
     if (session.surprise) stage.appendChild(h('div', { class: 'mode-banner surprise' }, S.art('dice'), h('span', null, h('b', null, T('Surprise!', 'Verrassing!')), T(` · +${App.progress.SURPRISE_XP} XP bonus when you finish this round`, ` · +${App.progress.SURPRISE_XP} XP bonus als je dit potje uitspeelt`)),

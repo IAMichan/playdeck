@@ -4,10 +4,10 @@
    importScripts, in the service worker: it only uses `self`. Every call returns a Promise and rejects when IndexedDB
    is not available (some private modes), so callers keep a fallback.
      PlaydeckDB.get(store, key) · set(store, key, value) · del(store, key) · all(store) → [[key, value], ...]
-   Stores: 'kv' (key → value) and 'outbox' (key → move record). */
+   Stores: 'kv' (key → value), 'outbox' (key → move record) and 'clips' (id → recorded round, js/core/clip.js). */
 (function (G) {
   'use strict';
-  const NAME = 'playdeck', VERSION = 1, STORES = ['kv', 'outbox'];
+  const NAME = 'playdeck', VERSION = 2, STORES = ['kv', 'outbox', 'clips'];
   let opening = null;
 
   function open() {

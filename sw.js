@@ -36,7 +36,7 @@ const SHELL = [
   'js/core/wizard.js', 'css/wizard.css', // ctx.wizard and ctx.cards: loaded while idle or on first use (App.loadWizard)
   'js/shell/votes.js', 'js/shell/suggest.js', 'css/votes.css', // votes, ratings and the level of the week: loaded while idle after the start (js/core/loader.js)
   'js/shell/grow.js', 'css/grow.css', // groups after playing together, notification switches, maker news: loaded while idle too
-  'js/shell/fit.js', // a game on a phone on its side or in full screen: loaded with the first game, or while idle
+  'js/shell/fit.js', 'js/core/clip.js', // clip.js: recording replays of games (js/shell/view.js); a game on a phone on its side or in full screen: loaded with the first game, or while idle
   'js/core/collection.js', 'js/shell/stickers.js', 'css/stickers.css', // the sticker book (#/stickers), its home card and end-screen note: loaded while idle too (App.loadStickers)
 ];
 const GAMES = (self.PLAYDECK_GAMES || []).map((id) => 'js/games/' + id + '.js');

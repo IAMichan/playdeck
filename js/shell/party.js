@@ -51,11 +51,17 @@
     return { el: box, chosen };
   }
 
-  /** Player selection for a game together on one device. cb(players) with { name, avatar, color, local }. */
-  S.pickPlayers = function (game, cb) {
+  /** Player selection for a game together on one device. cb(players) with { name, avatar, color, local }.
+      initial: optional players ({ name, avatar, color, profile? }) to start from instead of just the active profile. */
+  S.pickPlayers = function (game, cb, initial) {
     const pl = game.players || { min: 2, max: 2 };
     const me = App.profile.active();
-    const pick = playerPicker(pl.min, pl.max, [{ id: me.id, name: me.name, avatar: me.avatar, color: me.color, profile: me.id }]);
+    const start = Array.isArray(initial) && initial.length
+      ? initial.slice(0, pl.max).map((p, i) => (p.profile
+        ? { id: p.profile, name: p.name, avatar: p.avatar, color: p.color, profile: p.profile }
+        : { id: 'g' + Date.now().toString(36) + i, name: p.name, avatar: p.avatar, color: p.color, guest: true }))
+      : [{ id: me.id, name: me.name, avatar: me.avatar, color: me.color, profile: me.id }];
+    const pick = playerPicker(pl.min, pl.max, start);
     App.modal((close) => [
       S.art('friends', 'ico-art'),
       h('h2', null, T("Who's playing?", 'Wie spelen er mee?')),

@@ -386,6 +386,16 @@ position from `render(state, info)` alone (it should, for At your pace). A game 
 information or that cannot be replayed from its moves passes `replay: false` to `App.registerBoardGame`. Share links
 carry the moves, so they use the same rules as At your pace: deterministic `setup`/`apply`, small JSON moves.
 
+Every **other game** gets replays too, without any code: the shell records the round as it was on screen
+([`js/core/clip.js`](../js/core/clip.js), started by `js/shell/view.js`). The stage is saved as HTML every time it
+changes (at most 10 times a second), the largest canvas as a video (`canvas.captureStream` and `MediaRecorder`;
+where that is missing, as pictures a few times a second) and smaller canvases as pictures. A round that ends with
+`ctx.finish()` is kept (the last 5 per game, 20 in total, only on this device in IndexedDB); one that is left halfway
+is thrown away. The end screen and the level screen offer *Watch replay* (`#/replay/clip/<id>`), which plays the
+recording back read-only with the game's own CSS. Clips can't be shared as a link. To make this work well, keep what
+the player sees in the stage (`root`) and draw a playing field on one canvas. A game whose replay would give
+something away passes `replay: false` to `App.register`.
+
 The full contract is in the header of [`js/core/turnbased.js`](../js/core/turnbased.js);
 [`js/games/tic-tac-toe.js`](../js/games/tic-tac-toe.js) is a complete, short example.
 

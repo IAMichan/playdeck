@@ -296,6 +296,7 @@
         S.stickerLine(prog),
         prog.newAch.length ? h('div', { class: 'ach-new' }, prog.newAch.map((a) => h('div', { class: 'ach-chip' }, S.medal(a.icon || 'medal'), h('div', null, h('b', null, a.name), h('small', null, a.desc))))) : null,
         h('div', { class: 'actions' }, actions),
+        (o.replay || o.replayClip) && S.screens.replay ? h('button', { class: 'btn block lv-replay', onclick: () => go('#/replay/' + (o.replay ? 'local/' + o.replay : 'clip/' + o.replayClip)) }, icon('play'), T('Watch replay', 'Kijk de herhaling')) : null,
       ];
     });
   };

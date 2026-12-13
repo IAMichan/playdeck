@@ -1,7 +1,7 @@
 /* Explain It: a team party game for one device (4 to 16 players), explain words against the clock.
    - Setup: 2 to 4 teams, split from the players (Shuffle, or tap a name to move it), or just team names with a
      number of players when nobody was added. Time per turn, words per card, play to N points or N rounds,
-     difficulty and categories.
+     difficulty and categories. The players and their teams are remembered (per profile) for the next game.
    - A turn: the app names the team and the explainer (who rotates within the team). Ready → 3-2-1 → a card with
      5 words. The explainer describes, the team shouts, the explainer taps each guessed word (tap again to undo).
      A fully guessed card makes room for a new one. When time is up the team checks the marks, then the points
@@ -124,6 +124,17 @@
     { name: T('Yellow Bees', 'Gele Bijen'), emoji: '🐝', color: 'var(--p-yellow)' },
   ];
   const clean = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, 24);
+  /* Icons to pick for a team, or type your own emoji. */
+  const EMOJIS = ['🦊', '🐳', '🐸', '🐝', '🦁', '🐼', '🐯', '🐙', '🦄', '🐧', '🦖', '🐢', '🦉', '🐨', '🦈', '🐞',
+    '🚀', '⚡', '🔥', '🌈', '⭐', '🍕', '🍩', '🌮', '⚽', '🏀', '🎸', '🎲', '👑', '💎', '🌵', '🍄'];
+  /** The first emoji (one grapheme with a pictograph) in a string, or ''. */
+  function emojiOf(s) {
+    const str = String(s == null ? '' : s).trim();
+    if (!str) return '';
+    const parts = typeof Intl !== 'undefined' && Intl.Segmenter ? [...new Intl.Segmenter().segment(str)].map((x) => x.segment) : Array.from(str);
+    const hit = parts.find((g) => /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(g));
+    return hit ? hit.slice(0, 16) : '';
+  }
   const pts = (n) => n + (n === 1 ? T(' point', ' punt') : T(' points', ' punten'));
 
   const ICON = '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4 4v-4h-.5A1.5 1.5 0 0 1 4 14.5z"/><path d="M8 8.5h8M8 12h5"/>';
@@ -162,7 +173,15 @@
   .expl-teams { display: flex; flex-direction: column; gap: 8px; }
   .expl-team { border: 1px solid var(--line); border-left: 6px solid var(--tc); border-radius: var(--r-sm); padding: 10px; display: flex; flex-direction: column; gap: 8px; background: var(--surface); }
   .expl-tname { display: flex; gap: 8px; align-items: center; }
-  .expl-emoji { font-size: 26px; line-height: 1; flex: none; }
+  .expl-emoji { font-size: 26px; line-height: 1; flex: none; width: 48px; height: 44px; padding: 0; display: grid; place-items: center; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); cursor: pointer; transition: border-color .15s, transform .1s; }
+  .expl-emoji:active { transform: scale(.94); }
+  .expl-emoji[aria-expanded="true"] { border-color: var(--tc); box-shadow: inset 0 0 0 1px var(--tc); }
+  .expl-pick { display: flex; flex-direction: column; gap: 8px; }
+  .expl-egrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 4px; }
+  .expl-egrid button { height: 42px; padding: 0; font-size: 24px; line-height: 1; border: 1px solid transparent; border-radius: var(--r-sm); background: none; cursor: pointer; }
+  .expl-egrid button[aria-pressed="true"] { border-color: var(--tc); background: var(--surface-2); }
+  .expl-own { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
+  .expl-own .input { width: 72px; height: 40px; text-align: center; font-size: 22px; }
   .expl-tname .input { flex: 1; min-width: 0; height: 44px; font-weight: 650; font-size: 16px; }
   .expl-chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .expl-chip { display: inline-flex; align-items: center; min-height: 40px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; max-width: 100%; transition: border-color .15s, transform .1s; }
@@ -388,7 +407,7 @@
     cat: 'words',
     by: 'IAMichan',
     added: '2026-12-09',
-    changes: [{ by: 'IAMichan', date: '2026-12-09', what: T('Big screen: the TV keeps time and score, only the explainer\'s phone shows the words.', 'Groot scherm: de tv houdt tijd en stand bij, alleen de telefoon van de uitlegger toont de woorden.') }, { by: 'IAMichan', date: '2026-12-09', what: T('Set up a game step by step: one question per screen, then an overview with Change and Start.', 'Stel een potje stap voor stap in: één vraag per scherm, daarna een overzicht met Wijzig en Start.') }],
+    changes: [{ by: 'IAMichan', date: '2026-12-13', what: T('Pick your own icon for every team, next to its own name.', 'Kies voor elk team je eigen icoon, naast een eigen naam.') }, { by: 'IAMichan', date: '2026-12-09', what: T('Big screen: the TV keeps time and score, only the explainer\'s phone shows the words.', 'Groot scherm: de tv houdt tijd en stand bij, alleen de telefoon van de uitlegger toont de woorden.') }, { by: 'IAMichan', date: '2026-12-09', what: T('Set up a game step by step: one question per screen, then an overview with Change and Start.', 'Stel een potje stap voor stap in: één vraag per scherm, daarna een overzicht met Wijzig en Start.') }],
     desc: T('Teams race the clock: explain five words without saying them, your team shouts the answers.', 'Teams tegen de klok: leg vijf woorden uit zonder ze te zeggen, je team roept de antwoorden.'),
     tags: 'party team teams explain describe guess words timer group family uitleggen omschrijven raden woorden feest familie groep',
     badge: T('New', 'Nieuw'),
@@ -458,11 +477,29 @@
       const goalOf = () => ({ kind: cfg.goal[0], n: +cfg.goal.slice(1) });
 
       /* ---------- players and teams ---------- */
-      const ps = ctx.mode === 'local' && Array.isArray(ctx.players) && ctx.players.length >= 4 ? ctx.players.slice(0, 16) : null;
+      /* The players are remembered (per profile) with their team, so the next game opens with the same people in the
+         same teams. Profiles are read fresh (a new name or avatar shows up), a deleted profile drops out. */
+      const given = ctx.mode === 'local' && Array.isArray(ctx.players) && ctx.players.length >= 4;
+      function savedPlayers() {
+        const list = ctx.setting('players', null);
+        if (!Array.isArray(list)) return null;
+        const profiles = App.profile.list();
+        const out = list.map((p) => {
+          if (!p || !clean(p.name)) return null;
+          if (!p.profile) return { name: clean(p.name), avatar: p.avatar, color: p.color, local: true, team: p.team };
+          const pr = profiles.find((x) => x.id === p.profile);
+          return pr ? { name: pr.name, avatar: pr.avatar, color: pr.color, local: true, profile: pr.id, team: p.team } : null;
+        }).filter(Boolean);
+        return out.length >= 4 ? out.slice(0, 16) : null;
+      }
+      const ps = given ? ctx.players.slice(0, 16) : ctx.mode === 'solo' ? savedPlayers() : null;
       const maxTeams = ps ? Math.min(4, Math.floor(ps.length / 2)) : 4;
       let nTeams = Math.max(2, Math.min(maxTeams, +ctx.setting('teams', 2) || 2));
       const savedNames = ctx.setting('names', null);
       const names = TEAMS.map((t, i) => (Array.isArray(savedNames) && clean(savedNames[i])) || t.name);
+      const savedEmojis = ctx.setting('emojis', null);
+      const emojis = TEAMS.map((t, i) => (Array.isArray(savedEmojis) && emojiOf(savedEmojis[i])) || t.emoji);
+      let picking = -1; // the team whose icon picker is open
       const savedCounts = ctx.setting('counts', null);
       const counts = TEAMS.map((_, i) => Math.max(2, Math.min(8, (Array.isArray(savedCounts) && +savedCounts[i]) || 2)));
       let split = null; // per team: player indices; the first explains first
@@ -471,7 +508,30 @@
         split = Array.from({ length: nTeams }, () => []);
         order.forEach((p, k) => split[k % nTeams].push(p));
       }
-      if (ps) reSplit();
+      /** The teams of last time, when every player still has one and every team keeps at least 2 players. */
+      function restoreSplit() {
+        const prev = given ? (ctx.setting('players', null) || []) : ps;
+        const same = (a, b) => (a.profile || b.profile ? a.profile === b.profile : clean(a.name) === clean(b.name));
+        const next = Array.from({ length: nTeams }, () => []);
+        for (let p = 0; p < ps.length; p++) {
+          const old = prev.find((x) => x && same(x, ps[p]));
+          const t = old ? +old.team : NaN;
+          if (!(t >= 0 && t < nTeams)) return false;
+          next[t].push(p);
+        }
+        if (next.some((x) => x.length < 2)) return false;
+        split = next;
+        return true;
+      }
+      /** Remember the players in team order (the first of a team explains first). */
+      function savePlayers() {
+        if (!ps) return;
+        const list = [];
+        split.forEach((members, t) => members.forEach((p) => list.push({ name: ps[p].name, avatar: ps[p].avatar, color: ps[p].color, profile: ps[p].profile || null, team: t })));
+        ctx.setSetting('players', list);
+      }
+      if (ps && !restoreSplit()) reSplit();
+      if (ps) savePlayers();
       const pName = (p) => ps[p].name;
 
       /* ---------- screen awake during a turn (only inside this game) ---------- */
@@ -506,7 +566,19 @@
           const inp = h('input', { class: 'input', value: names[t], maxlength: 24, enterkeyhint: 'done', 'aria-label': T('Name of team ', 'Naam van team ') + (t + 1),
             oninput: () => { names[t] = inp.value; },
             onchange: () => { names[t] = clean(inp.value) || d.name; inp.value = names[t]; ctx.setSetting('names', names.map(clean)); } });
-          const box = h('div', { class: 'expl-team', style: { '--tc': d.color } }, h('div', { class: 'expl-tname' }, h('span', { class: 'expl-emoji', 'aria-hidden': 'true' }, d.emoji), inp));
+          const open = picking === t;
+          const eBtn = h('button', { type: 'button', class: 'expl-emoji', 'aria-expanded': String(open), 'aria-label': T(`Change the icon of team ${t + 1}`, `Icoon van team ${t + 1} wijzigen`),
+            title: T('Change icon', 'Icoon wijzigen'), onclick: () => { picking = open ? -1 : t; ctx.sfx.tap(); drawTeams(); } }, emojis[t]);
+          const box = h('div', { class: 'expl-team', style: { '--tc': d.color } }, h('div', { class: 'expl-tname' }, eBtn, inp));
+          if (open) {
+            const setEmoji = (e) => { emojis[t] = e; ctx.setSetting('emojis', emojis.slice()); picking = -1; ctx.sfx.tap(); drawTeams(); };
+            const own = h('input', { class: 'input', maxlength: 16, enterkeyhint: 'done', placeholder: '🙂', 'aria-label': T('Your own emoji', 'Eigen emoji'),
+              onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); own.blur(); } },
+              onchange: () => { const e = emojiOf(own.value); if (e) setEmoji(e); else { own.value = ''; ctx.toast(T('Type an emoji', 'Typ een emoji')); } } });
+            box.append(h('div', { class: 'expl-pick' },
+              h('div', { class: 'expl-egrid', role: 'group', 'aria-label': T('Icons', 'Iconen') }, EMOJIS.map((e) => h('button', { type: 'button', 'aria-pressed': String(e === emojis[t]), onclick: () => setEmoji(e) }, e))),
+              h('label', { class: 'expl-own' }, own, T('Or type your own emoji', 'Of typ je eigen emoji'))));
+          }
           if (ps) {
             box.append(split[t].length
               ? h('div', { class: 'expl-chips' }, split[t].map((p, k) => h('button', { type: 'button', class: `expl-chip${k === 0 ? ' first' : ''}`, title: T('Move to the next team', 'Naar het volgende team'),
@@ -524,22 +596,29 @@
         function move(p, t) {
           split[t] = split[t].filter((x) => x !== p);
           split[(t + 1) % nTeams].push(p);
+          savePlayers();
           ctx.sfx.tap();
           drawTeams();
         }
         const teamSeg = maxTeams > 2 ? ctx.seg([[2, '2'], [3, '3'], [4, '4']].filter((o) => o[0] <= maxTeams), nTeams, (v) => {
           nTeams = v; ctx.setSetting('teams', v);
-          if (ps) reSplit();
+          if (ps) { reSplit(); savePlayers(); }
           drawTeams(); ctx.sfx.tap();
         }) : null;
-        const addPlayers = ps ? null : h('button', { type: 'button', class: 'expl-mode', onclick: () => App.shell.pickPlayers(ctx.game, (pl) => {
+        const remount = (session) => {
           const c = App.shell.current && App.shell.current();
-          if (c && c.ctx === ctx) { App.shell.unmount(); App.shell.mount(c.game, c.root, { mode: 'local', players: pl }); }
-        }) }, ico('users'), h('div', null, h('b', null, T('Add players by name', 'Spelers met naam toevoegen')), h('small', null, T('The app splits the teams and says who explains', 'De app maakt de teams en zegt wie er uitlegt'))));
+          if (c && c.ctx === ctx) { App.shell.unmount(); App.shell.mount(c.game, c.root, session); }
+        };
+        const pickAgain = () => App.shell.pickPlayers(ctx.game, (pl) => remount({ mode: 'local', players: pl }), ps || null);
+        const addPlayers = ps
+          ? h('div', { class: 'expl-hd' },
+            ctx.btn(T('Change players', 'Spelers wijzigen'), pickAgain, '', 'users'),
+            ctx.btn(T('Play without names', 'Zonder namen spelen'), () => { ctx.setSetting('players', null); remount({ mode: 'solo' }); }))
+          : h('button', { type: 'button', class: 'expl-mode', onclick: pickAgain }, ico('users'), h('div', null, h('b', null, T('Add players by name', 'Spelers met naam toevoegen')), h('small', null, T('The app splits the teams and says who explains', 'De app maakt de teams en zegt wie er uitlegt'))));
         drawTeams();
         return [
           teamSeg || ps ? h('div', { class: 'expl-hd' }, teamSeg ? h('span', { class: 'expl-lbl' }, T('Number of teams', 'Aantal teams')) : h('span'), teamSeg,
-            ps ? ctx.btn(T('Shuffle', 'Husselen'), () => { reSplit(); drawTeams(); ctx.sfx.tap(); ctx.vibrate(15); }, '', 'restart') : null) : null,
+            ps ? ctx.btn(T('Shuffle', 'Husselen'), () => { reSplit(); savePlayers(); drawTeams(); ctx.sfx.tap(); ctx.vibrate(15); }, '', 'restart') : null) : null,
           teamsBox, addPlayers,
         ];
       }
@@ -572,11 +651,11 @@
           label: T('Teams', 'Teams'),
           title: ps ? T('Who is in which team?', 'Wie zit in welk team?') : T('Your teams', 'Jullie teams'),
           hint: ps
-            ? T('Tap a name to move it to another team. The first name explains first.', 'Tik op een naam om die naar een ander team te verplaatsen. De eerste naam legt als eerste uit.')
-            : T('Give each team a name and say how many players it has.', 'Geef elk team een naam en zeg hoeveel spelers erin zitten.'),
+            ? T('Tap the icon or the team name to change it. Tap a player to move them to another team; the first one explains first.', 'Tik op het icoon of de teamnaam om die te wijzigen. Tik op een speler om die naar een ander team te verplaatsen; de eerste legt als eerste uit.')
+            : T('Give each team a name and an icon, and say how many players it has.', 'Geef elk team een naam en een icoon, en zeg hoeveel spelers erin zitten.'),
           body: teamsBody,
           summary: () => {
-            const list = Array.from({ length: nTeams }, (_, t) => (clean(names[t]) || TEAMS[t].name) + (ps ? `: ${split[t].map(pName).join(', ')}` : ` (${counts[t]})`));
+            const list = Array.from({ length: nTeams }, (_, t) => `${emojis[t]} ` + (clean(names[t]) || TEAMS[t].name) + (ps ? `: ${split[t].map(pName).join(', ')}` : ` (${counts[t]})`));
             return list.join(' · ');
           },
           check: () => (okTeams() ? null : TOO_FEW()), // the wizard stops here until every team has 2 players
@@ -600,6 +679,7 @@
           remember: 'setup',
           done: { label: T('Start the game', 'Start het spel'), icon: 'play', onClick: () => {
             ctx.setSetting('names', names.map(clean));
+            savePlayers();
             start();
           } },
         });
@@ -619,6 +699,7 @@
         deck = [];
         teams = Array.from({ length: nTeams }, (_, t) => Object.assign({}, TEAMS[t], {
           name: clean(names[t]) || TEAMS[t].name,
+          emoji: emojis[t],
           members: ps ? split[t].slice() : null,
           count: ps ? split[t].length : counts[t],
           score: 0, next: 0, shown: 0,
