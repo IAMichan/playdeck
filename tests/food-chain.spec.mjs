@@ -499,8 +499,9 @@ test('touch: a finger steers with a stick that appears where you press', async (
     fire('pointerdown', 0);
     const shown = !joy.hidden;
     fire('pointermove', 60); // push the stick to the right
-    const x0 = W.me.x;
-    await new Promise((res) => setTimeout(res, 500));
+    const x0 = W.me.x, t0 = W.time;
+    // half a second of game time, not of the wall clock: a slow runner draws fewer, capped frames
+    while (W.time - t0 < 0.5) await new Promise((res) => requestAnimationFrame(res));
     const moved = W.me.x - x0;
     fire('pointerup', 60);
     return { shown, moved, hidden: joy.hidden };
