@@ -125,9 +125,24 @@
   /* One <nav> for the whole visit, filled again only when its contents change. A home redraw (late scores, votes)
      calls update() while the page may still be gliding from a swipe; iOS places a fixed element that is new at that
      moment at the old scroll position, so a fresh bar would float mid-screen and scroll along until the glide ends. */
-  let bar = null, drawn = '';
+  let bar = null, pill = null, drawn = '', shownTab = null;
+  /* The yellow pill behind the active tab's icon is one element that stays, so it glides from the old tab to the new
+     one (css/toy.css .tab-pill). Measured in the next frame; a hidden bar measures 0 and is placed when it shows again.
+     No tabs (the search field in their place): the pill hides and the next tab shows it without a glide. */
+  function placePill(glide) {
+    if (!bar) return;
+    const ic = bar.querySelector('.tabs a.on .tab-ic');
+    if (!ic) { bar.classList.remove('pill-on'); return; }
+    if (!ic.offsetWidth) return;
+    const b = bar.getBoundingClientRect(), r = ic.getBoundingClientRect();
+    pill.classList.toggle('still', !glide || !bar.classList.contains('pill-on'));
+    Object.assign(pill.style, { width: ic.offsetWidth + 'px', height: ic.offsetHeight + 'px', transform: `translate(${r.left - b.left - bar.clientLeft}px, ${r.top - b.top - bar.clientTop}px)` });
+    bar.classList.add('pill-on');
+  }
   function onClick(e) {
     const t = e.target;
+    const tabLink = t.closest('.tabs a');
+    if (tabLink && !tabLink.classList.contains('on')) App.vibrate(6); // a light tick under the thumb (Settings → haptics)
     if (t.closest('.tab-find')) { S.findGame(); return; }
     if (t.closest('.tab-back')) { closeSearch(); return; }
     if (t.closest('.tab-clear')) {
@@ -198,11 +213,15 @@
       if (tab !== TABS[0]) searching = false; // the search lives on Play
       document.body.classList.toggle('has-tabs', !!tab);
       if (!bar) {
-        bar = h('nav', { class: 'tabbar' });
+        pill = h('i', { class: 'tab-pill', 'aria-hidden': 'true' });
+        bar = h('nav', { class: 'tabbar' }, pill);
         bar.addEventListener('click', onClick);
         document.body.appendChild(bar);
+        // fonts, language, the strip above the tabs and the desktop dock move the active tab
+        if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(() => placePill(false))).observe(bar);
       }
       if (!tab) { bar.hidden = true; document.body.classList.remove('has-resume', 'tab-searching'); return; }
+      const wasHidden = bar.hidden;
       bar.hidden = false;
       const turns = S.turns ? S.turns.count() : 0;
       const daily = dailyLeft();
@@ -212,10 +231,14 @@
       document.body.classList.toggle('has-resume', !!last);
       document.body.classList.toggle('tab-searching', searching);
       bar.classList.toggle('searching', searching);
-      if (key === drawn) return;
+      if (key === drawn) { if (wasHidden) requestAnimationFrame(() => placePill(false)); return; }
+      const glide = !wasHidden && shownTab !== null && shownTab !== tab;
+      shownTab = tab;
       drawn = key;
       bar.setAttribute('aria-label', T('Main menu', 'Hoofdmenu'));
-      bar.replaceChildren(...[last ? resumeStrip(last) : null, searching ? searchRow(tab) : tabsRow(tab, turns, daily)].filter(Boolean));
+      // the rows are drawn again, the pill stays: removing it would end its glide before it started
+      bar.replaceChildren(pill, ...[last ? resumeStrip(last) : null, searching ? searchRow(tab) : tabsRow(tab, turns, daily)].filter(Boolean));
+      requestAnimationFrame(() => placePill(glide));
     },
   };
 })(window.App);

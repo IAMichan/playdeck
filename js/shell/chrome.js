@@ -92,12 +92,15 @@
   App.link.on(later);
   if (App.cloud) App.cloud.on(later);
 
+  /** The top bar of a game, or without one (game null) the app's own; session 'home' adds the search button. */
   S.topbar = function (game, session) {
     if (!game) {
       return h('header', { class: 'topbar' }, h('div', { class: 'wrap' },
         h('a', { class: 'brand', href: '#/' }, S.brandMark(), 'Playdeck'),
         h('div', { class: 'spacer' }),
         S.syncChip(),
+        // the search field sits below Today and the shelves: this jumps there with the keyboard open
+        session === 'home' ? h('button', { class: 'icon-btn tb-search', title: T('Search', 'Zoeken'), 'aria-label': T('Search for a game', 'Zoek een spel'), onclick: S.focusSearch }, icon('search')) : null,
         S.pwa.canInstall() ? h('button', { class: 'btn sm install-btn', 'aria-label': T('Install', 'Installeer'), onclick: S.pwa.install }, icon('download'), h('span', { class: 'btn-label' }, T('Install', 'Installeer'))) : null,
         h('button', { class: 'icon-btn', title: T('Theme', 'Thema'), 'aria-label': T('Toggle theme', 'Thema wisselen'), onclick: () => { S.theme.toggle(); S.render(); } }, icon(S.theme.current() === 'dark' ? 'sun' : 'moon')),
         h('button', { class: 'icon-btn', title: T('Settings', 'Instellingen'), 'aria-label': T('Settings', 'Instellingen'), onclick: S.openSettings }, icon('settings'))));

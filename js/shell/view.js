@@ -53,7 +53,7 @@
     current = { game, ctx, root, session };
     if (S.tabbar) S.tabbar.update(); // no tab bar over a game
     if (session.surprise) stage.appendChild(h('div', { class: 'mode-banner surprise' }, S.art('dice'), h('span', null, h('b', null, T('Surprise!', 'Verrassing!')), T(` · +${App.progress.SURPRISE_XP} XP bonus when you finish this round`, ` · +${App.progress.SURPRISE_XP} XP bonus als je dit potje uitspeelt`)),
-      h('button', { class: 'btn sm', onclick: () => S.surprise() }, T('Another one', 'Een andere'))));
+      h('button', { class: 'btn sm', onclick: () => (S.surpriseRoll || S.surprise)() }, T('Another one', 'Een andere'))));
     if (session.zen && S.zenBanner) { stage.classList.add('zen'); stage.appendChild(S.zenBanner(game)); }
     if (session.mode === 'level') stage.appendChild(S.levelBar(game, session));
     else if (session.mode !== 'solo') stage.appendChild(S.modeBanner(game, session, ctx));

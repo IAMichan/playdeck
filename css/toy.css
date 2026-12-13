@@ -544,6 +544,34 @@ section.pg-sec:nth-of-type(7n+7) { --w: var(--p-pink); }
 .tile:active .my-gi { transform: translateY(2px) scale(.96); }
 .my-badge { background: var(--p-yellow); color: #231F2A; border: 1.5px solid var(--edge, transparent); font-weight: 800; }
 @media (prefers-reduced-motion: reduce) { .tile:hover .my-gi, .tile:active .my-gi { transform: none; } }
+
+/* 'Surprise me' slot machine (js/shell/home.js surpriseRoll): tiles run through a slot, slow down and land */
+.roll-ov { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 20px; background: color-mix(in srgb, var(--edge) 38%, transparent); cursor: pointer; animation: roll-fade .18s ease both; }
+.roll-card { display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(250px, 100%); padding: 18px 18px 20px; background: var(--surface); border: 2px solid var(--edge); border-radius: 22px;
+  box-shadow: 0 6px 0 var(--edge), 0 24px 48px -16px rgba(35, 31, 42, .35); animation: roll-in .3s var(--ease) both; }
+.roll-card small { font: 800 12.5px/1.2 var(--round); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.roll-slot { display: grid; place-items: center; width: 124px; height: 124px; overflow: hidden; border: 2px dashed var(--line-2); border-radius: 20px; background: color-mix(in srgb, var(--c, var(--hi)) 20%, var(--surface)); transition: background-color .1s; }
+.roll-slot .gi { width: 88px; height: 88px; animation: roll-by .1s ease-out both; }
+.roll-name { min-height: 2.4em; display: grid; place-items: center; text-align: center; font: 850 20px/1.15 var(--round); text-wrap: balance; }
+.roll-card.landed .roll-slot { border: 2px solid var(--edge); box-shadow: var(--toy-sm); }
+.roll-card.landed .roll-slot .gi { animation: roll-land .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+.roll-card.landed .roll-name { animation: tab-pop .42s var(--ease); }
+@keyframes roll-fade { from { opacity: 0; } }
+@keyframes roll-in { from { opacity: 0; transform: translateY(12px) scale(.9); } }
+@keyframes roll-by { from { opacity: .4; transform: translateY(-45%); } }
+@keyframes roll-land { 0% { transform: scale(.7) rotate(-10deg); } 100% { transform: none; } }
+/* a keycap hint only means something with a keyboard */
+@media (pointer: coarse) { .search kbd { display: none; } }
+/* search: our own clear button while there is text (js/shell/home.js), the number of matches under the chips */
+.search input { padding-right: 50px; }
+.search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.search-clear { position: absolute; right: 9px; top: 9px; width: 32px; height: 32px; display: none; place-items: center; padding: 0; border: 2px solid var(--edge); border-radius: 10px; background: var(--surface-2); color: var(--ink); box-shadow: var(--toy-sm); cursor: pointer; }
+.search-clear svg { position: static; width: 16px; height: 16px; color: inherit; stroke-width: 2.6; }
+.search-clear:active { transform: translateY(2px); box-shadow: none; }
+.search-clear:focus-visible { outline: 3px solid var(--c-puzzle); outline-offset: 2px; }
+.search.has-q .search-clear { display: grid; animation: tab-pop .3s var(--ease); }
+.search.has-q kbd { display: none; }
+.search-count { margin: 4px 0 10px; font: 750 13px/1.3 var(--round); color: var(--muted); }
 .shelves { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 /* drawn only near the screen; the row already clips (it scrolls sideways) */
 .shelves .shelf-row { content-visibility: auto; contain-intrinsic-size: auto 124px; }
@@ -571,7 +599,7 @@ section.pg-sec:nth-of-type(7n+7) { --w: var(--p-pink); }
 .filtered-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .btn.back-all { gap: 4px; padding-left: 8px; }
 .btn.surprise, .btn.lv-from-free { gap: 6px; padding-left: 5px; }
-.btn.surprise .ui-art, .btn.lv-from-free .ui-art { width: 24px; height: 24px; }
+.btn.surprise .ui-art, .btn.lv-from-free .ui-art, .btn .ui-art.sb-art { width: 24px; height: 24px; }
 .btn.surprise .ui-art svg, .btn.lv-from-free .ui-art svg { filter: none; }
 .home .search { margin: 0 0 12px; }
 
@@ -646,6 +674,17 @@ section.pg-sec:nth-of-type(7n+7) { --w: var(--p-pink); }
 .resume-go:active .resume-play { transform: translateY(2px); box-shadow: none; }
 .resume-x { flex: none; width: 40px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
 .resume-x svg { width: 18px; height: 18px; stroke-width: 2.4; }
+/* one pill behind the active tab's icon that glides to the tab you pick (js/shell/nav.js placePill); until it is
+   placed, the icon carries its own. Above the tabs' white box, below the icons. */
+.tab-pill { position: absolute; left: 0; top: 0; z-index: 1; border: 2px solid var(--edge); border-radius: 999px; background: var(--hi); box-shadow: var(--toy-sm); pointer-events: none; opacity: 0;
+  transition: transform .34s cubic-bezier(.3, 1.35, .5, 1), width .34s cubic-bezier(.3, 1.35, .5, 1); }
+.tab-pill.still { transition: none; }
+.tabbar.pill-on .tab-pill { opacity: 1; }
+.tabbar .tabs a { z-index: 2; }
+.tabbar.pill-on .tabs a.on .tab-ic { background: none; border-color: transparent; box-shadow: none; }
+.tabbar.pill-on .tabs a.on .tab-ic svg { animation: tab-pop .42s var(--ease); }
+@keyframes tab-pop { 0% { transform: scale(.7) rotate(-8deg); } 60% { transform: scale(1.15) rotate(4deg); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tab-pill { transition: none; } .tabbar.pill-on .tabs a.on .tab-ic svg, .search.has-q .search-clear { animation: none; } }
 body.has-tabs #app { padding-bottom: calc(84px + var(--safe-b)); }
 body.has-tabs.has-resume #app { padding-bottom: calc(150px + var(--safe-b)); }
 body.has-tabs #toasts { bottom: calc(100px + var(--safe-b)); }
