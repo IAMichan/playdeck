@@ -7,10 +7,12 @@ player's progress, profiles, account, cookies or other games, and has no network
 
 Contents: [For players](#for-players) · [Making a pack](#making-a-pack) · [The pack file](#the-pack-file) ·
 [ctx in a pack](#ctx-in-a-pack) · [Security model](#security-model) · [The protocol](#the-protocol) ·
-[Limits](#limits) · [Turning packs off](#turning-packs-off) · [Promote to core](#promote-to-core) · [Files](#files)
+[The starter collection](#the-starter-collection) · [Limits](#limits) · [Turning packs off](#turning-packs-off) · [Promote to core](#promote-to-core) · [Files](#files)
 
 ## For players
 
+- **Starter games**: the section also lists the games of the [starter collection](#the-starter-collection) that
+  aren't installed yet, with a *Get* label. Tap one to see the same consent screen as below.
 - **Install**: home screen → Community games → *Add a game*. Choose or drop a pack file (`.json`), or type the https
   address of one. A link of the form `https://playdeck.infaris.app/?pack=<address>` opens the same screen.
 - **Consent**: before anything is saved Playdeck shows the name, description, author, version, license, category,
@@ -188,6 +190,31 @@ App → `pack.html`:
 App → `pack-fetch.html`: `{ pdf: 'get', n, url }`; back: `{ pdf: 1, t: 'boot' }` and
 `{ pdf: 1, t: 'got', n, ok, kind: 'file', text }`, `{ …, kind: 'folder', manifest, code }` or `{ …, ok: false, error }`.
 
+## The starter collection
+
+Every folder in `packs/` is also served with the site, so a new player finds games in the section straight away:
+
+| Pack | Category | |
+|---|---|---|
+| `example-dice` | board | Pig Dice, the example |
+| `number-ladder` | logic | Place ten numbers in order, one at a time, without seeing what comes next |
+| `peg-jump` | board | Peg solitaire on the 33-hole cross board |
+| `last-match` | board | Take 1 to 3 matches against the computer; whoever takes the last one loses |
+| `sum-snap` | puzzle | Tap tiles that add up to the target, 60 seconds |
+| `star-catch` | arcade | Catch falling stars, dodge the rocks |
+| `odd-one-out` | trivia | Ten rounds of four words; one doesn't belong |
+
+`npm run build` writes each as `dist/packs/<id>.pack.json` and the list as `dist/packs/index.json`
+(`{ "playdeck": "starters", "v": 1, "packs": [{ "file", "bytes", "manifest" }] }`, `starterFiles()` in
+`tools/pack.mjs`); `npm start` serves the same files. A pack that doesn't pass the checks stops the build.
+
+The app fetches `packs/index.json` at startup (same origin, so the app's own `connect-src 'self'` covers it; the
+service worker keeps a copy for offline use) and shows the starter games that aren't installed in the home section and
+under *To get you started* on `#/packs`. Installing one fetches `packs/<id>.pack.json`, runs the same
+`parsePack()` checks and shows the same consent screen, with *Playdeck starter collection* as the source. From then on
+it is an ordinary installed pack (source `{ kind: 'starter', url }`): sandboxed, the same XP rules, and *Update* shows
+when the collection has another version. Adding a game to the collection is adding a folder to `packs/`.
+
 ## Limits
 
 | | |
@@ -237,4 +264,5 @@ achievements. Packs use a subset of the game contract on purpose, so the move is
 | `pack-fetch.html` | the sandboxed downloader for packs from an address |
 | `tools/pack.mjs` | `npm run pack`: build or check a pack |
 | `packs/example-dice/` | the example pack |
-| `tests/packs.spec.mjs` | install, play, isolation, message checks, removing and the config flag |
+| `packs/<id>/` | the other packs of the starter collection, served as `packs/index.json` and `packs/<id>.pack.json` |
+| `tests/packs.spec.mjs` | install, play, isolation, message checks, removing, the starter collection and the config flag |

@@ -1,0 +1,14 @@
+{
+  "id": "peg-jump",
+  "name": { "en": "Peg Jump", "nl": "Pinnen springen" },
+  "desc": {
+    "en": "The classic solitaire puzzle on a cross-shaped board: jump a peg over another to remove it. Can you end with just one?",
+    "nl": "De klassieke solitairepuzzel op een kruisvormig bord: spring met een pin over een andere om die weg te halen. Hou jij er één over?"
+  },
+  "cat": "board",
+  "version": "1.0.0",
+  "author": "Playdeck team",
+  "license": "MIT",
+  "homepage": "https://github.com/IAMichan/playdeck/tree/main/packs/peg-jump",
+  "icon": "📍"
+}

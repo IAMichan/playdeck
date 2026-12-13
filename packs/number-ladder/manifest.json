@@ -1,0 +1,14 @@
+{
+  "id": "number-ladder",
+  "name": { "en": "Number Ladder", "nl": "Getallenladder" },
+  "desc": {
+    "en": "Numbers come one at a time. Put each on a rung so the ladder stays in order, without knowing what comes next.",
+    "nl": "De getallen komen één voor één. Zet elk op een sport zodat de ladder op volgorde blijft, zonder te weten wat er nog komt."
+  },
+  "cat": "logic",
+  "version": "1.0.0",
+  "author": "Playdeck team",
+  "license": "MIT",
+  "homepage": "https://github.com/IAMichan/playdeck/tree/main/packs/number-ladder",
+  "icon": "🪜"
+}

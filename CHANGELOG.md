@@ -16,6 +16,14 @@ places to see what changed:
 
 ### Added
 
+- A starter collection of community games, so the Community games section is never empty: six new packs by the
+  Playdeck team in `packs/` (Number Ladder, Peg Jump, Last Match, Sum Snap, Star Catch and Odd One Out) next to the
+  Pig Dice example. The build now writes every pack in `packs/` to `dist/packs/<id>.pack.json` with a list in
+  `dist/packs/index.json` (`tools/pack.mjs`, `starterFiles()`; `npm start` serves the same files), and the app shows
+  the ones a player hasn't installed on the home screen and under *To get you started* in `#/packs`. Installing one
+  still goes through the consent dialog and runs in the sandboxed frame. See
+  [docs/game-packs.md](docs/game-packs.md#the-starter-collection).
+
 - A German dictionary for word games (`js/data/dict-de.js`, about 1,800 common words of 3 to 7 letters, no ß), shared
   data like the English and Dutch ones. Word Swipe uses it, so its puzzles are in English, Dutch or German, following
   the app language.

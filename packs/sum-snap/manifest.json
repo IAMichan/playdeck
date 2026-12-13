@@ -1,0 +1,14 @@
+{
+  "id": "sum-snap",
+  "name": { "en": "Sum Snap", "nl": "Somsnap" },
+  "desc": {
+    "en": "Tap tiles that add up to the target. How many targets can you hit in 60 seconds?",
+    "nl": "Tik tegels aan die samen het doelgetal maken. Hoeveel doelen haal jij in 60 seconden?"
+  },
+  "cat": "puzzle",
+  "version": "1.0.0",
+  "author": "Playdeck team",
+  "license": "MIT",
+  "homepage": "https://github.com/IAMichan/playdeck/tree/main/packs/sum-snap",
+  "icon": "➕"
+}
