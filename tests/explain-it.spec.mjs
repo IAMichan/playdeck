@@ -233,3 +233,32 @@ test('the setup wizard opens on the overview once a game was started', async ({ 
   await expect(page.locator('.expl-banner b')).toHaveText('Red Foxes');
   expect(errors).toEqual([]);
 });
+
+test('remembers the players and their teams for the next game', async ({ page }) => {
+  const errors = watchErrors(page);
+  const players = ['Ann', 'Bob', 'Cas', 'Dee', 'Eva'].map((name) => ({ name, avatar: '' }));
+  await open(page, { mode: 'local', seed: 3, players });
+  const teamsEl = page.locator('.expl-team');
+  await expect(page.locator('.expl-chip')).toHaveCount(5);
+  // move a name: the new split is remembered right away
+  await teamsEl.nth(0).locator('.expl-chip').first().click();
+  const before = [await texts(teamsEl.nth(0).locator('.expl-chip')), await texts(teamsEl.nth(1).locator('.expl-chip'))];
+
+  // open the game again without players: same people in the same teams, in the same order
+  await page.evaluate(() => { App.shell.unmount(); App.shell.mount(App.byId['explain-it'], document.getElementById('app'), { mode: 'solo' }); });
+  await expect(page.locator('.expl-chip')).toHaveCount(5);
+  expect([await texts(teamsEl.nth(0).locator('.expl-chip')), await texts(teamsEl.nth(1).locator('.expl-chip'))]).toEqual(before);
+
+  // Change players opens the picker with everyone already in it
+  await page.getByRole('button', { name: 'Change players' }).click();
+  await expect(page.locator('.pp .pf-chip.active')).toHaveCount(5);
+  await page.getByRole('button', { name: 'Cancel' }).click();
+
+  // Play without names forgets them and goes back to team counts
+  await page.getByRole('button', { name: 'Play without names' }).click();
+  await expect(page.locator('.expl-chip')).toHaveCount(0);
+  await expect(page.locator('.expl-count')).toHaveCount(2);
+  await page.evaluate(() => { App.shell.unmount(); App.shell.mount(App.byId['explain-it'], document.getElementById('app'), { mode: 'solo' }); });
+  await expect(page.locator('.expl-count')).toHaveCount(2);
+  expect(errors).toEqual([]);
+});

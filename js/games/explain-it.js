@@ -1,7 +1,7 @@
 /* Explain It: a team party game for one device (4 to 16 players), explain words against the clock.
    - Setup: 2 to 4 teams, split from the players (Shuffle, or tap a name to move it), or just team names with a
      number of players when nobody was added. Time per turn, words per card, play to N points or N rounds,
-     difficulty and categories.
+     difficulty and categories. The players and their teams are remembered (per profile) for the next game.
    - A turn: the app names the team and the explainer (who rotates within the team). Ready → 3-2-1 → a card with
      5 words. The explainer describes, the team shouts, the explainer taps each guessed word (tap again to undo).
      A fully guessed card makes room for a new one. When time is up the team checks the marks, then the points
@@ -477,7 +477,22 @@
       const goalOf = () => ({ kind: cfg.goal[0], n: +cfg.goal.slice(1) });
 
       /* ---------- players and teams ---------- */
-      const ps = ctx.mode === 'local' && Array.isArray(ctx.players) && ctx.players.length >= 4 ? ctx.players.slice(0, 16) : null;
+      /* The players are remembered (per profile) with their team, so the next game opens with the same people in the
+         same teams. Profiles are read fresh (a new name or avatar shows up), a deleted profile drops out. */
+      const given = ctx.mode === 'local' && Array.isArray(ctx.players) && ctx.players.length >= 4;
+      function savedPlayers() {
+        const list = ctx.setting('players', null);
+        if (!Array.isArray(list)) return null;
+        const profiles = App.profile.list();
+        const out = list.map((p) => {
+          if (!p || !clean(p.name)) return null;
+          if (!p.profile) return { name: clean(p.name), avatar: p.avatar, color: p.color, local: true, team: p.team };
+          const pr = profiles.find((x) => x.id === p.profile);
+          return pr ? { name: pr.name, avatar: pr.avatar, color: pr.color, local: true, profile: pr.id, team: p.team } : null;
+        }).filter(Boolean);
+        return out.length >= 4 ? out.slice(0, 16) : null;
+      }
+      const ps = given ? ctx.players.slice(0, 16) : ctx.mode === 'solo' ? savedPlayers() : null;
       const maxTeams = ps ? Math.min(4, Math.floor(ps.length / 2)) : 4;
       let nTeams = Math.max(2, Math.min(maxTeams, +ctx.setting('teams', 2) || 2));
       const savedNames = ctx.setting('names', null);
@@ -493,7 +508,30 @@
         split = Array.from({ length: nTeams }, () => []);
         order.forEach((p, k) => split[k % nTeams].push(p));
       }
-      if (ps) reSplit();
+      /** The teams of last time, when every player still has one and every team keeps at least 2 players. */
+      function restoreSplit() {
+        const prev = given ? (ctx.setting('players', null) || []) : ps;
+        const same = (a, b) => (a.profile || b.profile ? a.profile === b.profile : clean(a.name) === clean(b.name));
+        const next = Array.from({ length: nTeams }, () => []);
+        for (let p = 0; p < ps.length; p++) {
+          const old = prev.find((x) => x && same(x, ps[p]));
+          const t = old ? +old.team : NaN;
+          if (!(t >= 0 && t < nTeams)) return false;
+          next[t].push(p);
+        }
+        if (next.some((x) => x.length < 2)) return false;
+        split = next;
+        return true;
+      }
+      /** Remember the players in team order (the first of a team explains first). */
+      function savePlayers() {
+        if (!ps) return;
+        const list = [];
+        split.forEach((members, t) => members.forEach((p) => list.push({ name: ps[p].name, avatar: ps[p].avatar, color: ps[p].color, profile: ps[p].profile || null, team: t })));
+        ctx.setSetting('players', list);
+      }
+      if (ps && !restoreSplit()) reSplit();
+      if (ps) savePlayers();
       const pName = (p) => ps[p].name;
 
       /* ---------- screen awake during a turn (only inside this game) ---------- */
@@ -558,22 +596,29 @@
         function move(p, t) {
           split[t] = split[t].filter((x) => x !== p);
           split[(t + 1) % nTeams].push(p);
+          savePlayers();
           ctx.sfx.tap();
           drawTeams();
         }
         const teamSeg = maxTeams > 2 ? ctx.seg([[2, '2'], [3, '3'], [4, '4']].filter((o) => o[0] <= maxTeams), nTeams, (v) => {
           nTeams = v; ctx.setSetting('teams', v);
-          if (ps) reSplit();
+          if (ps) { reSplit(); savePlayers(); }
           drawTeams(); ctx.sfx.tap();
         }) : null;
-        const addPlayers = ps ? null : h('button', { type: 'button', class: 'expl-mode', onclick: () => App.shell.pickPlayers(ctx.game, (pl) => {
+        const remount = (session) => {
           const c = App.shell.current && App.shell.current();
-          if (c && c.ctx === ctx) { App.shell.unmount(); App.shell.mount(c.game, c.root, { mode: 'local', players: pl }); }
-        }) }, ico('users'), h('div', null, h('b', null, T('Add players by name', 'Spelers met naam toevoegen')), h('small', null, T('The app splits the teams and says who explains', 'De app maakt de teams en zegt wie er uitlegt'))));
+          if (c && c.ctx === ctx) { App.shell.unmount(); App.shell.mount(c.game, c.root, session); }
+        };
+        const pickAgain = () => App.shell.pickPlayers(ctx.game, (pl) => remount({ mode: 'local', players: pl }), ps || null);
+        const addPlayers = ps
+          ? h('div', { class: 'expl-hd' },
+            ctx.btn(T('Change players', 'Spelers wijzigen'), pickAgain, '', 'users'),
+            ctx.btn(T('Play without names', 'Zonder namen spelen'), () => { ctx.setSetting('players', null); remount({ mode: 'solo' }); }))
+          : h('button', { type: 'button', class: 'expl-mode', onclick: pickAgain }, ico('users'), h('div', null, h('b', null, T('Add players by name', 'Spelers met naam toevoegen')), h('small', null, T('The app splits the teams and says who explains', 'De app maakt de teams en zegt wie er uitlegt'))));
         drawTeams();
         return [
           teamSeg || ps ? h('div', { class: 'expl-hd' }, teamSeg ? h('span', { class: 'expl-lbl' }, T('Number of teams', 'Aantal teams')) : h('span'), teamSeg,
-            ps ? ctx.btn(T('Shuffle', 'Husselen'), () => { reSplit(); drawTeams(); ctx.sfx.tap(); ctx.vibrate(15); }, '', 'restart') : null) : null,
+            ps ? ctx.btn(T('Shuffle', 'Husselen'), () => { reSplit(); savePlayers(); drawTeams(); ctx.sfx.tap(); ctx.vibrate(15); }, '', 'restart') : null) : null,
           teamsBox, addPlayers,
         ];
       }
@@ -634,6 +679,7 @@
           remember: 'setup',
           done: { label: T('Start the game', 'Start het spel'), icon: 'play', onClick: () => {
             ctx.setSetting('names', names.map(clean));
+            savePlayers();
             start();
           } },
         });
