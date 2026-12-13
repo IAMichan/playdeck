@@ -35,11 +35,14 @@
       onclick: (e) => { e.stopPropagation(); S.favs.toggle(g.id); S.render(); } }, icon(fav ? 'starFill' : 'star'));
     const lt = App.levels.has(g) ? App.levels.totals(g) : null;
     // The category always shows; once played, the record (levels, best or how often) sits next to it.
-    const rec = lt && lt.passed ? [h('span', null, 'Level'), h('b', null, lt.endless ? lt.passed : lt.passed + '/' + lt.count), h('span', { class: 'lv-stars' }, icon('starFill', 'on')), h('b', null, lt.stars)]
+    // A game with levels: tapping the card starts free play, this button goes straight to the level map
+    const lvBtn = lt ? h('button', { class: 'card-lv', 'aria-label': T(`${g.name}: levels`, g.name + ': levels'), onclick: (e) => { e.stopPropagation(); S.go('#/' + g.id + '/levels'); } },
+      icon('flag'), h('span', null, 'Levels'), lt.passed ? [h('b', null, lt.endless ? lt.passed : lt.passed + '/' + lt.count), h('span', { class: 'lv-stars' }, icon('starFill', 'on')), h('b', null, lt.stars)] : null) : null;
+    const rec = lt ? null
       : best ? [h('span', null, T('Best', 'Beste')), h('b', null, best)]
       : m && m.plays ? [h('b', null, m.plays), h('span', null, T(m.plays === 1 ? 'play' : 'plays', 'keer gespeeld'))]
       : null;
-    const metaLine = [catTag(g.cat), rec ? h('span', { class: 'rec' }, rec) : null];
+    const metaLine = [catTag(g.cat), lvBtn, rec ? h('span', { class: 'rec' }, rec) : null];
     // The card itself is no button: the favourite button may not sit inside another control.
     // The game name is the button; its ::after stretches over the whole card (css/app.css .card-link).
     return h('div', { class: 'card', style: { animationDelay: Math.min(i * 18, 300) + 'ms' } },

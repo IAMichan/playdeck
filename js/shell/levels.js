@@ -247,13 +247,22 @@
       if (st && n < L.max(game)) bar.lastChild.append(toNext(game, n + 1, 'sm lv-next')); // replaying a passed level
       return bar;
     }
-    // Free play: a random round of its own. Say plainly that this is not a level, and lead to the levels.
-    const t = L.totals(game), top = L.unlocked(game), allDone = !t.endless && t.passed >= t.count;
-    return h('div', { class: 'mode-banner level free-play' }, S.art('dice'),
-      h('span', { class: 'mb-two' }, h('b', null, T('Free play', 'Vrij spel')),
-        h('small', null, T('Not a level · ', 'Geen level · ') + (t.endless ? t.passed : t.passed + '/' + t.count) + T(' passed', ' gehaald'))),
-      allDone ? h('button', { class: 'btn sm primary', onclick: () => S.go('#/' + game.id + '/levels') }, T('All levels', 'Alle levels'))
-        : h('button', { class: 'btn sm primary', onclick: () => S.go('#/' + game.id + '/level/' + top) }, T(`To level ${top}`, 'Naar level ' + top), icon('arrowR')));
+    return null;
+  };
+
+  /* ---------- free play or levels ---------- */
+  /** Two tabs above a game with levels: the one you play now is lit, the other is the way there. Opening a game from
+      home starts free play (a random round); the Levels tab leads to the level map, where you pick a level. */
+  S.modeSwitch = function (game, session) {
+    const inLevel = session.mode === 'level', t = L.totals(game);
+    const progress = t.passed ? (t.endless ? t.passed : t.passed + '/' + t.count) + T(' passed', ' gehaald') : T('Goals and stars', 'Opdrachten en sterren');
+    const tab = (on, cls, art, title, sub, hash) => h('button', {
+      type: 'button', class: 'ms-tab ' + cls + (on ? ' on' : ''), 'aria-pressed': String(on),
+      onclick: () => { if (!on) S.go(hash); },
+    }, S.art(art), h('span', { class: 'mb-two' }, h('b', null, title), h('small', null, sub)), on ? h('span', { class: 'ms-now' }, T('Now', 'Nu')) : icon('arrowR', 'ms-go'));
+    return h('div', { class: 'mode-switch', role: 'group', 'aria-label': T('How you play', 'Hoe je speelt') },
+      tab(!inLevel, 'ms-free', 'dice', T('Free play', 'Vrij spel'), T('A random round', 'Een los potje'), '#/' + game.id),
+      tab(inLevel, 'ms-levels', 'flag', 'Levels', inLevel ? 'Level ' + session.level : progress, '#/' + game.id + '/levels'));
   };
 
   /* ---------- end screen of a level ---------- */

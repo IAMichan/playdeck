@@ -55,6 +55,9 @@
     if (session.surprise) stage.appendChild(h('div', { class: 'mode-banner surprise' }, S.art('dice'), h('span', null, h('b', null, T('Surprise!', 'Verrassing!')), T(` · +${App.progress.SURPRISE_XP} XP bonus when you finish this round`, ` · +${App.progress.SURPRISE_XP} XP bonus als je dit potje uitspeelt`)),
       h('button', { class: 'btn sm', onclick: () => S.surprise() }, T('Another one', 'Een andere'))));
     if (session.zen && S.zenBanner) { stage.classList.add('zen'); stage.appendChild(S.zenBanner(game)); }
+    // a game with levels: free play or levels, as two tabs, so you always see which one you play and how to switch
+    const levelTabs = App.levels.has(game) && !session.sandbox && !session.zen && !session.tutorial && (session.mode === 'level' || session.mode === 'solo');
+    if (levelTabs) stage.appendChild(S.modeSwitch(game, session));
     if (session.mode === 'level') stage.appendChild(S.levelBar(game, session));
     else if (session.mode !== 'solo') stage.appendChild(S.modeBanner(game, session, ctx));
     // the Sandbox panel sits beside the game (wide screens) or docked at the bottom (phones), never above it
@@ -66,7 +69,6 @@
       ctx.cleanup(sx.destroy);
     }
     if (session.mode === 'duel' && session.duel) { const gh = S.ghostHud(game, session.duel, ctx); if (gh) stage.appendChild(gh); }
-    else if (App.levels.has(game) && session.mode !== 'custom' && session.mode !== 'replay' && !session.sandbox) { if (session.mode !== 'level') stage.appendChild(S.levelBar(game, session)); } // level mode has its bar above
     // every game keeps its settings (size, difficulty, variant) behind the gear, so the screen holds only the game
     if (session.mode !== 'duel' && session.mode !== 'custom' && session.mode !== 'replay' && !session.sandbox) trackOptions(stage, ctx);
     if (session.mode === 'solo' && !session.sandbox && game.players && game.players.max >= 2 && !game.setup)

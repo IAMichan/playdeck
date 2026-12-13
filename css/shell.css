@@ -405,6 +405,19 @@ button.gr-member:hover { background: var(--surface-2); }
 .in-level > .lv-stars { flex: none; }
 .mode-banner.level .btn.sm { flex: none; }
 .lv-acts { display: flex; gap: 8px; margin-left: auto; }
+/* Free play or levels (S.modeSwitch, js/shell/levels.js): the lit tab is what you play now */
+.mode-switch { display: flex; gap: 4px; width: 100%; max-width: 520px; padding: 4px; border: 2px solid var(--edge); border-radius: 15px; background: var(--surface-2); box-shadow: var(--toy-sm); }
+.ms-tab { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 6px; border: 0; border-radius: 11px; background: none; color: var(--ink-2); font: inherit; text-align: left; cursor: pointer; }
+.ms-tab.on { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 2px var(--edge); cursor: default; }
+.ms-tab .ui-art { flex: none; width: 28px; height: 28px; }
+.ms-tab:not(.on) .ui-art { opacity: .7; }
+.ms-tab .mb-two { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.ms-tab b { font: 800 14px var(--round); }
+.ms-tab small { color: var(--muted); font-size: 12px; }
+.ms-tab :is(b, small) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-now { padding: 2px 8px; border: 2px solid var(--edge); border-radius: 99px; background: var(--hi); color: var(--hi-ink); font-size: 11px; font-weight: 800; }
+.ms-go { width: 18px; height: 18px; }
+@media (max-width: 380px) { .ms-now { display: none; } }
 .stage.opts-in-menu .opt-row { display: none; }
 .opt-list { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
 .opt-group { display: flex; flex-direction: column; gap: 8px; }

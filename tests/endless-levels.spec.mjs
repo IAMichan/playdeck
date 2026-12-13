@@ -185,28 +185,39 @@ test("a board game level: 'Play again' replays the level, 'Level 2' goes on", as
   expect(errors).toEqual([]);
 });
 
-test('free play and a level are told apart: the banner, the top bar and the end screens say which one you play', async ({ page }) => {
+test('free play and levels are told apart: tabs above the game, a levels button on home, and end screens that say what they do', async ({ page }) => {
   const errors = watchErrors(page);
   await skipIntros(page);
   await page.goto('./');
   await loadGames(page, ['sudoku']);
-  // free play: not a level, with the way to the next level
-  await page.goto('./#/sudoku');
-  const free = page.locator('.mode-banner.free-play');
-  await expect(free).toContainText(/Free play|Vrij spel/);
-  await expect(free).toContainText(/not a level/i);
-  await expect(free.locator('.btn.primary')).toContainText(/To level 1|Naar level 1/);
-  await expect(page.locator('.game-title small')).toHaveText(/Free play|Vrij spel/);
+  // home, a category picked: a game with levels has its own button to the level map; the card itself starts free play
+  const catName = await page.evaluate(() => App.catLabel(App.byId.sudoku.cat));
+  const pickCat = () => page.locator('.home .chip').filter({ hasText: catName }).first().click();
+  await pickCat();
+  const card = page.locator('.grid .card:has([data-warm="sudoku"])');
+  await card.locator('.card-lv').click();
+  await expect(page).toHaveURL(/#\/sudoku\/levels$/);
+  await page.goto('./');
+  await pickCat();
+  await card.locator('.card-link').click();
+  await expect(page).toHaveURL(/#\/sudoku$/);
+  // free play: its tab is lit, the Levels tab leads to the level map
+  const tabs = page.locator('.stage .mode-switch');
+  await expect(tabs.locator('.ms-free')).toHaveAttribute('aria-pressed', 'true');
+  await expect(tabs.locator('.ms-levels')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('.tb-restart')).toHaveAttribute('aria-label', /New round|Nieuw potje/);
+  await tabs.locator('.ms-levels').click();
+  await expect(page).toHaveURL(/#\/sudoku\/levels$/);
+  await page.goto('./#/sudoku');
   // the end of a free round: a new round, and the way to the levels
   await page.evaluate(() => App.shell.current().ctx.finish({ win: true, score: 60 }));
   await expect(page.locator('.modal .actions .btn.primary')).toHaveText(/New round|Nieuw potje/);
   await page.locator('.modal .lv-from-free').click();
   await expect(page).toHaveURL(/#\/sudoku\/level\/1$/);
-  // in a level: the top bar names it, and a failed round offers this same level again
-  await expect(page.locator('.game-title small')).toHaveText('Level 1');
+  // in a level: the Levels tab is lit, and a failed round offers this same level again
+  await expect(tabs.locator('.ms-levels')).toHaveAttribute('aria-pressed', 'true');
+  await expect(tabs.locator('.ms-levels')).toContainText('Level 1');
   await expect(page.locator('.tb-restart')).toHaveAttribute('aria-label', /Level 1 again|Level 1 opnieuw/);
-  await expect(page.locator('.mode-banner.free-play')).toHaveCount(0);
   const seed = await page.evaluate(() => App.shell.current().ctx.seed);
   await page.evaluate(() => App.shell.current().ctx.finish({ win: false }));
   const again = page.locator('.modal .lv-again');
@@ -216,5 +227,9 @@ test('free play and a level are told apart: the banner, the top bar and the end 
   await again.click();
   await expect(page).toHaveURL(/#\/sudoku\/level\/1$/);
   expect(await page.evaluate(() => App.shell.current().ctx.seed)).toBe(seed); // the same puzzle
+  // and the free play tab leads back to a random round
+  await tabs.locator('.ms-free').click();
+  await expect(page).toHaveURL(/#\/sudoku$/);
+  await expect(tabs.locator('.ms-free')).toHaveAttribute('aria-pressed', 'true');
   expect(errors).toEqual([]);
 });
