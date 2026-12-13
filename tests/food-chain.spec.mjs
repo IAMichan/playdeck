@@ -482,3 +482,31 @@ test('a round in the page: E uses the power, and the round ends when time is up'
   await expect(page.getByRole('heading', { name: /You survived|Top of the chain|New best/ })).toBeVisible({ timeout: 10_000 });
   expect(errors).toEqual([]);
 });
+
+test('touch: a finger steers with a stick that appears where you press', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto(`./#/${ID}`);
+  await page.evaluate(() => document.querySelectorAll('.modal-bg').forEach((m) => m.remove()));
+  const wrap = page.locator('.fch-wrap');
+  await expect(wrap).toBeVisible();
+  await wrap.locator('.overlay').click();
+  await expect(wrap.locator('.overlay')).toHaveCount(0);
+  const r = await page.evaluate(async () => {
+    const cv = document.querySelector('.fch-wrap canvas'), joy = document.querySelector('.fch-joy'), W = document.querySelector('.fch-wrap').fc;
+    W.grace = 99;
+    const b = cv.getBoundingClientRect(), x = b.left + 60, y = b.top + b.height - 60; // bottom left, far from the animal
+    const fire = (type, dx) => cv.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, clientX: x + dx, clientY: y }));
+    fire('pointerdown', 0);
+    const shown = !joy.hidden;
+    fire('pointermove', 60); // push the stick to the right
+    const x0 = W.me.x;
+    await new Promise((res) => setTimeout(res, 500));
+    const moved = W.me.x - x0;
+    fire('pointerup', 60);
+    return { shown, moved, hidden: joy.hidden };
+  });
+  expect(r.shown).toBe(true);
+  expect(r.moved).toBeGreaterThan(30); // to the right, though the finger is left of the animal
+  expect(r.hidden).toBe(true);
+  expect(errors).toEqual([]);
+});
