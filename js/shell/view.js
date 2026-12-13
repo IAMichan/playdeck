@@ -246,7 +246,7 @@
     });
     ['pointerup', 'pointercancel', 'blur'].forEach((ev) => window.addEventListener(ev, unpeek));
     // the page leaves room under the game for the dock, however tall it is
-    const ro = window.ResizeObserver ? new ResizeObserver(() => { if (panel.isConnected) document.documentElement.style.setProperty('--sb-h', (docked() ? panel.offsetHeight : 0) + 'px'); }) : null;
+    const ro = window.ResizeObserver ? new ResizeObserver(() => requestAnimationFrame(() => { if (panel.isConnected) document.documentElement.style.setProperty('--sb-h', (docked() ? panel.offsetHeight : 0) + 'px'); })) : null;
     if (ro) ro.observe(panel);
     if (ctx) ctx.cleanup(() => { if (ro) ro.disconnect(); document.documentElement.style.removeProperty('--sb-h'); ['pointerup', 'pointercancel', 'blur'].forEach((ev) => window.removeEventListener(ev, unpeek)); });
     return panel;
