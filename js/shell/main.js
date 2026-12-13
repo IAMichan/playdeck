@@ -51,7 +51,7 @@
     S.turnsCleanup && S.turnsCleanup();
     S.makeCleanup && S.makeCleanup();
     S.buildCleanup && S.buildCleanup();
-    if (head === 'welcome') { S.welcome.show(); root.replaceChildren(S.topbar(null), S.renderHome()); return; }
+    if (head === 'welcome') { S.welcome.show(); root.replaceChildren(S.topbar(null, 'home'), S.renderHome()); return; }
     // the welcome page stays when opened without a hash; every other route goes to the app
     if (!(S.welcome.active() && path === '')) S.welcome.hide();
     // a route that names a game which isn't loaded yet (#/chess/levels, #/online/chess, #/turns/new/chess …):
@@ -84,10 +84,10 @@
       }
       else if (game) S.mount(game, root);
       else if (screen && TITLES[head]) screen(root, param);
-      else root.replaceChildren(S.topbar(null), S.renderHome());
+      else root.replaceChildren(S.topbar(null, 'home'), S.renderHome());
     } catch (e) {
       console.error('[Playdeck] screen ' + head + ' failed', e);
-      root.replaceChildren(S.topbar(null), S.renderHome());
+      root.replaceChildren(S.topbar(null, 'home'), S.renderHome());
     }
   }
   /* A redraw while a finger is down or the page still glides from a swipe stops the glide (scrollTo) and, on iOS,
@@ -116,7 +116,7 @@
     const y = scrollY;
     const focus = keepFocus();
     root.classList.add('redraw');
-    root.replaceChildren(S.topbar(null), S.renderHome());
+    root.replaceChildren(S.topbar(null, 'home'), S.renderHome());
     S.tabbar.update();
     window.scrollTo(0, y);
     focus();
@@ -163,10 +163,17 @@
   window.addEventListener('keydown', (e) => {
     if (e.key === '/' && !S.current() && !S.welcome.active() && document.activeElement.tagName !== 'INPUT') {
       e.preventDefault();
-      const i = document.querySelector('.search input');
-      if (i) i.focus();
+      S.focusSearch();
     }
   });
+  /** The home screen's search field in view and focused (the "/" key, the search button in the top bar). Focus in the
+      same tap, so a phone opens its keyboard. */
+  S.focusSearch = function () {
+    const i = document.querySelector('.home .search input');
+    if (!i) return;
+    i.closest('.search').scrollIntoView({ block: 'start', behavior: App.reducedMotion() ? 'auto' : 'smooth' });
+    i.focus({ preventScroll: true });
+  };
 
   /* ---------- start ---------- */
   S.theme.apply();

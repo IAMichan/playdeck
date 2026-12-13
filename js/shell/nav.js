@@ -59,7 +59,16 @@
   /* One <nav> for the whole visit, filled again only when its contents change. A home redraw (late scores, votes)
      calls update() while the page may still be gliding from a swipe; iOS places a fixed element that is new at that
      moment at the old scroll position, so a fresh bar would float mid-screen and scroll along until the glide ends. */
-  let bar = null, drawn = '';
+  let bar = null, pill = null, drawn = '';
+  /* The yellow pill under the active tab is one element that stays, so it glides from the old tab to the new one
+     (css/toy.css .tab-pill). Measured in the next frame; a hidden bar measures 0 and is placed when it shows again. */
+  function placePill(glide) {
+    const a = bar && bar.querySelector('a.on');
+    if (!a || !a.offsetWidth) return;
+    pill.classList.toggle('still', !glide || !bar.classList.contains('pill-on'));
+    Object.assign(pill.style, { width: a.offsetWidth + 'px', height: a.offsetHeight + 'px', transform: `translate(${a.offsetLeft}px, ${a.offsetTop}px)` });
+    bar.classList.add('pill-on');
+  }
   S.tabbar = {
     update() {
       // a game owns the whole screen, also one mounted without its own route (a test, an embed)
@@ -67,26 +76,35 @@
       document.body.classList.toggle('has-tabs', !!tab);
       if (!tab) { if (bar) bar.hidden = true; return; }
       if (!bar) {
-        bar = h('nav', { class: 'tabbar' });
+        pill = h('i', { class: 'tab-pill', 'aria-hidden': 'true' });
+        bar = h('nav', { class: 'tabbar' }, pill);
         bar.addEventListener('click', (e) => {
-          const a = e.target.closest('a.on');
-          if (!a) return;
+          const a = e.target.closest('a');
+          if (a && !a.classList.contains('on')) App.vibrate(6); // a light tick under the thumb (Settings → haptics)
+          if (!a || !a.classList.contains('on')) return;
           // the tab you are on: back to its top; on Play also back from a category or search to every game
           e.preventDefault();
           if (a.getAttribute('href') === TABS[0].hash && S.homeReset && S.homeReset()) return;
           window.scrollTo({ top: 0, behavior: App.reducedMotion() ? 'auto' : 'smooth' });
         });
         document.body.appendChild(bar);
+        // fonts, language and the desktop dock change the tabs' widths
+        if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(() => placePill(false))).observe(bar);
       }
+      const wasHidden = bar.hidden;
       bar.hidden = false;
       const turns = S.turns ? S.turns.count() : 0;
       const key = [tab.hash, T('Play', 'Spelen'), turns ? 1 : 0].join('|');
-      if (key === drawn) return;
+      if (key === drawn) { if (wasHidden) requestAnimationFrame(() => placePill(false)); return; }
+      const glide = !wasHidden && drawn.split('|')[0] !== tab.hash;
       drawn = key;
       bar.setAttribute('aria-label', T('Main menu', 'Hoofdmenu'));
-      bar.replaceChildren(...TABS.map((t) => h('a', { href: t.hash, class: t === tab ? 'on' : '', 'aria-current': t === tab ? 'page' : null },
+      // the tabs are drawn again, the pill stays: removing it would end its glide before it started
+      bar.querySelectorAll('a').forEach((a) => a.remove());
+      bar.append(...TABS.map((t) => h('a', { href: t.hash, class: t === tab ? 'on' : '', 'aria-current': t === tab ? 'page' : null },
         icon(t.icon), h('span', null, t.label()),
         t.hash === '#/together' && turns ? h('i', { class: 'tab-dot', 'aria-label': T('Your move', 'Jij bent aan zet') }) : null)));
+      requestAnimationFrame(() => placePill(glide));
     },
   };
 })(window.App);
