@@ -1,8 +1,9 @@
 /* Navigation: the play modes (one list for the home screen and the 'Together' screen) and the tab bar.
    A new mode is one entry in S.modes; the home row and #/together pick it up without layout changes.
    The tab bar sits outside #app, so screens that redraw themselves never lose it; it shows only on the
-   four tab screens (home, daily, together, profile) and hides inside games and sub-screens. Make is a mode under
-   Together ('Made by players'), next to the gallery. */
+   three tab screens (home, together, profile) and hides inside games and sub-screens. Today's challenge has no tab of
+   its own: it is the first thing on Play, and #/daily is its detail screen (results, leaderboards, week tasks).
+   Make is a mode under Together ('Make and share'), next to the gallery. */
 (function (App) {
   'use strict';
   const { h, icon } = App;
@@ -11,15 +12,17 @@
   S.screens = S.screens || {};
 
   /** The ways to play with others, plus the gallery. Labels are functions so they follow the language.
-      group 'together' = play with other people; 'more' = other places to find games. */
+      group 'together' = play with other people; 'more' = other places to find games.
+      where (together only) = how the group plays, the sections of #/together: 'device' one device passed around,
+      'own' everyone on their own phone in the same room, 'remote' apart, whenever it suits. */
   S.modes = [
-    { id: 'party', art: 'trophy', color: 'var(--c-cards)', title: () => T('Game night', 'Spelavond'), sub: () => T('2 to 8 players, one device', '2 tot 8 spelers, één toestel'), hash: '#/party', group: 'together' },
-    { id: 'tournament', art: 'flag', color: 'var(--c-board)', title: () => T('Tournament', 'Toernooi'), sub: () => T('3 to 16 players, knockout or league', '3 tot 16 spelers, knock-out of competitie'), hash: '#/tournament', group: 'together' },
-    { id: 'nearby', art: 'nearby', color: 'var(--c-words)', title: () => T('Nearby', 'Dichtbij'), sub: () => T('Phones side by side, no internet', 'Telefoons naast elkaar, zonder internet'), hash: '#/nearby', group: 'together' },
-    { id: 'online', art: 'online', color: 'var(--c-logic)', title: () => 'Online', sub: () => (App.online.enabled() ? T('Play remotely', 'Speel op afstand') : T('Not connected', 'Niet verbonden')), hash: '#/online', group: 'together' },
-    { id: 'turns', art: 'clock', color: 'var(--c-board)', title: () => T('At your pace', 'Op je gemak'), sub: () => T('Take turns, whenever it suits you', 'Om de beurt, wanneer het uitkomt'), hash: '#/turns', group: 'together', count: () => (S.turns ? S.turns.count() : 0) },
-    { id: 'groups', art: 'groups', color: 'var(--c-trivia)', title: () => T('Groups', 'Groepen'), sub: () => { const n = App.online.groups.cached().length; return n ? T(n === 1 ? '1 group' : n + ' groups', n === 1 ? '1 groep' : n + ' groepen') + T(' · your leaderboards', ' · jullie ranglijsten') : T('Family, class or friends', 'Familie, klas of vrienden'); }, hash: '#/groups', group: 'together' },
-    { id: 'friends', art: 'friends', color: 'var(--c-arcade)', title: () => T('Friends', 'Vrienden'), sub: () => T('Rivals and leaderboards', 'Rivalen en ranglijsten'), hash: '#/friends', group: 'together' },
+    { id: 'party', art: 'trophy', color: 'var(--c-cards)', title: () => T('Game night', 'Spelavond'), sub: () => T('2 to 8 players, one device', '2 tot 8 spelers, één toestel'), hash: '#/party', group: 'together', where: 'device' },
+    { id: 'tournament', art: 'flag', color: 'var(--c-board)', title: () => T('Tournament', 'Toernooi'), sub: () => T('3 to 16 players, knockout or league', '3 tot 16 spelers, knock-out of competitie'), hash: '#/tournament', group: 'together', where: 'device' },
+    { id: 'nearby', art: 'nearby', color: 'var(--c-words)', title: () => T('Nearby', 'Dichtbij'), sub: () => T('Phones side by side, no internet', 'Telefoons naast elkaar, zonder internet'), hash: '#/nearby', group: 'together', where: 'own' },
+    { id: 'online', art: 'online', color: 'var(--c-logic)', title: () => 'Online', sub: () => (App.online.enabled() ? T('Play remotely', 'Speel op afstand') : T('Not connected', 'Niet verbonden')), hash: '#/online', group: 'together', where: 'remote' },
+    { id: 'turns', art: 'clock', color: 'var(--c-board)', title: () => T('At your pace', 'Op je gemak'), sub: () => T('Take turns, whenever it suits you', 'Om de beurt, wanneer het uitkomt'), hash: '#/turns', group: 'together', where: 'remote', count: () => (S.turns ? S.turns.count() : 0) },
+    { id: 'groups', art: 'groups', color: 'var(--c-trivia)', title: () => T('Groups', 'Groepen'), sub: () => { const n = App.online.groups.cached().length; return n ? T(n === 1 ? '1 group' : n + ' groups', n === 1 ? '1 groep' : n + ' groepen') + T(' · your leaderboards', ' · jullie ranglijsten') : T('Family, class or friends', 'Familie, klas of vrienden'); }, hash: '#/groups', group: 'together', where: 'remote' },
+    { id: 'friends', art: 'friends', color: 'var(--c-arcade)', title: () => T('Friends', 'Vrienden'), sub: () => T('Rivals and leaderboards', 'Rivalen en ranglijsten'), hash: '#/friends', group: 'together', where: 'remote' },
     { id: 'make', art: 'pencil', color: 'var(--c-logic)', title: () => T('Make', 'Maken'), sub: () => T('Your own puzzles, levels and maps', 'Je eigen puzzels, levels en kaarten'), hash: '#/make', group: 'more' },
     { id: 'build', art: 'sparkle', color: 'var(--p-yellow)', title: () => T('Build with AI', 'Bouwen met AI'), sub: () => T('Describe a game, play it right away', 'Beschrijf een spel, speel het meteen'), hash: '#/build', group: 'more' },
     { id: 'replays', art: 'play', color: 'var(--c-cards)', title: () => T('Replays', 'Herhalingen'), sub: () => T('Watch your board games again', 'Kijk je bordspellen terug'), hash: '#/replay', group: 'more' },
@@ -32,26 +35,44 @@
     return n ? h('span', { class: 'mt-badge', 'aria-label': T(n === 1 ? '1 game waiting for your move' : `${n} games waiting for your move`, n + ' keer aan zet') }, n) : null;
   };
 
-  /* ---------- #/together: every mode as a big coloured card ---------- */
+  /** A play mode as a card: the same tinted, outlined card as everywhere on the tab screens. */
+  S.modeCard = (m) => h('button', { class: 'mode', style: { '--m': m.color }, onclick: () => S.go(m.hash) },
+    S.art(m.art, 'mode-art'), S.modeBadge(m), h('span', null, h('b', null, m.title()), h('small', null, m.sub())));
+
+  /* ---------- #/together: who you play with, grouped by how you sit together ----------
+     First what waits for you (your move, a tournament), then the ways to play by situation, with the party games
+     right under 'one device' (that is where a group looks for one), and at the end making and sharing. */
+  const WHERE = [
+    ['device', () => T('On one device', 'Op één toestel'), () => T('Pass the phone or tablet around', 'Geef de telefoon of tablet door')],
+    ['own', () => T('Everyone their own phone', 'Ieder een eigen telefoon'), () => T('In the same room', 'In dezelfde ruimte')],
+    ['remote', () => T('Apart', 'Op afstand'), () => T('Whenever it suits you', 'Wanneer het jullie uitkomt')],
+  ];
   S.screens.together = function (root) {
-    const card = (m) => h('button', { class: 'tg-card', style: { '--m': m.color }, onclick: () => S.go(m.hash) },
-      S.art(m.art, 'tg-art'), S.modeBadge(m),
-      h('span', { class: 'tg-text' }, h('b', null, m.title()), h('small', null, m.sub())));
-    S.page(root, T('Together', 'Samen'), T('Play with others', 'Speel met anderen'), [
-      h('div', { class: 'tg-grid' }, S.modes.filter((m) => m.group === 'together').map(card)),
-      h('section', { class: 'pg-sec' }, h('h2', { class: 'pg-h' }, T('Made by players', 'Van spelers')),
-        h('div', { class: 'tg-grid tg-wide' }, S.modes.filter((m) => m.group !== 'together').map(card))),
-    ]);
+    const modes = S.modes.filter((m) => m.group === 'together');
+    const sec = (title, sub, body, side) => h('section', { class: 'tp-sec' },
+      h('div', { class: 'section-h' }, h('div', null, h('h2', null, title), sub ? h('p', { class: 'tp-sub' }, sub) : null), side || null), body);
+    const grid = (list) => h('div', { class: 'mode-grid' }, list.map(S.modeCard));
+    const groups = WHERE.map(([key, title, sub]) => {
+      const list = modes.filter((m) => (m.where || 'remote') === key);
+      return list.length ? sec(title(), sub(), grid(list)) : null;
+    });
+    S.tabPage(root, T('Together', 'Samen'), T('Who are you playing with?', 'Met wie speel je?'), [
+      S.waitingAlerts ? S.waitingAlerts() : null, // your move, a tournament round (js/shell/home.js)
+      groups[0],
+      S.partyShelf ? S.partyShelf() : null,
+      groups[1],
+      groups[2],
+      sec(T('Make and share', 'Maken en delen'), T('Puzzles, levels and games by players', 'Puzzels, levels en spellen van spelers'), grid(S.modes.filter((m) => m.group !== 'together'))),
+    ], { wide: true });
   };
 
   /* ---------- tab bar ----------
-     Four tabs (Play, Today, Together, Me) with the search button beside them, and above them a strip with the game
+     Three tabs (Play, Together, Me) with the search button beside them, and above them a strip with the game
      you played last: one tap and you play on (x puts it away until you play another game). The search button turns
      the bar into a search field: the tabs fold into one button, the field types into Play's search (the results show
      on Play, its own field hides meanwhile) and the cross clears the field, or closes it when it is empty. */
   const TABS = [
     { hash: '#/', icon: 'home', label: () => T('Play', 'Spelen') },
-    { hash: '#/daily', icon: 'calendar', label: () => T('Today', 'Vandaag') },
     { hash: '#/together', icon: 'users', label: () => T('Together', 'Samen') },
     { hash: '#/profile', icon: 'user', label: () => T('Me', 'Ik') },
   ];
@@ -61,7 +82,8 @@
     if (path === '') return TABS[0];
     return TABS.find((t) => t.hash === '#/' + path) || null;
   }
-  /** Today's challenge as [done, total] while it is not finished, else null (no badge). */
+  /** Today's challenge as [done, total] while it is not finished, else null (no badge). It sits on Play, where the
+      Today card is. */
   function dailyLeft() {
     const PR = App.progress;
     if (!PR || !PR.dailyGames) return null;
@@ -181,13 +203,13 @@
     const me = App.profile.avatar(null, 24);
     me.setAttribute('aria-hidden', 'true');
     const extra = (t) => {
-      if (t.hash === '#/daily' && daily) return h('b', { class: 'tab-count', 'aria-hidden': 'true' }, daily[0] + '/' + daily[1]);
+      if (t === TABS[0] && daily) return h('b', { class: 'tab-count', 'aria-hidden': 'true' }, daily[0] + '/' + daily[1]);
       if (t.hash === '#/together' && turns) return h('i', { class: 'tab-dot', 'aria-hidden': 'true' });
       return null;
     };
     // read after the label by a screen reader (the badge and dot themselves are hidden from it)
     const name = (t) => {
-      if (t.hash === '#/daily' && daily) return T(`, ${daily[0]} of ${daily[1]} played`, `, ${daily[0]} van ${daily[1]} gespeeld`);
+      if (t === TABS[0] && daily) return T(`, today's challenge ${daily[0]} of ${daily[1]} played`, `, uitdaging van vandaag ${daily[0]} van ${daily[1]} gespeeld`);
       if (t.hash === '#/together' && turns) return T(', your move', ', jij bent aan zet');
       return null;
     };

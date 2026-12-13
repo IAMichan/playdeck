@@ -1,5 +1,5 @@
-/* Home screen: today (daily path and week tasks), continue playing, a suggestion from what you played, play modes, search and the games
-   by category. Everything comes from the registry and progress: not a single game name is hardcoded here. */
+/* Home screen (the Play tab): today (daily path and week tasks), continue playing, a suggestion from what you played, search and
+   the games by category. Playing with others (the modes and the party games) is the Together tab (js/shell/nav.js). Everything comes from the registry and progress: not a single game name is hardcoded here. */
 (function (App) {
   'use strict';
   const { h, icon } = App;
@@ -173,12 +173,6 @@
       h('span', { class: 'progress', 'aria-hidden': 'true' }, h('i', { style: { width: Math.round(lv.pct * 100) + '%' } })));
   }
 
-  /** The play modes from S.modes (js/shell/nav.js) as one row that scrolls sideways on phones. */
-  function modesRow() {
-    return h('div', { class: 'modes' }, S.modes.map((m) => h('button', { class: 'mode', style: { '--m': m.color }, onclick: () => S.go(m.hash) },
-      S.art(m.art, 'mode-art'), S.modeBadge(m), h('span', null, h('b', null, m.title()), h('small', null, m.sub())))));
-  }
-
   /** One shelf per category (favourites first): sideways on phones, a wrapping grid on wide screens.
       Scales with the number of games without the home screen growing into one endless list. */
   function shelves(games, favs, pick) {
@@ -201,16 +195,34 @@
     const n = p.min === p.max ? String(p.min) : `${p.min}–${p.max}`;
     return g.players ? T(`${n} players`, `${n} spelers`) : T(`${n} phones`, `${n} telefoons`);
   };
-  /** Party games as one shelf high on the home screen, right under Today: a group looking for a game sees them first. */
-  function partyShelf(games, pick) {
-    const list = partyGames(games);
+  /** Party games as one shelf on Together, under 'On one device': a group looking for a game sees them there.
+      'All N' opens Play with the Party filter on. */
+  S.partyShelf = function () {
+    const list = partyGames(App.games);
     if (!list.length) return null;
     const row = h('div', { class: 'shelf-row' }, list.slice(0, SHELF_MAX).map((g) => tile(g, partySub(g))));
     return h('section', { class: 'shelf party-shelf', 'aria-labelledby': 'party-h' },
       h('div', { class: 'section-h' }, h('h2', { id: 'party-h' }, T('Party games', 'Feestspellen')),
-        h('div', { class: 'shelf-side' }, scrollButtons(row), more(T(`All ${list.length}`, `Alle ${list.length}`), () => pick('party')))),
+        h('div', { class: 'shelf-side' }, scrollButtons(row), more(T(`All ${list.length}`, `Alle ${list.length}`), () => S.showCategory('party')))),
       row);
-  }
+  };
+  /** Play with one category picked (from another screen): the filter is set before Play draws. */
+  S.showCategory = function (c) {
+    filter = c;
+    query = '';
+    pendingScroll = true;
+    S.go('#/');
+  };
+  let pendingScroll = false;
+  /** What waits for you: your move in a game at your pace, a tournament in progress. On Play and on Together. */
+  S.waitingAlerts = function () {
+    const turns = S.turns ? S.turns.count() : 0;
+    return [
+      turns ? h('button', { class: 'turn-alert', onclick: () => S.go('#/turns') }, S.art('bell', 'mt-art', '#F2C641'),
+        h('div', null, h('b', null, T('Your move', 'Jij bent aan zet')), h('small', null, turns === 1 ? T('In 1 game at your pace', 'In 1 potje Op je gemak') : T(`In ${turns} games at your pace`, 'In ' + turns + ' potjes Op je gemak'))), icon('arrowR', 'chev')) : null,
+      S.tournamentAlert ? S.tournamentAlert() : null,
+    ];
+  };
   /** At most this many games per shelf; 'All N' opens the full list for the category. */
   const SHELF_MAX = 12;
   /** Back and forward buttons for a sideways row, shown only for a mouse (css: .shelf-nav); touch just flicks. */
@@ -375,7 +387,8 @@
     }
     function setQuery(v) { input.value = v; applyQuery(false); input.focus({ preventScroll: true }); }
     fill();
-    const turns = S.turns ? S.turns.count() : 0;
+    // a category opened from another screen (S.showCategory): its title at the top once Play is drawn
+    if (pendingScroll) { pendingScroll = false; requestAnimationFrame(() => { const top = document.querySelector('.home .filtered-h'); if (top) top.scrollIntoView({ block: 'start' }); }); }
 
     return h('main', { class: 'home' }, h('div', { class: 'wrap' },
       h('section', { class: 'hero' },
@@ -390,13 +403,9 @@
           S.stickerCard ? S.stickerCard() : null, // sticker book (js/shell/stickers.js, loaded while idle)
           S.lotwCard ? S.lotwCard() : null, // level of the week from the gallery (js/shell/votes.js)
           S.makerCard ? S.makerCard() : null, // your creations were played (js/shell/grow.js)
-          turns ? h('button', { class: 'turn-alert', onclick: () => S.go('#/turns') }, S.art('bell', 'mt-art', '#F2C641'),
-            h('div', null, h('b', null, T('Your move', 'Jij bent aan zet')), h('small', null, turns === 1 ? T('In 1 game at your pace', 'In 1 potje Op je gemak') : T(`In ${turns} games at your pace`, 'In ' + turns + ' potjes Op je gemak'))), icon('arrowR', 'chev')) : null,
-          S.tournamentAlert ? S.tournamentAlert() : null,
+          S.waitingAlerts(),
           recent.length ? (() => { const row = h('div', { class: 'shelf-row' }, recent.map((g) => tile(g, bestLabel(g)))); return h('section', { class: 'recent-box' }, head(T('Continue playing', 'Verder spelen'), scrollButtons(row)), row); })() : null,
           suggestion ? suggestCard(suggestion) : null))) : null, // you might like this too
-      showExtras ? extra(partyShelf(games, setFilter)) : null,
-      showExtras ? extra(h('section', null, head(T('Play together', 'Samen spelen'), more(T('All', 'Alles'), () => S.go('#/together'))), modesRow())) : null,
       (() => { const my = showExtras && S.myGames && S.myGames.homeSection(); return my ? extra(my) : null; })(), // made with AI (js/shell/make.js)
       showExtras && S.packs ? extra(S.packs.homeSection()) : null,
       // a category picked: its name as the title, with the way back to every game right beside it
