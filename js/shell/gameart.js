@@ -379,6 +379,17 @@
     line('M18 16.6v-3', K, 1.8) + `<rect x="10.5" y="11.4" width="15" height="2.6" rx="1.3" fill="${K}" ${N}/>` +
     `<path d="${star(24, 36, 5, 2.2)}" fill="${C.yellow}" stroke="${K}" stroke-width="1.2" stroke-linejoin="round"/>`;
 
+  /* Waddle Way: a duckling hopping across a road, a car coming from the left. */
+  A['waddle-way'] = tile('arcade') +
+    `<path d="M3 15h42v18H3z" fill="#5B5866" ${O}/>` +
+    line('M7 24h6M19 24h6M31 24h6', 'rgba(255,255,255,.6)', 2) +
+    `<rect x="4" y="26" width="13" height="7" rx="2.5" fill="${C.blue}" ${T}/><rect x="13" y="27.5" width="2.6" height="4" rx="1" fill="#BFE0F2" ${N}/>` +
+    shadow(29, 25, 6) +
+    `<path d="M25 21l-3 2.2 3 .6z" fill="${C.orange}" ${T}/>` +
+    `<ellipse cx="30" cy="19" rx="6.4" ry="5.6" fill="${C.yellow}" ${O}/><path d="M27.5 19.5c1.4 1.4 3.6 1.4 5 0" fill="none" ${T}/>` +
+    `<circle cx="26.4" cy="13.6" r="4.2" fill="#F6D35B" ${O}/><path d="M22.6 13.4l-3.2.9 3.1 1.2z" fill="${C.orange}" ${T}/><circle cx="25.6" cy="12.8" r=".9" fill="${K}" ${N}/>` +
+    glint('M28.4 11.6l1-1');
+
   /* Berry Maze: a hedgehog in a hedge corridor, a row of berries ahead of it. */
   A['berry-maze'] = tile('arcade') +
     `<path d="M6 8h36v8H14v16h28v8H6z" fill="${C.green}" ${O}/>` +
