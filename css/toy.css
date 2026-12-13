@@ -599,24 +599,86 @@ section.pg-sec:nth-of-type(7n+7) { --w: var(--p-pink); }
   .me-chip { min-width: 0; }
 }
 
-/* ---------- tab bar (js/shell/nav.js) ---------- */
-.tabbar { position: fixed; z-index: 60; left: 10px; right: 10px; bottom: calc(10px + var(--safe-b)); transform: translateZ(0); display: flex; justify-content: space-around; gap: 2px; padding: 6px;
-  background: var(--surface); border: 2px solid var(--edge); border-radius: 22px; box-shadow: var(--toy-up), 0 18px 40px -18px rgba(35, 31, 42, .45); }
+/* ---------- tab bar (js/shell/nav.js) ----------
+   Floating toys on the paper: the tabs with the search button beside them, and above them the strip with the game
+   played last. On a phone the tab you are on gets a yellow pill behind its icon (label under it); from 720px the
+   tabs lie flat in a row and the whole tab turns yellow. Searching folds the tabs into one button and puts a search
+   field in their place; --kb lifts the bar above the iOS keyboard. */
+.tabbar { position: fixed; z-index: 60; left: 10px; right: 10px; bottom: calc(10px + var(--safe-b) + var(--kb, 0px)); transform: translateZ(0); display: flex; flex-direction: column; gap: 8px; }
 .tabbar[hidden], body:not(.has-tabs) .tabbar, [data-view="welcome"] .tabbar { display: none; }
-.tabbar a { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 4px 5px; border: 2px solid transparent; border-radius: 15px; color: var(--muted); text-decoration: none; font: 750 11px/1.2 var(--round); -webkit-tap-highlight-color: transparent; transition: color .15s, background-color .15s; }
-.tabbar a svg { width: 23px; height: 23px; stroke-width: 2.1; }
-.tabbar a:hover { color: var(--ink); }
-.tabbar a.on { color: var(--hi-ink); background: var(--hi); border-color: var(--edge); box-shadow: var(--toy-sm); }
-.tabbar a:active { transform: translateY(1px); }
-.tab-dot { position: absolute; top: 5px; left: calc(50% + 8px); width: 11px; height: 11px; border-radius: 50%; background: var(--bad); border: 2px solid var(--surface); }
+.tabbar-row { display: flex; align-items: stretch; gap: 8px; }
+.tabbar .tabs, .tab-find, .tab-back, .tab-field, .resume { background: var(--surface); border: 2px solid var(--edge); border-radius: 22px; box-shadow: var(--toy-up), 0 18px 40px -18px rgba(35, 31, 42, .45); }
+.tabbar .tabs { flex: 1; min-width: 0; display: flex; justify-content: space-around; padding: 5px 3px; }
+.tabbar .tabs a { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 2px 0 1px; color: var(--muted); text-decoration: none; font: 750 11px/1.2 var(--round); -webkit-tap-highlight-color: transparent; transition: color .15s; }
+.tab-ic { position: relative; display: grid; place-items: center; height: 26px; padding: 3px clamp(8px, 3.6vw, 16px); border: 2px solid transparent; border-radius: 999px; transition: background-color .18s var(--ease), border-color .18s, box-shadow .18s, transform .18s var(--ease); }
+.tab-ic svg { width: 22px; height: 22px; stroke-width: 2.1; }
+.tab-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.tabbar .tabs a:hover { color: var(--ink); }
+.tabbar .tabs a.on { color: var(--ink); font-weight: 850; }
+.tabbar .tabs a.on .tab-ic, .tab-back .tab-ic { color: var(--hi-ink); background: var(--hi); border-color: var(--edge); box-shadow: var(--toy-sm); }
+.tabbar .tabs a:active .tab-ic { transform: translateY(1px) scale(.96); }
+.tab-count { position: absolute; top: -6px; right: -4px; padding: 0 5px; border-radius: 999px; background: var(--ink); color: var(--surface); border: 2px solid var(--surface); font: 850 10px/1.35 var(--round); }
+.tab-dot { position: absolute; top: -2px; right: 4px; width: 11px; height: 11px; border-radius: 50%; background: var(--bad); border: 2px solid var(--surface); }
+.tab-find, .tab-back { flex: none; width: 62px; display: grid; place-items: center; padding: 0; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .14s var(--ease), box-shadow .14s var(--ease); }
+.tab-find svg { width: 25px; height: 25px; stroke-width: 2.5; }
+.tab-back .tab-ic { width: 42px; height: 42px; padding: 0; }
+@media (hover: hover) { .tab-find:hover { background: color-mix(in srgb, var(--hi) 22%, var(--surface)); } }
+.tab-find:active, .tab-back:active { transform: translateY(3px); box-shadow: 0 18px 40px -18px rgba(35, 31, 42, .45); }
+/* the search field that takes the tabs' place */
+.tab-field { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 0 7px 0 16px; color: var(--ink); }
+.tab-field:focus-within { box-shadow: 0 0 0 4px var(--accent-soft), var(--toy-up); }
+.tab-field > svg { flex: none; width: 22px; height: 22px; stroke-width: 2.4; }
+.tab-input { flex: 1; min-width: 0; height: 44px; padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 16px; font-weight: 600; outline: none; } /* 16px: iOS does not zoom in */
+.tab-input::placeholder { color: var(--muted); }
+.tab-input::-webkit-search-cancel-button { display: none; }
+.tab-clear { flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 14px; background: var(--surface-2); color: var(--ink); cursor: pointer; }
+.tab-clear svg { width: 19px; height: 19px; stroke-width: 2.5; }
+/* the strip with the game played last */
+.resume { display: flex; align-items: center; padding: 6px 4px 6px 8px; border-radius: 20px; }
+.resume-go { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.resume .gi { flex: none; width: 42px; height: 42px; border-radius: 12px; }
+.resume-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.resume-text small { font: 750 11.5px/1.2 var(--round); color: var(--muted); }
+.resume-text b { font: 850 15.5px/1.2 var(--round); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.resume-play { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 2px solid var(--edge); border-radius: 14px; background: var(--hi); color: var(--hi-ink); box-shadow: var(--toy-sm); }
+.resume-play svg { width: 17px; height: 17px; margin-left: 2px; }
+.resume-go:active .resume-play { transform: translateY(2px); box-shadow: none; }
+.resume-x { flex: none; width: 40px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.resume-x svg { width: 18px; height: 18px; stroke-width: 2.4; }
 body.has-tabs #app { padding-bottom: calc(84px + var(--safe-b)); }
+body.has-tabs.has-resume #app { padding-bottom: calc(150px + var(--safe-b)); }
 body.has-tabs #toasts { bottom: calc(100px + var(--safe-b)); }
-@media (min-width: 720px) {
-  .tabbar { left: 50%; right: auto; transform: translate3d(-50%, 0, 0); bottom: calc(16px + var(--safe-b)); gap: 4px; padding: 6px; border-radius: 20px; }
-  .tabbar a { flex-direction: row; gap: 7px; padding: 8px 14px; font-size: 13.5px; }
-  .tabbar a svg { width: 20px; height: 20px; }
-  .tab-dot { top: 4px; left: 24px; }
+body.has-tabs.has-resume #toasts { bottom: calc(166px + var(--safe-b)); }
+/* while the bar searches, Play's own field hides: the bar's field types into it, and the results scroll under the top bar */
+body.tab-searching .home .search { display: none; }
+body.tab-searching .home .section-h { scroll-margin-top: calc(var(--safe-t) + 80px); }
+/* small phones (320 to 360px): narrower buttons keep every tab label whole */
+@media (max-width: 360px) {
+  .tabbar, .tabbar-row { gap: 6px; }
+  .tab-find, .tab-back { width: 52px; }
+  .tabbar .tabs a { font-size: 10.5px; }
 }
+@media (min-width: 720px) {
+  .tabbar { left: 50%; right: auto; transform: translate3d(-50%, 0, 0); bottom: calc(16px + var(--safe-b) + var(--kb, 0px)); }
+  .tabbar-row { gap: 10px; }
+  .tabbar .tabs { gap: 4px; padding: 6px; border-radius: 20px; }
+  .tabbar .tabs a { flex: none; flex-direction: row; gap: 7px; padding: 8px 14px; border: 2px solid transparent; border-radius: 14px; font-size: 13.5px; transition: color .15s, background-color .15s; }
+  .tab-ic { height: auto; padding: 0; border: 0; border-radius: 0; }
+  .tab-label { overflow: visible; }
+  .tabbar .tabs a.on { color: var(--hi-ink); background: var(--hi); border-color: var(--edge); box-shadow: var(--toy-sm); }
+  .tabbar .tabs a.on .tab-ic { background: none; box-shadow: none; }
+  .tabbar .tabs a:active { transform: translateY(1px); }
+  .tabbar .tabs a:active .tab-ic { transform: none; }
+  .tab-ic svg { width: 20px; height: 20px; }
+  .tab-count { top: -15px; right: auto; left: -10px; }
+  .tab-dot { top: -5px; right: -7px; }
+  .tab-find, .tab-back { width: 56px; border-radius: 20px; }
+  .tab-find svg { width: 22px; height: 22px; }
+  .tab-back .tab-ic { width: 38px; height: 38px; border: 2px solid var(--edge); border-radius: 999px; }
+  .tab-field { width: 440px; flex: none; min-height: 56px; border-radius: 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .tab-ic, .tab-find, .tab-back { transition: none; } }
 @media print { .tabbar { display: none; } }
 
 /* ---------- together (#/together) ---------- */
@@ -648,7 +710,7 @@ body.has-tabs #toasts { bottom: calc(100px + var(--safe-b)); }
 
 /* keyboard focus on the home screen's frameless controls */
 .tile:focus-visible, .td-step button:focus-visible, .td-week:focus-visible, .mode:focus-visible, .tg-card:focus-visible, .me-chip:focus-visible,
-.tabbar a:focus-visible, .shelf-nav button:focus-visible, .more:focus-visible {
+.tabbar a:focus-visible, .tab-find:focus-visible, .tab-back:focus-visible, .tab-clear:focus-visible, .resume-x:focus-visible, .shelf-nav button:focus-visible, .more:focus-visible {
   outline: 3px solid var(--c-puzzle); outline-offset: 3px;
 }
 .today .td-step button:focus-visible, .today .td-week:focus-visible, .today .td-go:focus-visible { outline-color: #231F2A; }

@@ -163,7 +163,9 @@
   window.addEventListener('keydown', (e) => {
     if (e.key === '/' && !S.current() && !S.welcome.active() && document.activeElement.tagName !== 'INPUT') {
       e.preventDefault();
-      const i = document.querySelector('.search input');
+      // from any tab the search field in the tab bar (js/shell/nav.js), else this screen's own one (credits)
+      if (document.body.classList.contains('has-tabs')) { S.findGame(); return; }
+      const i = document.querySelector('#app .search input');
       if (i) i.focus();
     }
   });
