@@ -247,11 +247,13 @@
       if (st && n < L.max(game)) bar.lastChild.append(toNext(game, n + 1, 'sm lv-next')); // replaying a passed level
       return bar;
     }
-    const t = L.totals(game), top = L.unlocked(game);
-    return h('div', { class: 'mode-banner level' }, S.art('flag'),
-      h('span', { class: 'mb-two' }, h('b', null, 'Levels'), h('small', null, (t.endless ? t.passed : t.passed + '/' + t.count) + T(' passed · ', ' gehaald · ') + t.stars + ' ★')),
-      h('button', { class: 'btn sm', onclick: () => S.go('#/' + game.id + '/levels') }, T('Map', 'Kaart')),
-      h('button', { class: 'btn sm primary', onclick: () => S.go('#/' + game.id + '/level/' + top) }, !t.endless && t.passed >= t.count ? T('Play again', 'Opnieuw') : 'Level ' + top));
+    // Free play: a random round of its own. Say plainly that this is not a level, and lead to the levels.
+    const t = L.totals(game), top = L.unlocked(game), allDone = !t.endless && t.passed >= t.count;
+    return h('div', { class: 'mode-banner level free-play' }, S.art('dice'),
+      h('span', { class: 'mb-two' }, h('b', null, T('Free play', 'Vrij spel')),
+        h('small', null, T('Not a level · ', 'Geen level · ') + (t.endless ? t.passed : t.passed + '/' + t.count) + T(' passed', ' gehaald'))),
+      allDone ? h('button', { class: 'btn sm primary', onclick: () => S.go('#/' + game.id + '/levels') }, T('All levels', 'Alle levels'))
+        : h('button', { class: 'btn sm primary', onclick: () => S.go('#/' + game.id + '/level/' + top) }, T(`To level ${top}`, 'Naar level ' + top), icon('arrowR')));
   };
 
   /* ---------- end screen of a level ---------- */
@@ -274,15 +276,17 @@
     const stats = (o.stats || []).slice();
     App.modal((close) => {
       const go = (hash) => { close(); S.go(hash); };
+      // replaying is always this same level with the same puzzle, so the button names the level
       const actions = [
-        h('button', { class: 'btn', onclick: () => go('#/' + game.id + '/levels') }, 'Levels'),
-        h('button', { class: 'btn' + (g.pass && g.next ? '' : ' primary'), onclick: () => { close(); ctx.restart(); } }, g.pass ? T('Play again', 'Opnieuw') : T('Try again', 'Probeer opnieuw')),
+        h('button', { class: 'btn', onclick: () => go('#/' + game.id + '/levels') }, T('All levels', 'Alle levels')),
+        h('button', { class: 'btn lv-again' + (g.pass && g.next ? '' : ' primary'), onclick: () => { close(); ctx.restart(); } }, icon('restart'), T(`Level ${n} again`, 'Level ' + n + ' opnieuw')),
       ];
       if (g.pass && g.next) actions.push(h('button', { class: 'btn primary', onclick: () => go('#/' + game.id + '/level/' + g.next) }, 'Level ' + g.next, icon('arrowR')));
       return [
         big,
         h('h2', { style: { textAlign: 'center' } }, g.pass ? T(`Level ${n} passed`, 'Level ' + n + ' gehaald') : T(`Level ${n} not passed`, 'Level ' + n + ' niet gehaald')),
         h('p', { class: 'sub', style: { textAlign: 'center' }, html: o.text || (g.goal ? T('Goal: ', 'Opdracht: ') + g.goal : '') }),
+        g.pass ? null : h('p', { class: 'pg-note', style: { textAlign: 'center' } }, T('Trying again gives you the same level, from the start.', 'Opnieuw proberen geeft je hetzelfde level, vanaf het begin.')),
         g.pass && n === game.levels.count && L.endless(game) ? h('p', { class: 'pg-note', style: { textAlign: 'center' } }, T('From here on the levels are endless, each a little harder.', 'Vanaf hier zijn de levels eindeloos, telkens iets moeilijker.')) : null,
         g.pass && g.prev && g.stars <= g.prev ? h('p', { class: 'sub', style: { textAlign: 'center' } }, T(`Your best stays at ${g.prev} ${g.prev === 1 ? 'star' : 'stars'}.`, 'Je beste resultaat blijft ' + g.prev + (g.prev === 1 ? ' ster.' : ' sterren.'))) : null,
         g.pass && g.stars < 3 ? h('p', { class: 'pg-note', style: { textAlign: 'center' } }, starHint(game, ctx.session.level)) : null,
