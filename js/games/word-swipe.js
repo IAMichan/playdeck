@@ -195,6 +195,23 @@
   @media (prefers-reduced-motion: reduce) { .wsw-cell.new, .wsw-cell.flash, .wsw-wheel.mix .wsw-l, .wsw-word.bad { animation: none; } }
   `;
 
+  /* Illustrated tile: a letter wheel with three wooden letter tiles and a swipe through them. */
+  const K = '#231F2A', O = `stroke="${K}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
+  const L = { T: 'M-2.1-2.4h4.2M0-2.4v4.8', O: 'M0-2.5c-2.6 0-2.6 5 0 5s2.6-5 0-5z', N: 'M-1.9 2.4v-4.8l3.8 4.8v-4.8' };
+  const letterTile = (ch, x, y) => `<rect x="${x - 5}" y="${y - 3.2}" width="10" height="10" rx="2.4" fill="#A8743F" ${O}/>` +
+    `<rect x="${x - 5}" y="${y - 5.2}" width="10" height="10" rx="2.4" fill="#EBC48E" ${O}/>` +
+    `<path d="M${x - 3} ${y - 3.2}h2.4" stroke="rgba(255,255,255,.55)" stroke-width="1.4" stroke-linecap="round"/>` +
+    `<path d="${L[ch]}" transform="translate(${x} ${y + .2}) scale(1.05)" fill="none" stroke="${K}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const swipe = 'M24 11.8L13.6 29.4H34.4';
+  const art = `<rect x="1" y="1" width="46" height="46" rx="11" fill="#4E9F5E" ${O}/>` +
+    '<path d="M12 2h21L2 33V12A10 10 0 0 1 12 2z" fill="rgba(255,255,255,.12)"/>' +
+    '<ellipse cx="24" cy="43" rx="16" ry="2.6" fill="rgba(35,31,42,.24)"/>' +
+    `<circle cx="24" cy="25.4" r="16.5" fill="#CDBF9F" ${O}/><circle cx="24" cy="23" r="16.5" fill="#FBF6EA" ${O}/>` +
+    '<path d="M12.6 18.2a12.4 12.4 0 0 1 6-6.4" fill="none" stroke="rgba(35,31,42,.12)" stroke-width="1.6" stroke-linecap="round"/>' +
+    `<path d="${swipe}" fill="none" stroke="${K}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<path d="${swipe}" fill="none" stroke="#F2C641" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>` +
+    letterTile('T', 24, 11.8) + letterTile('O', 13.6, 29.4) + letterTile('N', 34.4, 29.4);
+
   App.register({
     id: 'word-swipe',
     name: T('Word Swipe', 'Woordswipe'),
@@ -203,7 +220,8 @@
     added: '2026-12-12',
     desc: T('Swipe across the letters in the wheel and fill the crossword with every word they make.', 'Swipe over de letters in het wiel en vul het kruiswoordraadsel met alle woorden die ze vormen.'),
     tags: 'swipe wheel letters anagram crossword kruiswoord letterwiel woorden words wort kreuzwort',
-    icon: '<circle cx="12" cy="14.5" r="6.5"/><path d="M9.5 12.5l2.5 4 2.5-4"/><path d="M4 3.5h4v4M8 3.5h4M12 3.5h4v4"/>',
+    icon: '<circle cx="12" cy="14.5" r="7"/><path d="M12 11l-3 5.5h6"/><path d="M5.5 2.5h13v4h-13zM9.8 2.5v4M14.2 2.5v4"/>',
+    art,
     help: T(`<p>Make words with the letters in the wheel. Every word in the crossword above is made from them.</p>
       <ul><li><b>Swipe</b> across the letters, without lifting your finger, and let go to try the word.</li>
       <li>Or <b>tap</b> the letters one by one and press the check mark. On a keyboard, just type the word and press Enter.</li>
