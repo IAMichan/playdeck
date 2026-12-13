@@ -600,7 +600,7 @@ section.pg-sec:nth-of-type(7n+7) { --w: var(--p-pink); }
 }
 
 /* ---------- tab bar (js/shell/nav.js) ---------- */
-.tabbar { position: fixed; z-index: 60; left: 10px; right: 10px; bottom: calc(10px + var(--safe-b)); display: flex; justify-content: space-around; gap: 2px; padding: 6px;
+.tabbar { position: fixed; z-index: 60; left: 10px; right: 10px; bottom: calc(10px + var(--safe-b)); transform: translateZ(0); display: flex; justify-content: space-around; gap: 2px; padding: 6px;
   background: var(--surface); border: 2px solid var(--edge); border-radius: 22px; box-shadow: var(--toy-up), 0 18px 40px -18px rgba(35, 31, 42, .45); }
 .tabbar[hidden], body:not(.has-tabs) .tabbar, [data-view="welcome"] .tabbar { display: none; }
 .tabbar a { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 4px 5px; border: 2px solid transparent; border-radius: 15px; color: var(--muted); text-decoration: none; font: 750 11px/1.2 var(--round); -webkit-tap-highlight-color: transparent; transition: color .15s, background-color .15s; }
@@ -612,7 +612,7 @@ section.pg-sec:nth-of-type(7n+7) { --w: var(--p-pink); }
 body.has-tabs #app { padding-bottom: calc(84px + var(--safe-b)); }
 body.has-tabs #toasts { bottom: calc(100px + var(--safe-b)); }
 @media (min-width: 720px) {
-  .tabbar { left: 50%; right: auto; transform: translateX(-50%); bottom: calc(16px + var(--safe-b)); gap: 4px; padding: 6px; border-radius: 20px; }
+  .tabbar { left: 50%; right: auto; transform: translate3d(-50%, 0, 0); bottom: calc(16px + var(--safe-b)); gap: 4px; padding: 6px; border-radius: 20px; }
   .tabbar a { flex-direction: row; gap: 7px; padding: 8px 14px; font-size: 13.5px; }
   .tabbar a svg { width: 20px; height: 20px; }
   .tab-dot { top: 4px; left: 24px; }

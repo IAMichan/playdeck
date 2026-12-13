@@ -90,8 +90,28 @@
       root.replaceChildren(S.topbar(null), S.renderHome());
     }
   }
-  /** Redraw the home screen (does nothing while a game is open). */
-  S.render = function () {
+  /* A redraw while a finger is down or the page still glides from a swipe stops the glide (scrollTo) and, on iOS,
+     paints the fixed tab bar at the old scroll position: it drifts up with the page until the glide ends.
+     Late data (scores, votes, suggestions) waits until the page stands still; one redraw then covers them all. */
+  let touching = 0, movedAt = 0;
+  const waiting = new Set(); // a Set: the same redraw asked for ten times runs once
+  const still = () => !touching && performance.now() - movedAt > 180;
+  function whenStill(fn) {
+    if (still()) return fn();
+    if (!waiting.size) (function check() {
+      if (!still()) { setTimeout(check, 120); return; }
+      const fns = [...waiting]; waiting.clear(); fns.forEach((f) => f());
+    })();
+    waiting.add(fn);
+  }
+  addEventListener('touchstart', (e) => { touching = e.touches.length; }, { passive: true, capture: true });
+  const lift = (e) => { touching = e.touches.length; movedAt = performance.now(); };
+  addEventListener('touchend', lift, { passive: true, capture: true });
+  addEventListener('touchcancel', lift, { passive: true, capture: true });
+  addEventListener('scroll', () => { movedAt = performance.now(); }, { passive: true, capture: true });
+  /** Redraw the home screen (does nothing while a game is open). Waits while the page scrolls, see whenStill. */
+  S.render = function () { whenStill(renderNow); };
+  function renderNow() {
     if (S.current() || !/^#?\/?$/.test(location.hash)) return;
     const y = scrollY;
     const focus = keepFocus();
@@ -100,7 +120,7 @@
     S.tabbar.update();
     window.scrollTo(0, y);
     focus();
-  };
+  }
   /** A redraw replaces the focused button too (late parts of home redraw it): give the same button the focus back. */
   function keepFocus() {
     const old = document.activeElement;
@@ -124,7 +144,14 @@
   /** Data came in from another device: redraw the home or profile screen, unless a game or dialog is open. */
   S.refresh = function () {
     if (S.current() || document.querySelector('.modal-bg')) return;
-    if (/^#\/?(profile|groups$|group\/)/.test(location.hash) && !/^#\/?group\/join\//.test(location.hash)) { const y = scrollY; redraw = true; route(); window.scrollTo(0, y); return; }
+    if (/^#\/?(profile|groups$|group\/)/.test(location.hash) && !/^#\/?group\/join\//.test(location.hash)) {
+      const at = location.hash;
+      whenStill(() => {
+        if (location.hash !== at || S.current() || document.querySelector('.modal-bg')) return;
+        const y = scrollY; redraw = true; route(); window.scrollTo(0, y);
+      });
+      return;
+    }
     S.render();
   };
   App.go = S.go;
