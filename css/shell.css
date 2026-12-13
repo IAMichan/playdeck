@@ -710,6 +710,13 @@ button.wk-q:hover { border-color: var(--line-2); }
 .modal .gs-head h2 { margin: 0; font-size: 20px; line-height: 1.2; overflow-wrap: anywhere; }
 .gs-head small { display: block; margin-top: 2px; color: var(--muted); font-size: 12.5px; }
 .gs-head .gi { width: 46px; height: 46px; flex: none; }
+/* the How to play dialog (S.openHelp in js/shell/view.js): controls, then the rules; its buttons stay in view at the
+   bottom while the rest scrolls */
+.modal.help-modal { padding-bottom: 0; }
+.help-modal .help-rules { margin-top: 20px; }
+.help-modal .help-rules > h3 { margin-top: 0; }
+.help-modal .actions.help-go { position: sticky; bottom: 0; z-index: 1; margin: 20px -26px 0; padding: 12px 26px 20px; background: var(--surface); border-top: 2px solid var(--line); }
+@media (max-width: 520px) { .help-modal .actions.help-go { padding-bottom: calc(16px + var(--safe-b)); } }
 .gs-opts .opt-list { margin-top: 0; }
 .modal .gs-note { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; color: var(--muted); font-size: 12.5px; }
 .gs-note svg { width: 14px; height: 14px; flex: none; }

@@ -19,6 +19,18 @@
       h('main', { class: 'page' }, h('div', { class: 'page-wrap' }, body)));
     window.scrollTo(0, 0);
   };
+  /** Base layout for a tab screen (Together, Me): the app's own top bar and a heading like Play's, no back button,
+      since a tab is a place of its own and not a step down from Play. title null: no heading (Me has its own head).
+      opts.wide: as wide as Play (a grid of cards) instead of a reading column. */
+  S.tabPage = function (root, title, sub, body, opts) {
+    opts = opts || {};
+    root.replaceChildren(
+      S.topbar(null),
+      h('main', { class: 'page tabpage' }, h('div', { class: 'page-wrap' + (opts.wide ? ' tp-wide' : '') },
+        title ? h('section', { class: 'hero' }, h('h1', null, title + '.', sub ? [h('br'), h('span', null, sub)] : null)) : null,
+        body)));
+    window.scrollTo(0, 0);
+  };
   /** Segmented control outside a game. */
   S.seg = function (options, value, onChange) {
     const el = h('div', { class: 'seg scroll' });
@@ -282,7 +294,7 @@
       body.replaceChildren(...(pfTab === 'groups' ? groupsTab(root) : pfTab === 'achievements' ? achTab() : overviewTab()).filter((k) => k != null && k !== false));
     };
     draw();
-    S.page(root, T('Profile', 'Profiel'), null, [
+    S.tabPage(root, null, null, [
       h('div', { class: 'pf-head' },
         h('button', { class: 'pf-av', onclick: () => editProfile(p, again), 'aria-label': T('Edit profile', 'Profiel bewerken') }, App.profile.framed(App.profile.avatar(p, 64))),
         h('div', { class: 'pf-main' },

@@ -150,7 +150,7 @@
         extra.push(challengeBtn(T('Challenge someone', 'Daag iemand uit'), T('Same ' + (game.cat === 'arcade' ? 'game' : 'puzzle') + ', who does better?', (game.cat === 'arcade' ? 'Hetzelfde spel' : 'Dezelfde puzzel') + ', wie doet het beter?'), () => S.challenge(game, ctx.seed, o.options, res, o.ghost)));
       // on to another game in one tap, with the surprise bonus
       if ((mode === 'solo' || mode === 'daily') && S.surprise)
-        extra.push(h('button', { class: 'btn block surprise', onclick: () => { close(); S.surprise(); } },
+        extra.push(h('button', { class: 'btn block surprise', onclick: () => { close(); (S.surpriseRoll || S.surprise)(); } },
           S.art('dice', 'sb-art'), h('span', null, T('Surprise me', 'Verras me')), h('small', null, `+${PR.SURPRISE_XP} XP`)));
       if (mode === 'daily') {
         const r = PR.dailyResult(game.id);

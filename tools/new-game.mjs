@@ -119,6 +119,13 @@ const file = join(root, 'js/games', id + '.js');
 const added = new Date().toISOString().slice(0, 10);
 const q = (s) => s.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 const byCode = `'${by || 'your-github-name'}'`;
+/* Every game has an illustrated tile (art, viewBox 0 0 48 48): the category colour, a light diagonal highlight, a soft
+   ground shadow and one large object with a 2px ink outline. The template starts with the tile and a placeholder object
+   (data-placeholder); tools/check.mjs warns until it is replaced. Examples: js/shell/gameart.js and the art of js/games/*.js. */
+const TILE = { logic: '#7B5CC8', puzzle: '#3A78C9', words: '#4E9F5E', arcade: '#D6453D', board: '#EE8E33', cards: '#2E9C9A', trivia: '#E0679A' };
+const artCode = `'<rect x="1" y="1" width="46" height="46" rx="11" fill="${TILE[cat]}" stroke="#231F2A" stroke-width="2"/>' +
+      '<path d="M12 2h21L2 33V12A10 10 0 0 1 12 2z" fill="rgba(255,255,255,.12)"/><ellipse cx="24" cy="41" rx="14" ry="2.6" fill="rgba(35,31,42,.24)"/>' +
+      '<rect data-placeholder="" x="12" y="10" width="24" height="28" rx="5" fill="#FBF6EA" stroke="#231F2A" stroke-width="2"/>'`;
 
 
 const soloTemplate = () => `/* ${name}. See docs/game-contract.md for the contract and all ctx functions. */
@@ -134,6 +141,8 @@ const soloTemplate = () => `/* ${name}. See docs/game-contract.md for the contra
     // changes: [{ by: 'github-name', date: 'YYYY-MM-DD', what: T('What changed', 'Wat er veranderde') }], // later changes, oldest first
     desc: T('${q(desc)}', '${q(nlDesc)}'),
     icon: '<rect x="4" y="4" width="16" height="16" rx="3"/>',
+    // illustrated tile (viewBox 0 0 48 48): replace the placeholder with one large object in the house style
+    art: ${artCode},
     help: T('<p>Explain in a few sentences how the game works.</p>', '<p>Leg hier in een paar zinnen uit hoe het spel werkt.</p>'),
     // A guided first round, offered on the first open (js/core/tutorial.js). Each step: text, an optional target
     // (CSS selector inside root) to put a spotlight on, and an optional waitFor: an event your game reports with
@@ -185,6 +194,8 @@ const multiplayerTemplate = () => `/* ${name}: a 2–6 player Online + Offline (
     added: '${added}',
     desc: T('${q(desc)}', '${q(nlDesc)}'),
     icon: '<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M4 19c0-2.5 2-4 4-4s4 1.5 4 4M12 19c0-2.5 2-4 4-4s4 1.5 4 4"/>',
+    // illustrated tile (viewBox 0 0 48 48): replace the placeholder with one large object in the house style
+    art: ${artCode},
     help: T('<p>Everyone plays on their own device. Host a room online or offline (Nearby) and invite up to 6 players.</p>', '<p>Iedereen speelt op een eigen toestel. Maak een kamer online of offline (Dichtbij) en nodig tot 6 spelers uit.</p>'),
     online: true,
     setup: true,
@@ -283,6 +294,8 @@ const boardTemplate = () => `/* ${name}: a turn-based game for 2–4 players. Ap
     added: '${added}', // the day the game was added
     desc: T('${q(desc)}', '${q(nlDesc)}'),
     icon: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 4v16M4 12h16"/>',
+    // illustrated tile (viewBox 0 0 48 48): replace the placeholder with one large object in the house style
+    art: ${artCode},
     help: T('<p>Take turns claiming squares. Whoever has the most squares when the board is full wins.</p>', '<p>Claim om beurten vakjes. Wie de meeste vakjes heeft als het bord vol is, wint.</p>'),
     players: { min: 2, max: 4 },
     // values players may change; rules get them as options.tune (the defaults, or the Sandbox values in the Sandbox).
@@ -357,6 +370,7 @@ Done! Created js/games/${id}.js (${kind}), added it to js/games/registry.js and 
 
 Next:
   1. Build your game in mount() in js/games/${id}.js${kind === 'board' ? ' (rules and view)' : ''}. Every field and ctx function: docs/game-contract.md
+     Draw its illustrated tile in art: replace the placeholder object (docs/game-contract.md, "Illustrated tile")
   2. ${start ? 'Your game is open at' : 'npm start, then open'} ${url}
   3. npm run check  (tells you exactly what is missing), then open a pull request`);
 if (!by) console.log(`\nFill in "by" in js/games/${id}.js with your GitHub username, so you get the credits.`);

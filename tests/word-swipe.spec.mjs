@@ -30,9 +30,18 @@ for (const lang of ['en', 'nl', 'de']) {
     await expect.poll(() => page.evaluate(`(${W})().found.size`)).toBe(1);
     await expect(page.locator('.wsw-cell.on')).toHaveCount(first.length);
 
-    // a wrong word does nothing; an extra word (when there is one) is counted
-    await page.keyboard.type(letters.join('').slice(0, 3));
+    // a wrong word does nothing; an extra word (when there is one) is counted. The wrong word is three wheel letters that
+    // make no word: the first three letters can be a real (extra) word in a random puzzle.
+    const wrong = await page.evaluate(`(() => {
+      const w = (${W})(), l = w.letters(), ok = (x) => !w.valid.has(x) && !w.words().includes(x);
+      for (let a = 0; a < l.length; a++) for (let b = 0; b < l.length; b++) for (let c = 0; c < l.length; c++)
+        if (a !== b && b !== c && a !== c && ok(l[a] + l[b] + l[c])) return l[a] + l[b] + l[c];
+      return null;
+    })()`);
+    expect(wrong).not.toBeNull();
+    await page.keyboard.type(wrong);
     await page.keyboard.press('Enter');
+    expect(await page.evaluate(`(${W})().extras.size`)).toBe(0);
     const extra = await page.evaluate(`(() => { const w = (${W})(); return [...w.valid].find((x) => !w.words().includes(x)) || null; })()`);
     if (extra) {
       await page.keyboard.type(extra); await page.keyboard.press('Enter');

@@ -53,7 +53,7 @@
     current = { game, ctx, root, session };
     if (S.tabbar) S.tabbar.update(); // no tab bar over a game
     if (session.surprise) stage.appendChild(h('div', { class: 'mode-banner surprise' }, S.art('dice'), h('span', null, h('b', null, T('Surprise!', 'Verrassing!')), T(` · +${App.progress.SURPRISE_XP} XP bonus when you finish this round`, ` · +${App.progress.SURPRISE_XP} XP bonus als je dit potje uitspeelt`)),
-      h('button', { class: 'btn sm', onclick: () => S.surprise() }, T('Another one', 'Een andere'))));
+      h('button', { class: 'btn sm', onclick: () => (S.surpriseRoll || S.surprise)() }, T('Another one', 'Een andere'))));
     if (session.zen && S.zenBanner) { stage.classList.add('zen'); stage.appendChild(S.zenBanner(game)); }
     if (session.mode === 'level') stage.appendChild(S.levelBar(game, session));
     else if (session.mode !== 'solo') stage.appendChild(S.modeBanner(game, session, ctx));
@@ -392,12 +392,12 @@
   };
 
   S.openHelp = function (game) {
+    // the controls first (what you look for when you open it), then the rules; the buttons stay at the bottom while the rest scrolls
     App.modal((close) => [
-      S.gameIcon(game, 'ico-game'),
-      h('h2', null, game.name),
-      h('div', { class: 'help', html: game.help || '<p>' + game.desc + '</p>' }),
+      h('div', { class: 'gs-head' }, S.gameIcon(game), h('div', null, h('h2', null, game.name), h('small', null, App.catLabel(game.cat) + ' · ' + T('How to play', 'Uitleg')))),
       S.controlsHelp ? S.controlsHelp(game) : null,
-      h('div', { class: 'actions' }, S.tutorialButton ? S.tutorialButton(game, close) : null, h('button', { class: 'btn primary', onclick: close }, T('Got it', 'Begrepen'))),
-    ], { wide: true });
+      h('div', { class: 'help help-rules' }, h('h3', null, T('How it works', 'Zo werkt het')), h('div', { html: game.help || '<p>' + game.desc + '</p>' })),
+      h('div', { class: 'actions help-go' }, S.tutorialButton ? S.tutorialButton(game, close) : null, h('button', { class: 'btn primary', onclick: close }, T('Got it', 'Begrepen'))),
+    ], { wide: true, cls: 'help-modal' });
   };
 })(window.App);

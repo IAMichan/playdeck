@@ -1,12 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { watchErrors, skipIntros } from './helpers.mjs';
 
-// The home screen shows party games (a group of 3+ on one device, or one phone each) as a shelf right under Today,
-// and 'All N' opens them as the 'Party' filter. Built from metadata alone, so no game file has to load.
-test('home screen shows the party games shelf and its filter', async ({ page }) => {
+// Together shows party games (a group of 3+ on one device, or one phone each) as a shelf under 'On one device', and
+// 'All N' opens them on Play as the 'Party' filter. Built from metadata alone, so no game file has to load.
+test('Together shows the party games shelf, and its filter on Play', async ({ page }) => {
   const errors = watchErrors(page);
   await skipIntros(page);
-  await page.goto('./');
+  await page.goto('./#/together');
   const shelf = page.locator('.party-shelf');
   await expect(shelf).toBeVisible();
   const expected = await page.evaluate(() => App.games.filter((g) => (g.players && g.players.max >= 3) || g.multiplayer).map((g) => g.name));
@@ -21,12 +21,13 @@ test('home screen shows the party games shelf and its filter', async ({ page }) 
   await expect(shelf.locator('.tile', { hasText: await page.evaluate(() => App.byId.sudoku.name) })).toHaveCount(0);
 
   await shelf.locator('.more').click();
+  await expect(page).toHaveURL(/#\/$/);
   await expect(page.locator('#app .home .chip.active')).toContainText('Party');
   await expect(page.locator('#app .home .grid .card')).toHaveCount(expected.length);
-  await expect(page.locator('.party-shelf')).toBeHidden();
+  await expect(page.locator('.party-shelf')).toHaveCount(0); // not repeated on Play
 
   // the tile opens the game
-  await page.locator('#app .home .chip', { hasText: 'All' }).first().click();
+  await page.goto('./#/together');
   await page.locator('.party-shelf .tile').first().click();
   await expect(page).toHaveURL(/#\/[a-z-]+$/);
   expect(errors).toEqual([]);
