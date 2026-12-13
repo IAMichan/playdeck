@@ -122,7 +122,7 @@
     background-size: calc((100% - 16px) / var(--ws-n)) calc((100% - 16px) / var(--ws-n)); background-position: 8px 8px; }
   [data-theme="dark"] .ws-grid { box-shadow: 0 4px 0 rgba(0,0,0,.55); }
   .ws-grid::before { content: ""; position: absolute; z-index: 3; top: -12px; left: 50%; width: 96px; height: 22px; transform: translateX(-50%) rotate(-2.5deg); background: rgba(242,198,65,.72); border-left: 2px dotted rgba(255,255,255,.6); border-right: 2px dotted rgba(255,255,255,.6); pointer-events: none; }
-  .ws-cells { position: relative; display: grid; grid-template-rows: repeat(var(--ws-n), minmax(0, 1fr)); width: 100%; height: 100%; z-index: 1; line-height: 1; }
+  .ws-cells { position: relative; display: grid; grid-template-rows: repeat(var(--ws-n), minmax(0, 1fr)); width: 100%; aspect-ratio: 1; z-index: 1; line-height: 1; }
   .ws-cells div { display: grid; place-items: center; font-weight: 700; text-transform: uppercase; color: #2A2533; font-size: var(--ws-fs); transition: color .15s, transform .15s; }
   .ws-cells div.sel { color: #C2342C; transform: scale(1.12); }
   .ws-cells div.tap { color: #C2342C; box-shadow: inset 0 0 0 2px #C2342C; border-radius: 50%; }

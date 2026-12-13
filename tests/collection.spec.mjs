@@ -155,10 +155,11 @@ test('a reward applies its colour and frame, only once unlocked, and survives a 
   expect(errors).toEqual([]);
 });
 
-test('the sticker book renders per category, opens a game, and passes the accessibility check', async ({ page }) => {
+test('the sticker book renders per category, opens a game, and passes the accessibility check', async ({ page, baseURL }) => {
   const errors = watchErrors(page);
   await skipIntros(page);
-  await page.route((url) => !/^(localhost|127\.0\.0\.1)$/.test(url.hostname), (route) => route.abort());
+  const home = new URL(baseURL).hostname; // the site under test: localhost here, the live host in the live run
+  await page.route((url) => url.hostname !== home, (route) => route.abort());
   await seed(page, { chess: { played: 3, wins: 1 }, snake: { played: 2, wins: 0 } }, { sudoku: cleared(15) });
   for (const scheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
