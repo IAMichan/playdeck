@@ -994,6 +994,7 @@
     { key: 'speed', name: T('Your speed', 'Jouw snelheid'), min: 0.6, max: 1.6, step: 0.05, def: 1, fmt: pct(1) },
     { key: 'dash', name: T('Dash cooldown', 'Wachttijd sprint'), min: 0.8, max: 6, step: 0.1, def: 2.5, fmt: (v) => `${String(v).replace('.', App.lang === 'nl' ? ',' : '.')} s` },
     { key: 'lives', name: T('Lives', 'Levens'), desc: T('How often you can be eaten before the round ends. In the levels you always have one.', 'Hoe vaak je opgegeten kunt worden voordat de ronde voorbij is. In de levels heb je er altijd één.'), min: 1, max: 5, step: 1, def: 3, restart: true },
+    { key: 'sens', name: T('Stick sensitivity', 'Gevoeligheid stick'), desc: T('How far you drag on a touch screen for full speed.', 'Hoe ver je op een aanraakscherm sleept voor volle snelheid.'), min: 0.5, max: 2, step: 0.05, def: 1, feel: true, fmt: pct(1) },
     { key: 'pcd', name: T('Power cooldown', 'Wachttijd kracht'), desc: T('How long your power takes to recharge.', 'Hoe lang je kracht nodig heeft om op te laden.'), min: 0.2, max: 2, step: 0.05, def: 1, fmt: pct(1) },
   ];
 
@@ -1015,6 +1016,9 @@
   .fch-pow span { max-width: 68px; }
   .fch-left { position: absolute; right: 39px; bottom: calc(100% + 8px); transform: translateX(50%); background: var(--ill-ink); color: #FBF6EA; border-radius: 8px; padding: 2px 7px; font: 700 12px/1.3 var(--font); white-space: nowrap; pointer-events: none; }
   .fch-left:empty { display: none; }
+  .fch-joy { position: absolute; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .45); background: rgba(255, 255, 255, .1); pointer-events: none; }
+  .fch-joy[hidden] { display: none; }
+  .fch-joy i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: rgba(255, 255, 255, .45); border: 2px solid rgba(255, 255, 255, .7); }
   .fch-pow.on { outline: 4px solid #FBF6EA; outline-offset: 2px; }
   .fch-pick { position: absolute; left: 50%; top: 58px; transform: translateX(-50%); background: rgba(35, 31, 42, .94); border: 2px solid var(--ill-ink); border-radius: 14px; padding: 8px 10px 10px; color: #FBF6EA; text-align: center; max-width: calc(100% - 24px); box-sizing: border-box; animation: pop .25s; z-index: 2; }
   .fch-pick[hidden] { display: none; }
@@ -1059,7 +1063,7 @@
     cat: 'arcade',
     by: 'IAMichan',
     added: '2026-12-11',
-    changes: [{ by: 'IAMichan', date: '2026-12-12', what: T('Rounder, lit animals with shiny eyes, names above every animal, a growth bar at the bottom and a mown lawn.', 'Rondere, belichte dieren met glanzende oogjes, namen boven elk dier, een groeibalk onderin en een gemaaid gazon.') }, { by: 'IAMichan', date: '2026-12-12', what: T('Health bars: one step bigger needs two bites. Bite bigger animals in the tail, meat where something was eaten, and three lives per round. Also a warning when something starts hunting you, a gold arrow to the golden berry and a sound for every power.', 'Gezondheidsbalken: één stap groter heeft twee happen nodig. Bijt grotere dieren in hun staart, vlees waar iets is opgegeten en drie levens per ronde. Ook een waarschuwing als er iets op je gaat jagen, een gouden pijl naar de gouden bes en een geluid bij elke kracht.') }],
+    changes: [{ by: 'IAMichan', date: '2026-12-13', what: T('Steer with a stick on a phone.', 'Sturen met een stick op je telefoon.') }, { by: 'IAMichan', date: '2026-12-12', what: T('Rounder, lit animals with shiny eyes, names above every animal, a growth bar at the bottom and a mown lawn.', 'Rondere, belichte dieren met glanzende oogjes, namen boven elk dier, een groeibalk onderin en een gemaaid gazon.') }, { by: 'IAMichan', date: '2026-12-12', what: T('Health bars: one step bigger needs two bites. Bite bigger animals in the tail, meat where something was eaten, and three lives per round. Also a warning when something starts hunting you, a gold arrow to the golden berry and a sound for every power.', 'Gezondheidsbalken: één stap groter heeft twee happen nodig. Bijt grotere dieren in hun staart, vlees waar iets is opgegeten en drie levens per ronde. Ook een waarschuwing als er iets op je gaat jagen, een gouden pijl naar de gouden bes en een geluid bij elke kracht.') }],
     badge: T('New', 'Nieuw'),
     desc: T('Start as a tiny ant and eat your way up through 31 animals in a garden, a sea, a snowfield and a desert. Every animal has its own power: fly, dig, dive or tunnel.', 'Begin als piepkleine mier en eet je een weg omhoog door 31 dieren in een tuin, een zee, een sneeuwveld en een woestijn. Elk dier heeft een eigen kracht: vliegen, graven, duiken of tunnelen.'),
     tags: 'animals dieren evolve evolueren eat eten grow groeien io arena insects insecten ant mier owl uil frog kikker spider spin hedgehog egel lizard hagedis bee bij mouse muis bat vleermuis snake slang rabbit konijn fox vos badger das bear beer survival overleven powers krachten sea zee snow sneeuw desert woestijn shark haai orca penguin pinguin camel kameel scorpion schorpioen',
@@ -1071,7 +1075,7 @@
     tune: TUNE,
     bestLabel: (rec) => { const v = rec.get('best:score', null); return v ? T(`Best ${v}`, `Record ${v}`) : null; },
     controls: [
-      { keys: ['Arrows', 'WASD'], pad: 'stick', touch: T('Hold your finger where to go', 'Houd je vinger waar je heen wilt'), do: T('Move', 'Bewegen') },
+      { keys: ['Arrows', 'WASD'], pad: 'stick', touch: T('Drag anywhere', 'Overal slepen'), do: T('Move', 'Bewegen') },
       { keys: 'E', pad: 'X', touch: T('Tap the big round button', 'Tik op de grote ronde knop'), do: T("Your animal's power", 'De kracht van je dier') },
       { keys: 'Space', pad: 'A', touch: T('Tap Dash', 'Tik op Sprint'), do: T('Dash', 'Sprinten') },
       { keys: 'P', pad: 'Y', touch: T('Tap How to play or Settings', 'Tik op Uitleg of Instellingen'), do: T('Pause', 'Pauze') },
@@ -1190,7 +1194,8 @@
       const powLeft = h('span', { class: 'fch-left', 'aria-hidden': 'true' });
       const pickBox = h('div', { class: 'fch-pick', hidden: true, role: 'group', 'aria-label': T('Choose your next animal', 'Kies je volgende dier') });
       const dashBtn = h('button', { type: 'button', class: 'fch-dash', 'aria-label': T('Dash', 'Sprinten') }, h('span', { html: svgIcon('M13 2L4 14h7l-1 8 9-12h-7z') }), h('span', null, T('Dash', 'Sprint')));
-      const wrap = h('div', { class: 'fch-wrap' }, cv, pickBox, h('div', { class: 'fch-btns' }, dashBtn, powBtn, powLeft));
+      const joy = h('div', { class: 'fch-joy', hidden: true, 'aria-hidden': 'true' }, h('i'));
+      const wrap = h('div', { class: 'fch-wrap' }, cv, joy, pickBox, h('div', { class: 'fch-btns' }, dashBtn, powBtn, powLeft));
       wrap.fc = W; // for tests
       box.appendChild(wrap);
       const card = h('div', { class: 'fch-card', 'aria-live': 'polite' });
@@ -1234,20 +1239,40 @@
       const aim = { on: false, x: 0, y: 0, down: null };
       let wantPower = false, wantDash = false;
       const local = (e) => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+      // a finger or a pen steers with a stick that appears where you touch; the mouse aims at a spot
+      let stick = null;
+      const stickEnd = () => { stick = null; joy.hidden = true; };
       ctx.on(cv, 'pointerdown', (e) => {
         e.preventDefault();
         if (state === 'ready' || state === 'paused') { begin(); return; }
         if (e.button === 2) { wantPower = true; return; }
+        if (e.pointerType !== 'mouse') {
+          if (stick) return; // a second finger does not take over the stick
+          try { cv.setPointerCapture(e.pointerId); } catch (_e) { /* not supported */ }
+          const p = local(e);
+          stick = { id: e.pointerId, x0: p.x, y0: p.y, x: p.x, y: p.y };
+          joy.style.left = p.x + 'px'; joy.style.top = p.y + 'px'; joy.firstChild.style.transform = ''; joy.hidden = false;
+          return;
+        }
         try { cv.setPointerCapture(e.pointerId); } catch (_e) { /* not supported */ }
         aim.down = e.pointerId;
         const p = local(e); aim.x = p.x; aim.y = p.y; aim.on = true;
       });
       ctx.on(cv, 'pointermove', (e) => {
+        if (stick && e.pointerId === stick.id) {
+          const p = local(e); stick.x = p.x; stick.y = p.y;
+          const dx = p.x - stick.x0, dy = p.y - stick.y0, d = Math.hypot(dx, dy), k = d > 40 ? 40 / d : 1;
+          joy.firstChild.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
+          return;
+        }
         if (e.pointerType === 'mouse') aim.on = true;
         else if (e.pointerId !== aim.down) return;
         const p = local(e); aim.x = p.x; aim.y = p.y;
       });
-      const up = (e) => { if (e.pointerId === aim.down) { aim.down = null; if (e.pointerType !== 'mouse') aim.on = false; } };
+      const up = (e) => {
+        if (stick && e.pointerId === stick.id) { stickEnd(); return; }
+        if (e.pointerId === aim.down) { aim.down = null; if (e.pointerType !== 'mouse') aim.on = false; }
+      };
       ctx.on(cv, 'pointerup', up);
       ctx.on(cv, 'pointercancel', up);
       ctx.on(cv, 'pointerleave', (e) => { if (e.pointerType === 'mouse' && aim.down == null) aim.on = false; });
@@ -1262,6 +1287,12 @@
       function steerInput() {
         const dx = (held('right') ? 1 : 0) - (held('left') ? 1 : 0), dy = (held('down') ? 1 : 0) - (held('up') ? 1 : 0);
         if (dx || dy) return [dx, dy];
+        if (stick) {
+          const sx = stick.x - stick.x0, sy = stick.y - stick.y0, d = Math.hypot(sx, sy);
+          if (d < 6) return [0, 0];
+          const m = Math.min(1, (d * (ctx.tune('sens') || 1)) / 44);
+          return [(sx / d) * m, (sy / d) * m];
+        }
         if (!aim.on) return [0, 0];
         // the aim is relative to where you are drawn: about the middle of the view
         const sx = aim.x - (VW / 2 + (me.x - camX) * camS), sy = aim.y - (VH / 2 + (me.y - camY) * camS), d = Math.hypot(sx, sy), r = W.R(me) * camS;
@@ -1284,7 +1315,7 @@
       }
       function pause() {
         if (state !== 'play' || W.over || ended) return;
-        state = 'paused'; aim.on = false; aim.down = null;
+        state = 'paused'; aim.on = false; aim.down = null; stickEnd();
         showOverlay(T('Paused', 'Pauze'), T('Tap to continue', 'Tik om verder te gaan'));
       }
       ctx.on(document, 'visibilitychange', () => { if (document.hidden) pause(); });
