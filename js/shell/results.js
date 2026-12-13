@@ -137,8 +137,15 @@
       const title = duelResult != null ? (duelResult > 0 ? T('Duel won', 'Duel gewonnen') : duelResult < 0 ? T('Duel lost', 'Duel verloren') : T('Draw', 'Gelijkspel')) : o.title || (res.win ? T('You won!', 'Gewonnen!') : o.win === false ? T('Too bad', 'Helaas') : T('Done', 'Klaar'));
       const actions = [h('button', { class: 'btn', onclick: () => { close(); hooks.home(); } }, 'Menu')];
       if (mode === 'daily') actions.push(h('button', { class: 'btn primary', onclick: () => { close(); S.go('#/daily'); } }, T('Challenges', 'Uitdagingen')));
-      else actions.push(h('button', { class: 'btn primary', onclick: () => { close(); if (mode === 'duel') S.go('#/' + game.id); else (o.onAgain || ctx.restart)(); } }, mode === 'duel' ? T('Play solo', 'Speel solo') : o.again || T('Play again', 'Nog een keer')));
+      // solo restarts with a new seed: a new round, not the same one again
+      else actions.push(h('button', { class: 'btn primary', onclick: () => { close(); if (mode === 'duel') S.go('#/' + game.id); else (o.onAgain || ctx.restart)(); } }, mode === 'duel' ? T('Play solo', 'Speel solo') : o.again || (mode === 'solo' && !o.onAgain ? T('New round', 'Nieuw potje') : T('Play again', 'Nog een keer'))));
       const extra = o.finishExtra ? [].concat(o.finishExtra(close) || []) : [];
+      // free play in a game with levels: this round was not a level, so show the way to the levels
+      if (mode === 'solo' && !zen && App.levels.has(game)) {
+        const lt = App.levels.totals(game), top = App.levels.unlocked(game), allDone = !lt.endless && lt.passed >= lt.count;
+        extra.push(h('button', { class: 'btn block lv-from-free', onclick: () => { close(); S.go('#/' + game.id + (allDone ? '/levels' : '/level/' + top)); } },
+          S.art('flag', 'sb-art'), h('span', null, allDone ? T('All levels', 'Alle levels') : T(`To level ${top}`, 'Naar level ' + top)), h('small', null, T('This round was free play', 'Dit was een vrij potje'))));
+      }
       if (App.duel.canDuel(game) && hasScore && (mode === 'solo' || mode === 'daily'))
         extra.push(challengeBtn(T('Challenge someone', 'Daag iemand uit'), T('Same ' + (game.cat === 'arcade' ? 'game' : 'puzzle') + ', who does better?', (game.cat === 'arcade' ? 'Hetzelfde spel' : 'Dezelfde puzzel') + ', wie doet het beter?'), () => S.challenge(game, ctx.seed, o.options, res, o.ghost)));
       // on to another game in one tap, with the surprise bonus

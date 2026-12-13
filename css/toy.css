@@ -570,9 +570,9 @@ section.pg-sec:nth-of-type(7n+7) { --w: var(--p-pink); }
 .section-h.filtered-h { align-items: center; scroll-margin-top: 72px; }
 .filtered-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .btn.back-all { gap: 4px; padding-left: 8px; }
-.btn.surprise { gap: 6px; padding-left: 5px; }
-.btn.surprise .ui-art { width: 24px; height: 24px; }
-.btn.surprise .ui-art svg { filter: none; }
+.btn.surprise, .btn.lv-from-free { gap: 6px; padding-left: 5px; }
+.btn.surprise .ui-art, .btn.lv-from-free .ui-art { width: 24px; height: 24px; }
+.btn.surprise .ui-art svg, .btn.lv-from-free .ui-art svg { filter: none; }
 .home .search { margin: 0 0 12px; }
 
 @media (min-width: 900px) {

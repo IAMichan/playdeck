@@ -132,7 +132,7 @@ svg.av-art { width: 100%; height: 100%; display: block; stroke-width: initial; }
 .xp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .xp.lvl-up .xp-top span[aria-hidden] { padding: 0 8px; margin: -2px 0; border: 2px solid var(--edge); border-radius: 99px; background: var(--p-yellow); color: #231F2A; font-weight: 800; animation: pop .45s var(--ease) both; }
 @media (prefers-reduced-motion: reduce) { .xp.lvl-up .xp-top span[aria-hidden] { animation: none; } }
-.btn.surprise small { color: var(--muted); }
+.btn.surprise small, .btn.lv-from-free small { color: var(--muted); }
 .ach-new { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
 .ach-chip { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: var(--r-md); background: color-mix(in srgb, var(--warn) 10%, transparent); animation: pop .4s var(--ease); }
 .ach-chip svg { width: 20px; height: 20px; color: var(--warn); flex: none; }
