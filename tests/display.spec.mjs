@@ -249,7 +249,7 @@ test('keep screen on holds one wake lock during a game and lets go after it', as
   await expect.poll(() => page.evaluate(() => window.__wake.asked)).toBe(1);
   expect(await page.evaluate(() => App.wake.active())).toBe(true);
   // a restart keeps the same lock
-  await page.locator('.game-top .icon-btn[aria-label="Restart"]').click();
+  await page.locator('.game-top .tb-restart').click(); // free play: labelled "New round"
   await page.waitForTimeout(50);
   expect(await page.evaluate(() => window.__wake)).toEqual({ asked: 1, released: 0 });
   await page.locator('.game-top .icon-btn[aria-label="Back"]').click();
