@@ -151,6 +151,10 @@ test('one device: answer, pass the phone, guess, reveal, points, another questio
     await expect(page.locator('.ke-guesses li')).toHaveCount(2);
     await expect(page.locator('.ke-guesses li.ok')).toHaveCount(r === 1 ? 1 : 2);
     await expect(page.locator('.ke-spotpts')).toContainText(`${spot} gets +${r === 1 ? 1 : 2}`);
+    await expect(page.locator('.ke-verdict')).toHaveText(r === 1 ? '1 of 2 knew it' : 'Everyone knew it!');
+    await expect(page.locator('.ke-guesses li.no .ke-judge')).toHaveText(r === 1 ? ['Wrong'] : []);
+    await expect(page.locator('.ke-next')).toHaveCount(r < 2 ? 1 : 0);
+    if (r < 2) await expect(page.locator('.ke-next')).toHaveText(`Next up: ${['Ann', 'Bob', 'Cas'][r + 1]} answers.`);
     await page.getByRole('button', { name: r < 2 ? 'Next question' : 'Final score' }).click();
   }
   const fin = await page.evaluate(() => window.__fin);
@@ -186,6 +190,7 @@ test('Play together players: names from the shell, a stopped game goes to the fi
   await act(play, 'same');
   await play.getByRole('button', { name: 'Reveal' }).click();
   await expect(page.locator('.ke-guesses li.ok')).toHaveCount(1);
+  await expect(page.locator('.ke-verdict')).toHaveText('Bob knew it!'); // two players: the verdict names the guesser
   await page.getByRole('button', { name: 'Next question' }).click();
   await expect(play.locator('.ke-top')).toContainText('Question 2 of 4');
   await play.getByRole('button', { name: 'Stop this round' }).click();

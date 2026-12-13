@@ -379,6 +379,17 @@
     line('M18 16.6v-3', K, 1.8) + `<rect x="10.5" y="11.4" width="15" height="2.6" rx="1.3" fill="${K}" ${N}/>` +
     `<path d="${star(24, 36, 5, 2.2)}" fill="${C.yellow}" stroke="${K}" stroke-width="1.2" stroke-linejoin="round"/>`;
 
+  /* Badger Blast: a wooden crate and a lit fuse bomb beside it. */
+  A['badger-blast'] = tile('arcade') +
+    shadow(24, 38.5, 16) +
+    `<rect x="6" y="20" width="17" height="17" rx="2" fill="${C.wood}" ${O}/>` +
+    line('M7 28.5h15M9 23l11 11', C.woodD, 1.6) +
+    `<circle cx="31" cy="28" r="9" fill="${C.navy}" ${O}/>` +
+    `<rect x="33" y="17.2" width="5" height="3.6" fill="#9AA3AD" ${T}/>` +
+    line('M35.5 17.2c.4-2.6 1.6-4 3.4-4.8', C.woodD, 1.8) +
+    `<path d="${star(39.5, 11.5, 4.6, 2)}" fill="${C.yellow}" ${T}/>` +
+    glint('M26.5 24.5a5.5 5.5 0 0 1 3-2.4');
+
   /* Waddle Way: a duckling hopping across a road, a car coming from the left. */
   A['waddle-way'] = tile('arcade') +
     `<path d="M3 15h42v18H3z" fill="#5B5866" ${O}/>` +
@@ -424,6 +435,18 @@
     `<circle cx="21" cy="27.6" r=".9" fill="${K}" ${N}/><circle cx="24" cy="27.6" r=".8" fill="${K}" ${N}/>` +
     glint('M15 26.5l1.4-1.4') +
     `<path d="${star(11, 13, 4.6, 2)}" fill="${C.yellow}" stroke="${K}" stroke-width="1.2" stroke-linejoin="round"/>`;
+
+  /* Stunt Rider: a red motorbike flipping over a ramp, a star above it. */
+  A['stunt-rider'] = tile('arcade') +
+    `<path d="M2 40c6 0 10-1 14-4l4 0 0 11H4a2 2 0 0 1-2-2z" fill="${C.woodL}" ${O}/>` +
+    `<path d="M28 47V38c5-1 10-1 18 0v6a3 3 0 0 1-3 3z" fill="#B9774A" ${O}/>` +
+    rot(-28, 26, 24,
+      `<circle cx="17" cy="28" r="4.6" fill="#3B3542" ${O}/><circle cx="17" cy="28" r="1.6" fill="#C9C2B4" ${T}/>` +
+      `<circle cx="35" cy="28" r="4.6" fill="#3B3542" ${O}/><circle cx="35" cy="28" r="1.6" fill="#C9C2B4" ${T}/>` +
+      dbl('M17 28l6-5h6l4 4', C.red, 2.2) + dbl('M35 28l-2-8', '#8E8798', 1.4) +
+      dbl('M23 22l2-6', C.blue, 2.4) + `<circle cx="26" cy="13.5" r="3.2" fill="${C.yellow}" ${O}/>`) +
+    glint('M8 41.5l4-1.5') +
+    `<path d="${star(38, 9, 4.6, 2)}" fill="${C.yellow}" stroke="${K}" stroke-width="1.2" stroke-linejoin="round"/>`;
 
   /* Transit: a little metro map with two lines, three station shapes and a train. */
   A.transit = tile('logic') + shadow(24, 41, 16) +

@@ -98,8 +98,25 @@
     if (!q || v == null) return '–';
     if (q.type === 'n') return v + (q.unit ? ' ' + q.unit : '');
     if (q.type === 'w') return names[v] || '?';
-    if (q.type === 'r') return v.map((x, k) => (k + 1) + '. ' + q.opts[x]).join('  ');
+    if (q.type === 'r') return v.map((x) => q.opts[x]).join(' › ');
     return q.opts[v];
+  }
+  /** An answer as a big element: a ranking as a numbered list, anything else as one line. */
+  function answerEl(q, v, names) {
+    const h = App.h;
+    if (q && q.type === 'r' && Array.isArray(v)) return h('ol', { class: 'ke-answer ke-ranked' }, v.map((x) => h('li', null, q.opts[x])));
+    return h('div', { class: 'ke-answer' }, say(q, v, names));
+  }
+  /** How a guess g did against the answer a, in words, from its points p. */
+  function judge(q, a, g, p) {
+    if (g == null) return T('No guess', 'Niet geraden');
+    if (!(p > 0)) return T('Wrong', 'Fout');
+    if (q.type === 'n') {
+      const d = Math.abs(g - a);
+      return d === 0 ? T('Spot on', 'Precies goed') : T(`Close: ${d} off`, `Dichtbij: ${d} ernaast`);
+    }
+    if (q.type === 'r') return a.every((x, k) => x === g[k]) ? T('All in order', 'Helemaal goed') : T('Number one right', 'Nummer één goed');
+    return T('Right', 'Goed');
   }
   /** Round points: plus[seat] for the guessers and the spotlight. */
   function tally(q, spot, ans, guesses, n, pts) {
@@ -181,25 +198,47 @@
     return box;
   }
 
-  /** The reveal: the spotlight's answer and every guess with its points. */
-  function revealEl(q, names, spot, ans, guesses, plus) {
+  /** The reveal, top to bottom: the verdict in one line, the spotlight's real answer, then every guess next to it
+      with how it did and its points, and last what the player in the spotlight gets. me: this device's seat (-1: none). */
+  function revealEl(q, names, spot, ans, guesses, plus, me) {
     const h = App.h;
-    const rows = names.map((nm, s) => s).filter((s) => s !== spot).map((s) => {
+    const others = names.map((_, s) => s).filter((s) => s !== spot);
+    const knew = others.filter((s) => plus[s] > 0).length;
+    const solo = others.length === 1 ? names[others[0]] : null;
+    const all = knew === others.length;
+    const verdict = all
+      ? (solo ? T(`${solo} knew it!`, `${solo} wist het!`) : T('Everyone knew it!', 'Iedereen wist het!'))
+      : !knew
+        ? (solo ? T(`${solo} didn't know it`, `${solo} wist het niet`) : T('Nobody knew it', 'Niemand wist het'))
+        : T(`${knew} of ${others.length} knew it`, `${knew} van de ${others.length} wisten het`);
+    const rows = others.map((s) => {
       const g = guesses[s];
       const ok = plus[s] > 0;
-      return h('li', { class: g == null ? 'none' : ok ? 'ok' : 'no' },
+      return h('li', { class: (g == null ? 'none' : ok ? 'ok' : 'no') + (s === me ? ' me' : '') },
         h('span', { class: 'ke-mark', 'aria-hidden': 'true' }, g == null ? '–' : ok ? '✓' : '✗'),
-        h('span', { class: 'nm' }, names[s]),
-        h('span', { class: 'ke-guess' }, g == null ? T('no guess', 'niet geraden') : say(q, g, names)),
-        h('b', { class: 'plus', 'aria-label': T(`${plus[s]} points`, `${plus[s]} punten`) }, plus[s] ? '+' + plus[s] : '0'));
+        h('span', { class: 'ke-who' },
+          h('span', { class: 'nm' }, names[s] + (s === me ? T(' (you)', ' (jij)') : '')),
+          h('span', { class: 'ke-guess' }, g == null ? '–' : say(q, g, names))),
+        h('span', { class: 'ke-res' },
+          h('span', { class: 'ke-judge' }, judge(q, ans, g, plus[s])),
+          h('b', { class: 'plus', 'aria-label': T(`${plus[s]} points`, `${plus[s]} punten`) }, '+' + (plus[s] || 0))));
     });
-    return h('div', { class: 'ke-reveal' },
-      h('small', null, T(`${names[spot]} answered`, `${names[spot]} antwoordde`)),
-      h('div', { class: 'ke-answer' }, say(q, ans, names)),
+    let spotLine;
+    if (plus[spot]) {
+      spotLine = knew === 1
+        ? T(`${names[spot]} gets +${plus[spot]}, because one player knew the answer.`, `${names[spot]} krijgt +${plus[spot]}, omdat één speler het antwoord wist.`)
+        : T(`${names[spot]} gets +${plus[spot]}, because ${knew} players knew the answer.`, `${names[spot]} krijgt +${plus[spot]}, omdat ${knew} spelers het antwoord wisten.`);
+    } else if (!knew) {
+      spotLine = T(`${names[spot]} gets no points this time: nobody knew the answer.`, `${names[spot]} krijgt deze keer geen punten: niemand wist het antwoord.`);
+    }
+    return h('div', { class: 'ke-reveal' + (all ? ' all' : !knew ? ' none' : '') },
+      h('p', { class: 'ke-verdict', role: 'status' }, verdict),
+      h('div', { class: 'ke-truth' },
+        h('small', null, T(`${names[spot]} answered`, `${names[spot]} antwoordde`)),
+        answerEl(q, ans, names)),
+      h('div', { class: 'ke-cols', 'aria-hidden': 'true' }, h('span', null, T('Guessed', 'Gok')), h('span', null, T('Points', 'Punten'))),
       h('ul', { class: 'ke-guesses', 'aria-label': T('Guesses', 'Gokken') }, rows),
-      h('p', { class: 'ke-spotpts' }, plus[spot]
-        ? T(`${names[spot]} gets +${plus[spot]}: they know you!`, `${names[spot]} krijgt +${plus[spot]}: ze kennen je!`)
-        : T(`Nobody knew this about ${names[spot]}.`, `Niemand wist dit van ${names[spot]}.`)));
+      spotLine ? h('p', { class: 'ke-spotpts' }, spotLine) : null);
   }
 
   /** First letter of a name; the number for default names like 'Player 3'. */
@@ -324,7 +363,7 @@
       if (mine != null) {
         return show(head(), h('div', { class: 'ke-card' },
           h('small', { class: 'ke-for' }, spot === cfg.me ? T('Your answer', 'Jouw antwoord') : T('Your guess', 'Jouw gok')),
-          h('div', { class: 'ke-answer' }, say(q, mine, nm)),
+          answerEl(q, mine, nm),
           note, cfg.tv ? h('p', null, T('Look at the big screen!', 'Kijk op het grote scherm!')) : null),
         hostBar('ask'));
       }
@@ -367,8 +406,9 @@
             h('p', null, T('Look at the big screen!', 'Kijk op het grote scherm!'))));
           return;
         }
-        show(head(), h('div', { class: 'ke-card' }, revealEl(q, nm, spot, valid(q, m.v, nm.length) ? m.v : null, gs, m.plus)),
+        show(head(), h('div', { class: 'ke-card' }, revealEl(q, nm, spot, valid(q, m.v, nm.length) ? m.v : null, gs, m.plus, cfg.me)),
           h('div', { class: 'ke-card' }, h('small', { class: 'ke-for' }, T('Scores', 'Stand')), boardEl(nm, pts || nm.map(() => 0), m.plus, cfg.me)),
+          r < of ? h('p', { class: 'ke-next' }, r % nm.length === cfg.me ? T('Next up: you answer.', 'Hierna antwoord jij.') : T(`Next up: ${nm[r % nm.length]} answers.`, `Hierna antwoordt ${nm[r % nm.length]}.`)) : null,
           cfg.host ? hostBar('rev') : h('p', { class: 'ke-wait' }, T('Waiting for the host…', 'Wachten op de host…')));
       } else if (m.t === 'end' && Array.isArray(m.pts)) {
         cfg.onEnd(m.pts.map((x) => x | 0), m.perfect | 0);
@@ -428,7 +468,7 @@
                 h('button', { class: 'btn lg', type: 'button', disabled: E.ans != null, onclick: () => E.skip() }, T('Another question', 'Andere vraag')),
                 h('button', { class: 'btn lg', type: 'button', disabled: E.ans == null, onclick: () => E.reveal() }, T('Reveal now', 'Nu onthullen')))]);
           } else {
-            main = head.concat([revealEl(q, nm, E.spot, E.ans, E.guesses, E.last.plus),
+            main = head.concat([revealEl(q, nm, E.spot, E.ans, E.guesses, E.last.plus, -1),
               h('div', { class: 'tvg-row' }, h('button', { class: 'btn primary lg', type: 'button', onclick: () => E.next() }, E.r >= E.rounds ? T('Final score', 'Eindstand') : T('Next question', 'Volgende vraag')))]);
           }
         }
@@ -524,20 +564,37 @@
   .ke-range { width: 100%; accent-color: var(--accent); height: 32px; }
   .ke-ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: -8px; }
   .ke-answer { font: 900 clamp(22px, 7vw, 32px)/1.15 var(--round, inherit); letter-spacing: -.02em; overflow-wrap: anywhere; color: var(--ink); white-space: pre-wrap; }
-  .ke-reveal { display: flex; flex-direction: column; gap: 10px; width: 100%; align-items: center; }
-  .ke-reveal small { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .ke-ranked { margin: 0; padding: 0 0 0 1.4em; text-align: left; font-size: clamp(18px, 5.4vw, 24px); }
+  .ke-ranked li { padding: 1px 0; }
+  .ke-ranked li::marker { color: var(--muted); font-weight: 800; }
+  .ke-reveal { display: flex; flex-direction: column; gap: 10px; width: 100%; align-items: stretch; }
+  .ke-verdict { margin: 0; font: 900 clamp(22px, 6.5vw, 28px)/1.15 var(--round, inherit) !important; letter-spacing: -.02em; color: var(--ink) !important; text-wrap: balance; }
+  .ke-reveal.all .ke-verdict { color: var(--ok) !important; }
+  .ke-reveal.none .ke-verdict { color: var(--bad) !important; }
+  .ke-truth { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px; border: 2px solid var(--accent); border-radius: var(--r-sm); background: var(--accent-soft); }
+  .ke-truth small { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); }
+  .ke-cols { display: flex; justify-content: space-between; padding: 4px 10px 0 calc(10px + 1.2em + 8px); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
   .ke-guesses, .ke-board { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 4px; }
   .ke-guesses li, .ke-board li { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: var(--r-sm); background: var(--surface-2); font-size: 15px; text-align: left; }
   .ke-guesses li.ok { background: color-mix(in srgb, var(--ok) 22%, var(--surface)); }
-  .ke-guesses .ke-mark { width: 1.2em; font-weight: 900; text-align: center; }
+  .ke-guesses li.me { outline: 2px solid var(--accent); }
+  .ke-guesses .ke-mark { width: 1.2em; font-weight: 900; text-align: center; flex: none; }
   .ke-guesses li.ok .ke-mark { color: var(--ok); }
   .ke-guesses li.no .ke-mark { color: var(--bad); }
-  .ke-guesses .nm { font-weight: 700; flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ke-guesses .ke-guess { flex: 1; min-width: 0; color: var(--ink-2); overflow-wrap: anywhere; }
+  .ke-who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .ke-guesses .nm { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ke-guesses .ke-guess { color: var(--ink-2); overflow-wrap: anywhere; }
+  .ke-res { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; max-width: 45%; }
+  .ke-judge { font-size: 12px; font-weight: 700; color: var(--muted); text-align: right; }
+  .ke-guesses li.ok .ke-judge { color: var(--ok); }
+  .ke-guesses li.no .ke-judge { color: var(--bad); }
+  .ke-next { font-size: 14px; font-weight: 650; color: var(--muted); margin: 0; text-align: center; }
   .ke-board li.lead { background: var(--accent-soft); }
   .ke-board li.me { outline: 2px solid var(--accent); }
   .ke-board .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ke-guesses .plus, .ke-board .plus { font-size: 13px; font-weight: 800; color: var(--ok); min-width: 2.2em; text-align: right; }
+  .ke-guesses .plus { font-size: 16px; }
+  .ke-guesses li:not(.ok) .plus { color: var(--muted); }
   .ke-board .pts { font-weight: 800; font-variant-numeric: tabular-nums; min-width: 1.6em; text-align: right; }
   .ke-spotpts { font-weight: 650; }
   .ke-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
@@ -553,6 +610,8 @@
   .ke-back { align-self: flex-start; }
   .ke-tv .ke-reveal { align-items: stretch; }
   .ke-tv .ke-answer { font-size: clamp(28px, 4vw, 52px); }
+  .ke-tv .ke-verdict { font-size: clamp(28px, 3.4vw, 48px) !important; }
+  .ke-tv .ke-judge { font-size: clamp(13px, 1.3vw, 18px); }
   .ke-tv .ke-guesses li { font-size: clamp(16px, 1.8vw, 24px); }
   @keyframes ke-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .ke-card, .ke-stage { animation: none; } }
@@ -571,7 +630,8 @@
     cat: 'trivia',
     by: 'IAMichan',
     added: '2026-12-09',
-    changes: [{ by: 'IAMichan', date: '2026-12-12', what: T('Fits a phone on its side.', 'Past op een liggende telefoon.') }],
+    changes: [{ by: 'IAMichan', date: '2026-12-12', what: T('Fits a phone on its side.', 'Past op een liggende telefoon.') },
+      { by: 'IAMichan', date: '2026-12-13', what: T('A clearer reveal: who knew it, the real answer, and every guess with how it did.', 'Een duidelijkere onthulling: wie het wist, het echte antwoord en elke gok met hoe die uitpakte.') }],
     desc: T('One player answers a question about themselves in secret, the others guess. Who knows who best?', 'Eén speler beantwoordt in het geheim een vraag over zichzelf, de anderen raden. Wie kent wie het best?'),
     tags: 'know each other ken elkaar couples stellen family familie friends vrienden colleagues collega team building teambuilding kids kinderen questions vragen guess raden party feest group groep pass phone doorgeven newlywed',
     badge: T('New', 'Nieuw'),
@@ -829,9 +889,11 @@
           if (t.right) ctx.sfx.win(); else ctx.sfx.bad();
           show(h('div', { class: 'ke-card' },
             h('div', { class: 'ke-chips' }, h('span', { class: 'ke-chip' }, T(`Question ${G.r} of ${G.rounds}`, `Vraag ${G.r} van ${G.rounds}`))),
+            h('small', { class: 'ke-for' }, T(`Question for ${G.names[spot]}`, `Vraag voor ${G.names[spot]}`)),
             h('h3', { class: 'ke-q' }, q().text),
-            revealEl(q(), G.names, spot, ans, guesses, t.plus)),
+            revealEl(q(), G.names, spot, ans, guesses, t.plus, -1)),
           h('div', { class: 'ke-card' }, h('small', { class: 'ke-for' }, T('Scores', 'Stand')), boardEl(G.names, G.pts, t.plus, -1)),
+          G.r < G.rounds ? h('p', { class: 'ke-next' }, T(`Next up: ${G.names[G.r % N]} answers.`, `Hierna antwoordt ${G.names[G.r % N]}.`)) : null,
           G.r < G.rounds
             ? h('button', { class: 'btn primary block lg', type: 'button', onclick: () => { ctx.sfx.tap(); round(); } }, ico('arrowR'), T('Next question', 'Volgende vraag'))
             : h('button', { class: 'btn primary block lg', type: 'button', onclick: end }, ico('trophy'), T('Final score', 'Eindstand')),
