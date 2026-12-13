@@ -379,6 +379,17 @@
     line('M18 16.6v-3', K, 1.8) + `<rect x="10.5" y="11.4" width="15" height="2.6" rx="1.3" fill="${K}" ${N}/>` +
     `<path d="${star(24, 36, 5, 2.2)}" fill="${C.yellow}" stroke="${K}" stroke-width="1.2" stroke-linejoin="round"/>`;
 
+  /* Badger Blast: a wooden crate and a lit fuse bomb beside it. */
+  A['badger-blast'] = tile('arcade') +
+    shadow(24, 38.5, 16) +
+    `<rect x="6" y="20" width="17" height="17" rx="2" fill="${C.wood}" ${O}/>` +
+    line('M7 28.5h15M9 23l11 11', C.woodD, 1.6) +
+    `<circle cx="31" cy="28" r="9" fill="${C.navy}" ${O}/>` +
+    `<rect x="33" y="17.2" width="5" height="3.6" fill="#9AA3AD" ${T}/>` +
+    line('M35.5 17.2c.4-2.6 1.6-4 3.4-4.8', C.woodD, 1.8) +
+    `<path d="${star(39.5, 11.5, 4.6, 2)}" fill="${C.yellow}" ${T}/>` +
+    glint('M26.5 24.5a5.5 5.5 0 0 1 3-2.4');
+
   /* Berry Maze: a hedgehog in a hedge corridor, a row of berries ahead of it. */
   A['berry-maze'] = tile('arcade') +
     `<path d="M6 8h36v8H14v16h28v8H6z" fill="${C.green}" ${O}/>` +
