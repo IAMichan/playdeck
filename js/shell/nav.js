@@ -126,12 +126,12 @@
      calls update() while the page may still be gliding from a swipe; iOS places a fixed element that is new at that
      moment at the old scroll position, so a fresh bar would float mid-screen and scroll along until the glide ends. */
   let bar = null, pill = null, drawn = '', shownTab = null;
-  /* The yellow pill behind the active tab's icon is one element that stays, so it glides from the old tab to the new
+  /* The yellow pill behind the whole active tab is one element that stays, so it glides from the old tab to the new
      one (css/toy.css .tab-pill). Measured in the next frame; a hidden bar measures 0 and is placed when it shows again.
      No tabs (the search field in their place): the pill hides and the next tab shows it without a glide. */
   function placePill(glide) {
     if (!bar) return;
-    const ic = bar.querySelector('.tabs a.on .tab-ic');
+    const ic = bar.querySelector('.tabs a.on');
     if (!ic) { bar.classList.remove('pill-on'); return; }
     if (!ic.offsetWidth) return;
     const b = bar.getBoundingClientRect(), r = ic.getBoundingClientRect();

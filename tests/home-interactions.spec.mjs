@@ -4,14 +4,14 @@ import { watchErrors, skipIntros } from './helpers.mjs';
 /* Small interactions on the home screen (js/shell/nav.js, js/shell/chrome.js, js/shell/home.js): the tab pill that
    follows the active tab, the search button in the top bar and the 'Surprise me' slot machine. */
 
-/** The pill's box and the active tab's icon box (the pill sits behind the icon), relative to the tab bar. */
+/** The pill's box and the active tab's box (the pill sits behind the whole tab), relative to the tab bar. */
 const pillAndTab = (page) => page.evaluate(() => {
   const bar = document.querySelector('.tabbar').getBoundingClientRect();
   const box = (el) => { const r = el.getBoundingClientRect(); return [Math.round(r.left - bar.left), Math.round(r.width)]; };
-  return { pill: box(document.querySelector('.tab-pill')), tab: box(document.querySelector('.tabbar a.on .tab-ic')) };
+  return { pill: box(document.querySelector('.tab-pill')), tab: box(document.querySelector('.tabbar a.on')) };
 });
 
-test('the tab pill lands behind the active tab\'s icon', async ({ page }) => {
+test('the tab pill lands behind the whole active tab', async ({ page }) => {
   const errors = watchErrors(page);
   await skipIntros(page);
   await page.goto('./#/');

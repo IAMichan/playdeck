@@ -636,15 +636,17 @@ section.pg-sec:nth-of-type(7n+7) { --w: var(--p-pink); }
 .tabbar[hidden], body:not(.has-tabs) .tabbar, [data-view="welcome"] .tabbar { display: none; }
 .tabbar-row { display: flex; align-items: stretch; gap: 8px; }
 .tabbar .tabs, .tab-find, .tab-back, .tab-field, .resume { background: var(--surface); border: 2px solid var(--edge); border-radius: 22px; box-shadow: var(--toy-up), 0 18px 40px -18px rgba(35, 31, 42, .45); }
-.tabbar .tabs { flex: 1; min-width: 0; display: flex; justify-content: space-around; padding: 5px 3px; }
-.tabbar .tabs a { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 2px 0 1px; color: var(--muted); text-decoration: none; font: 750 11px/1.2 var(--round); -webkit-tap-highlight-color: transparent; transition: color .15s; }
+.tabbar .tabs { flex: 1; min-width: 0; display: flex; justify-content: space-around; gap: 2px; padding: 4px; }
+.tabbar .tabs a { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 0 4px; border-radius: 16px; color: var(--muted); text-decoration: none; font: 750 11px/1.2 var(--round); -webkit-tap-highlight-color: transparent; transition: color .15s; }
 .tab-ic { position: relative; display: grid; place-items: center; height: 26px; padding: 3px clamp(8px, 3.6vw, 16px); border: 2px solid transparent; border-radius: 999px; transition: background-color .18s var(--ease), border-color .18s, box-shadow .18s, transform .18s var(--ease); }
 .tab-ic svg { width: 22px; height: 22px; stroke-width: 2.1; }
 .tab-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tab-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .tabbar .tabs a:hover { color: var(--ink); }
 .tabbar .tabs a.on { color: var(--ink); font-weight: 850; }
-.tabbar .tabs a.on .tab-ic, .tab-back .tab-ic { color: var(--hi-ink); background: var(--hi); border-color: var(--edge); box-shadow: var(--toy-sm); }
+/* until the pill is placed, the active tab carries its own */
+.tabbar .tabs a.on { color: var(--hi-ink); background: var(--hi); box-shadow: inset 0 0 0 2px var(--edge), var(--toy-sm); }
+.tab-back .tab-ic { color: var(--hi-ink); background: var(--hi); border-color: var(--edge); box-shadow: var(--toy-sm); }
 .tabbar .tabs a:active .tab-ic { transform: translateY(1px) scale(.96); }
 .tab-count { position: absolute; top: -6px; right: -4px; padding: 0 5px; border-radius: 999px; background: var(--ink); color: var(--surface); border: 2px solid var(--surface); font: 850 10px/1.35 var(--round); }
 .tab-dot { position: absolute; top: -2px; right: 4px; width: 11px; height: 11px; border-radius: 50%; background: var(--bad); border: 2px solid var(--surface); }
@@ -674,14 +676,14 @@ section.pg-sec:nth-of-type(7n+7) { --w: var(--p-pink); }
 .resume-go:active .resume-play { transform: translateY(2px); box-shadow: none; }
 .resume-x { flex: none; width: 40px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
 .resume-x svg { width: 18px; height: 18px; stroke-width: 2.4; }
-/* one pill behind the active tab's icon that glides to the tab you pick (js/shell/nav.js placePill); until it is
-   placed, the icon carries its own. Above the tabs' white box, below the icons. */
-.tab-pill { position: absolute; left: 0; top: 0; z-index: 1; border: 2px solid var(--edge); border-radius: 999px; background: var(--hi); box-shadow: var(--toy-sm); pointer-events: none; opacity: 0;
+/* one pill behind the whole active tab (icon and label) that glides to the tab you pick (js/shell/nav.js placePill);
+   until it is placed, the tab carries its own. Above the tabs' white box, below the icons. */
+.tab-pill { position: absolute; left: 0; top: 0; z-index: 1; border: 2px solid var(--edge); border-radius: 16px; background: var(--hi); box-shadow: var(--toy-sm); pointer-events: none; opacity: 0;
   transition: transform .34s cubic-bezier(.3, 1.35, .5, 1), width .34s cubic-bezier(.3, 1.35, .5, 1); }
 .tab-pill.still { transition: none; }
 .tabbar.pill-on .tab-pill { opacity: 1; }
 .tabbar .tabs a { z-index: 2; }
-.tabbar.pill-on .tabs a.on .tab-ic { background: none; border-color: transparent; box-shadow: none; }
+.tabbar.pill-on .tabs a.on { background: none; border-color: transparent; box-shadow: none; }
 .tabbar.pill-on .tabs a.on .tab-ic svg { animation: tab-pop .42s var(--ease); }
 @keyframes tab-pop { 0% { transform: scale(.7) rotate(-8deg); } 60% { transform: scale(1.15) rotate(4deg); } 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .tab-pill { transition: none; } .tabbar.pill-on .tabs a.on .tab-ic svg, .search.has-q .search-clear { animation: none; } }
@@ -706,7 +708,8 @@ body.tab-searching .home .section-h { scroll-margin-top: calc(var(--safe-t) + 80
   .tab-ic { height: auto; padding: 0; border: 0; border-radius: 0; }
   .tab-label { overflow: visible; }
   .tabbar .tabs a.on { color: var(--hi-ink); background: var(--hi); border-color: var(--edge); box-shadow: var(--toy-sm); }
-  .tabbar .tabs a.on .tab-ic { background: none; box-shadow: none; }
+  .tabbar.pill-on .tabs a.on { background: none; border-color: transparent; box-shadow: none; }
+  .tab-pill { border-radius: 14px; }
   .tabbar .tabs a:active { transform: translateY(1px); }
   .tabbar .tabs a:active .tab-ic { transform: none; }
   .tab-ic svg { width: 20px; height: 20px; }
