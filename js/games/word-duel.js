@@ -98,7 +98,7 @@
   .wd-tiles button { aspect-ratio: 1; border-radius: 9px; border: 2px solid var(--ill-ink); box-shadow: 0 4px 0 rgba(35,31,42,.6), inset 0 2px 0 rgba(255,255,255,.5); font-size: clamp(20px, 6vw, 28px); font-weight: 800; text-transform: uppercase; cursor: pointer; color: #231F2A; transition: transform .1s, opacity .15s, box-shadow .1s; padding: 0;
     background-color: #F3DDB0; background-image: repeating-linear-gradient(100deg, rgba(168,116,63,.12) 0 2px, transparent 2px 9px); }
   .wd-tiles button.vow { background-color: #F6C98A; }
-  .wd-tiles button:hover { transform: translateY(-2px); box-shadow: 0 6px 0 rgba(35,31,42,.6), inset 0 2px 0 rgba(255,255,255,.5); }
+  @media (hover: hover) { .wd-tiles button:hover { transform: translateY(-2px); box-shadow: 0 6px 0 rgba(35,31,42,.6), inset 0 2px 0 rgba(255,255,255,.5); } }
   .wd-tiles button:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(35,31,42,.6); }
   .wd-tiles button.used { opacity: .3; transform: translateY(4px); box-shadow: none; }
   .wd-tiles.mix button { animation: pop .3s var(--ease); }

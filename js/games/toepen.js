@@ -620,7 +620,7 @@
     .tp-hand { display: flex; justify-content: center; gap: 8px; width: 100%; padding: 14px 8px 4px; min-height: 126px; }
     .tp-hand .tp-card { cursor: default; transition: transform .18s var(--ease), box-shadow .18s, filter .18s; }
     .tp-hand .tp-card.ok { cursor: pointer; transform: translateY(-12px); box-shadow: 0 0 0 3px var(--p-yellow), 0 0 0 5px var(--ill-ink), 0 6px 0 3px rgba(35,31,42,.22); }
-    .tp-hand .tp-card.ok:hover { transform: translateY(-18px) rotate(-1.5deg); }
+    @media (hover: hover) { .tp-hand .tp-card.ok:hover { transform: translateY(-18px) rotate(-1.5deg); } }
     .tp-hand.mine .tp-card:not(.ok) { filter: brightness(.9) saturate(.75); }
     .tp-hand .tp-card.new { animation: tp-deal .4s var(--ease) both; }
     .tp-hand.shown .tp-card { width: 62px; height: 90px; }

@@ -9,7 +9,7 @@
   border-radius: var(--r-md, 14px); border: 2px solid var(--edge); background: var(--surface); box-shadow: var(--toy-sm); transition: transform .1s, box-shadow .1s; }
 .cup-format b { font-size: 15.5px; font-weight: 850; }
 .cup-format small { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
-.cup-format:hover { transform: translateY(-1px); box-shadow: var(--toy); }
+@media (hover: hover) { .cup-format:hover { transform: translateY(-1px); box-shadow: var(--toy); } }
 .cup-format.on { background: var(--hi); color: var(--hi-ink); }
 .cup-format.on small { color: var(--hi-ink); opacity: .8; }
 .cup-games .cup-gi { width: 34px; height: 34px; flex: none; }
@@ -36,7 +36,7 @@
 .cup-m { position: relative; display: flex; flex-direction: column; width: 100%; padding: 0; text-align: left; color: var(--ink); font: inherit;
   border-radius: 12px; border: 2px solid var(--edge); background: var(--surface); box-shadow: var(--toy-sm); overflow: visible; }
 button.cup-m { cursor: pointer; transition: transform .1s, box-shadow .1s; }
-button.cup-m:hover { transform: translateY(-1px); box-shadow: var(--toy); }
+@media (hover: hover) { button.cup-m:hover { transform: translateY(-1px); box-shadow: var(--toy); } }
 .cup-m.cur { background: var(--accent-soft); outline: 3px solid var(--hi); outline-offset: 1px; }
 .cup-m.is-bye { opacity: .7; box-shadow: none; }
 .cup-col:not(:last-child) .cup-m::after { content: ""; position: absolute; top: 50%; right: -24px; width: 22px; border-top: 2px solid var(--line-2); }

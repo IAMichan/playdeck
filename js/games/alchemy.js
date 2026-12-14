@@ -637,7 +637,7 @@
   .al-slot:focus-visible { outline: 2px solid var(--p-purple); outline-offset: 2px; }
   .al-slot.filled { border-style: solid; border-color: var(--ill-ink); background: var(--surface); color: var(--ink);
     box-shadow: 0 2px 0 var(--al-sh, var(--ill-shadow)); }
-  .al-slot.filled:hover { transform: translateY(-1px); }
+  @media (hover: hover) { .al-slot.filled:hover { transform: translateY(-1px); } }
   .al-slot.filled:active { transform: translateY(1px); box-shadow: none; }
   .al-slot.over { border-style: solid; border-color: var(--p-purple); background: color-mix(in srgb, var(--p-purple) 14%, var(--surface)); transform: scale(1.03); }
   .al-slot .al-em { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; font-size: 19px; line-height: 1;
@@ -693,7 +693,7 @@
     box-shadow: 0 2px 0 var(--al-sh, var(--ill-shadow)); transition: transform .1s var(--ease), box-shadow .1s, background .15s, border-color .15s;
     min-width: 0; user-select: none; -webkit-user-select: none; }
   [data-theme="dark"] .al-chip { --al-sh: rgba(0, 0, 0, .55); }
-  .al-chip:hover { transform: translateY(-1px); box-shadow: 0 3px 0 var(--al-sh, var(--ill-shadow)); }
+  @media (hover: hover) { .al-chip:hover { transform: translateY(-1px); box-shadow: 0 3px 0 var(--al-sh, var(--ill-shadow)); } }
   .al-chip:active { transform: translateY(1px); box-shadow: none; }
   .al-chip:focus-visible { outline: 2px solid var(--p-purple); outline-offset: 2px; }
   .al-chip.sel { background: color-mix(in srgb, var(--p-yellow) 28%, var(--surface)); box-shadow: 0 0 0 2px var(--p-yellow), 0 2px 0 var(--ill-ink); }

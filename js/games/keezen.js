@@ -592,7 +592,8 @@
     .kz-hand .kz-card .r { font-size: 16px; }
     .kz-hand .kz-card .s { font-size: 30px; }
     .kz-hand .kz-card.ok { cursor: pointer; transform: translateY(-8px); box-shadow: 0 0 0 3px var(--p-yellow), 0 0 0 5px var(--ill-ink), 0 6px 0 3px rgba(35,31,42,.22); }
-    .kz-hand .kz-card.ok:hover, .kz-hand .kz-card.ok:focus-visible { transform: translateY(-13px) rotate(-1.5deg); }
+    .kz-hand .kz-card.ok:focus-visible { transform: translateY(-13px) rotate(-1.5deg); }
+    @media (hover: hover) { .kz-hand .kz-card.ok:hover { transform: translateY(-13px) rotate(-1.5deg); } }
     .kz-hand .kz-card.sel { transform: translateY(-16px); box-shadow: 0 0 0 3px var(--p-blue), 0 0 0 5px var(--ill-ink), 0 8px 0 3px rgba(35,31,42,.22); }
     .kz-hand.mine .kz-card:disabled { filter: brightness(.88) saturate(.7); }
     .kz-hand .kz-card:disabled { opacity: 1; }

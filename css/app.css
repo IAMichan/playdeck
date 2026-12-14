@@ -210,7 +210,7 @@ svg { display: block; }
   cursor: pointer; box-shadow: var(--shadow); text-align: left; padding: 0; width: 100%;
   transition: transform .2s var(--ease), box-shadow .2s;
 }
-.feature:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+@media (hover: hover) { .feature:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); } }
 .feature .f-body { padding: 26px 26px 24px; display: flex; flex-direction: column; gap: 10px; }
 .feature .f-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .cat-tag { display: inline-flex; gap: 6px; align-items: center; height: 22px; padding: 0 9px 0 7px; border-radius: 99px; font-size: 12px; font-weight: 650; color: var(--ink); background: color-mix(in srgb, var(--c) 18%, var(--surface)); }
@@ -232,7 +232,7 @@ svg { display: block; }
 .recent { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; margin: 0 -20px; padding: 2px 20px 6px; }
 .recent::-webkit-scrollbar { display: none; }
 .recent-item { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; transition: border-color .15s; }
-.recent-item:hover { border-color: var(--line-2); }
+@media (hover: hover) { .recent-item:hover { border-color: var(--line-2); } }
 .recent-item .gi { width: 34px; height: 34px; border-radius: 10px; }
 .recent-item .gi svg { width: 18px; height: 18px; }
 .recent-item b { font-weight: 580; font-size: 14px; }
@@ -247,7 +247,7 @@ svg { display: block; }
   animation: rise .4s var(--ease) both;
 }
 #app.redraw :is(.card, .mk-card, .page-wrap, .stage) { animation: none; }
-.card:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-color: var(--line-2); }
+@media (hover: hover) { .card:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-color: var(--line-2); } }
 .card:active { transform: scale(.985); }
 .card h3 { margin: 0; overflow-wrap: anywhere; hyphens: auto; font-size: 15.5px; font-weight: 620; letter-spacing: -.015em; }
 .card p { margin: 3px 0 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
@@ -480,7 +480,13 @@ svg { display: block; }
 .sync-chip.compact b { position: absolute; transform: translate(10px, -10px); min-width: 16px; height: 16px; font-size: 10px; }
 @keyframes sync-pulse { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .sync-chip.busy svg { animation: none; } }
-@media (max-width: 420px) { .sync-chip .sc-text { display: none; } }
+/* Narrow screens: the chip shows only its icon, so it takes the shape and size of the icon buttons beside it. */
+@media (max-width: 420px) {
+  .sync-chip .sc-text { display: none; }
+  .sync-chip:not(.compact) { position: relative; width: 38px; height: 38px; padding: 0; justify-content: center; border-radius: 11px; }
+  .sync-chip:not(.compact) svg { width: 18px; height: 18px; }
+  .sync-chip:not(.compact) b { position: absolute; transform: translate(10px, -10px); min-width: 16px; height: 16px; font-size: 10px; }
+}
 /* the cloud status is in every top bar: on phones the bar gets tighter so a game's name keeps its room,
    and the Install button keeps only its icon */
 @media (max-width: 520px) {

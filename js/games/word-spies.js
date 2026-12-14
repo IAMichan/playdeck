@@ -91,7 +91,7 @@
   .ws-card { position: relative; aspect-ratio: 5 / 3.4; min-width: 0; padding: 2px; border-radius: 9px; border: 2px solid var(--ill-ink); background: var(--p-paper); color: var(--ill-ink); box-shadow: 0 3px 0 var(--ill-ink); font: inherit; font-weight: 720; font-size: clamp(9px, 2.6vw, 15px); line-height: 1.1; letter-spacing: -.01em; text-transform: uppercase; display: grid; place-items: center; text-align: center; overflow: hidden; overflow-wrap: anywhere; hyphens: auto; cursor: pointer; transition: transform .12s, box-shadow .12s, background .25s; -webkit-tap-highlight-color: transparent; }
   .ws-card span { max-width: 100%; }
   .ws-card:disabled { cursor: default; }
-  .ws.guess .ws-card:not(.rev):not(:disabled):hover { transform: translateY(-1px); }
+  @media (hover: hover) { .ws.guess .ws-card:not(.rev):not(:disabled):hover { transform: translateY(-1px); } }
   .ws-card.sel { transform: translateY(-2px); box-shadow: 0 0 0 3px var(--accent), 0 5px 0 var(--ill-ink); }
   .ws-card.sel::after { content: ""; position: absolute; inset: 3px; border-radius: 6px; border: 2px dashed var(--accent); pointer-events: none; }
   .ws-card.rev { box-shadow: 0 1px 0 var(--ill-ink); transform: translateY(2px); color: #fff; animation: ws-flip .35s; }
