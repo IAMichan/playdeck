@@ -452,6 +452,7 @@
         if (phase !== 'play') return;
         phase = 'over';
         timer.stop();
+        App.sfx.bell();
         const n = got();
         team().score += n;
         room.send({ t: 'xo', turn, n });
@@ -1062,8 +1063,8 @@
             play.classList.add('time');
             time.textContent = '0';
             area.replaceChildren(h('div', { class: 'expl-msg' }, T("Time's up!", 'Tijd is om!')));
-            ctx.tone(220, 0.5, 'sawtooth', 0.05);
-            ctx.vibrate([80, 60, 80]);
+            ctx.sfx.bell();
+            ctx.vibrate([80, 60, 80, 60, 300]);
             ctx.timeout(close, 1300);
           } else close();
         }
