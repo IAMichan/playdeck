@@ -34,6 +34,9 @@ async function open(page, route) {
 test.describe('spider', () => {
   test('deals 54 cards in ten columns (6,6,6,6,5,…) with the top cards face up and 50 in the stock', async ({ page }) => {
     const errors = watchErrors(page);
+    // a 360 px phone from the start, like the other layout tests: shrinking the window after the page has loaded
+    // left mobile WebKit in CI 2 px wider than the window
+    await page.setViewportSize({ width: 360, height: 740 });
     await open(page, '#/spider');
     const s = await api(page, 'return sp.state;');
     expect(s.tab.map((c) => c.length)).toEqual([6, 6, 6, 6, 5, 5, 5, 5, 5, 5]);
@@ -44,8 +47,6 @@ test.describe('spider', () => {
     await expect(page.locator('.sp .cnt')).toHaveText('5');
     await expect(page.locator('.g-bar')).toContainText('500');
     // fits a phone: ten columns at 360 px without scrolling sideways
-    await page.setViewportSize({ width: 360, height: 740 });
-    await page.waitForTimeout(100);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
     const right = await page.evaluate(() => Math.max(...[...document.querySelectorAll('.sp-card')].map((c) => c.getBoundingClientRect().right)));
     expect(right).toBeLessThanOrEqual(360);
