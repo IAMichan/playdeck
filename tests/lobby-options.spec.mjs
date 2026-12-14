@@ -4,9 +4,16 @@ import { watchErrors, skipIntros } from './helpers.mjs';
 /* Difficulty and settings in the lobby: the host picks them before a Nearby or Online match,
    and they are sent along so both devices play the same game. */
 
+/** Nearby needs WebRTC: Playwright's WebKit on Windows has none, the lobby then only says it isn't supported. */
+async function needsWebRTC(page) {
+  await page.goto('./');
+  test.skip(!(await page.evaluate(() => App.net.supported())), "this browser build has no WebRTC (Playwright's WebKit on Windows)");
+}
+
 test('the Nearby lobby offers the difficulty and sends the choice along', async ({ page }) => {
   const errors = watchErrors(page);
   await skipIntros(page);
+  await needsWebRTC(page);
   await page.goto('./#/nearby/sudoku');
   const opts = page.locator('.lb-opts');
   await expect(opts).toBeVisible();
@@ -22,6 +29,7 @@ test('the Nearby lobby offers the difficulty and sends the choice along', async 
 
 test('the computer opponent is not offered as a lobby setting', async ({ page }) => {
   await skipIntros(page);
+  await needsWebRTC(page);
   await page.goto('./#/nearby/darts');
   await expect(page.locator('.lb-opts')).toBeVisible();
   const keys = await page.evaluate(() => App.shell.probeOptions(App.byId.darts).map((o) => o.key));
