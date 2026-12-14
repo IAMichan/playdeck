@@ -52,11 +52,30 @@
   }
 
   /* ---------- the event of a week ---------- */
+  /** Does the game of this goal have levels? Then "in a row" means levels in a row, not free play rounds. */
+  const hasLevels = (id) => !!(App.levels && App.levels.has(App.byId[id]));
+  /** Every level of this game passed, and no endless levels after them: no new level left to clear. */
+  const allLevelsPassed = (id) => { const g = App.byId[id], t = App.levels.totals(g); return !t.endless && t.passed >= t.count; };
+  /** "In a row" in a game with levels: replaying level 1 and 2 would be too easy, so only levels you had never passed
+      count (your next ones, harder as you get further). With every level passed already: levels with 3 stars.
+      A failed level starts over; free play and replays of passed levels leave the run alone. */
+  function levelRun(ev, q) {
+    if (ev.mode !== 'level') return 0;
+    if (!ev.win) return -1;
+    if (ev.firstClear) return 1;
+    return allLevelsPassed(q.game) && ev.levelStars >= 3 ? 1 : 0;
+  }
   // kind → { n(r): how many, label(goal, game), inc(ev, state, goal): +n, or -1 to reset (a streak broke) }
   const KINDS = {
     play: { n: (r) => r.pick([2, 3]), label: (q, g) => T(`Play ${g} ${q.n} times`, `Speel ${q.n} keer ${g}`), inc: () => 1 },
     win: { n: () => 1, label: (q, g) => T(`Win a round of ${g}`, `Win een potje ${g}`), inc: (ev) => (ev.win && ev.mode !== 'zen' ? 1 : 0) },
-    wins: { n: () => 2, label: (q, g) => T(`Win ${g} twice in a row`, `Win ${g} twee keer op rij`), inc: (ev) => (ev.mode === 'zen' ? 0 : ev.win ? 1 : -1) },
+    wins: {
+      n: () => 2,
+      label: (q, g) => (!hasLevels(q.game) ? T(`Win ${g} twice in a row`, `Win ${g} twee keer op rij`)
+        : allLevelsPassed(q.game) ? T(`Clear ${q.n} levels of ${g} in a row with 3 stars`, `Haal ${q.n} levels van ${g} op rij met 3 sterren`)
+        : T(`Clear ${q.n} new levels of ${g} in a row`, `Haal ${q.n} nieuwe levels van ${g} op rij`)),
+      inc: (ev, s, q) => (hasLevels(q.game) ? levelRun(ev, q) : ev.mode === 'zen' ? 0 : ev.win ? 1 : -1),
+    },
     clean: { n: () => 1, label: (q, g) => T(`Win ${g} without hints`, `Win ${g} zonder hints`), inc: (ev) => (ev.win && !ev.hints && ev.mode !== 'zen' ? 1 : 0) },
   };
   /** Games that can be in an event: a score (records, daily-style rounds), playable alone. */
@@ -155,7 +174,7 @@
   }
 
   App.events = {
-    THEMES, KINDS, EVENT_SIZE, GOAL_XP, EVENT_XP, SEASON_WEEKS, TIERS,
+    THEMES, KINDS, EVENT_SIZE, GOAL_XP, EVENT_XP, SEASON_WEEKS, TIERS, hasLevels,
     isoWeek, weekEnd, forWeek, state, record, season, seasonState, achievements, completed,
   };
 })(window.App);

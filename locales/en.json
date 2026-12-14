@@ -376,6 +376,8 @@
   "Play {g} {q.n} times": "Play {g} {q.n} times",
   "Win a round of {g}": "Win a round of {g}",
   "Win {g} twice in a row": "Win {g} twice in a row",
+  "Clear {q.n} levels of {g} in a row with 3 stars": "Clear {q.n} levels of {g} in a row with 3 stars",
+  "Clear {q.n} new levels of {g} in a row": "Clear {q.n} new levels of {g} in a row",
   "Win {g} without hints": "Win {g} without hints",
   "Event champion": "Event champion",
   "Finish every goal of a weekly event.": "Finish every goal of a weekly event.",
