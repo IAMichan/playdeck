@@ -47,6 +47,10 @@
     bad: () => App.tone(180, 0.18, 'square', 0.03),
     win: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => App.tone(f, 0.18, 'triangle', 0.07), i * 110)),
     lose: () => [392, 330, 262].forEach((f, i) => setTimeout(() => App.tone(f, 0.2, 'triangle', 0.06), i * 140)),
+    // time's up: a bell rung three times (each strike a few sine partials that fade out like real metal)
+    bell: () => [0, 260, 520].forEach((d) => setTimeout(() => {
+      [[1, 0.12, 1.6], [2, 0.05, 1.1], [2.76, 0.04, 0.8], [5.4, 0.02, 0.4]].forEach(([m, v, dur]) => App.tone(880 * m, dur, 'sine', v));
+    }, d)),
     levelUp: () => [523, 659, 784, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => App.tone(f, i === 6 ? 0.32 : 0.12, 'triangle', 0.07), i * 85)),
   };
 
