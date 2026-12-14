@@ -95,6 +95,7 @@ h1, h2, h3, .brand, .btn, .chip, .seg button, .stat b, .lv-tile b, .lv-nums b, .
 .sync-chip.compact:hover { background: var(--surface); }
 .sync-chip.compact .sc-dot { box-shadow: 0 0 0 2px var(--surface); }
 .sync-chip.compact.local .sc-dot { box-shadow: inset 0 0 0 1.5px var(--muted), 0 0 0 2px var(--surface); }
+@media (max-width: 420px) { .sync-chip:not(.compact) { border-radius: 12px; } }
 
 /* ---------- buttons ---------- */
 .btn { height: 42px; border: 2px solid var(--edge); border-radius: 13px; background: var(--surface); color: var(--ink); font-weight: 750; box-shadow: var(--toy);
