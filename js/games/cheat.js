@@ -356,7 +356,7 @@
     .ch-hand { display: flex; flex-wrap: wrap; justify-content: center; row-gap: 14px; width: 100%; max-width: 720px; padding: 14px 8px 4px 34px; min-height: 110px; }
     .ch-hand > .ch-card { margin-left: -28px; transition: transform .15s var(--ease), box-shadow .15s; }
     .ch-hand button.ch-card { cursor: pointer; }
-    .ch-hand button.ch-card:hover { transform: translateY(-4px); }
+    @media (hover: hover) { .ch-hand button.ch-card:hover { transform: translateY(-4px); } }
     .ch-hand .ch-card[aria-pressed="true"] { transform: translateY(-12px); box-shadow: 0 0 0 3px var(--p-yellow), 0 0 0 5px var(--ill-ink), 0 6px 0 3px rgba(35,31,42,.22); }
     .ch-hand .ch-card.new { animation: ch-deal .4s var(--ease) both; }
     .ch-hand.wait .ch-card { filter: saturate(.8); }

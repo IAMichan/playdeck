@@ -531,7 +531,8 @@
     .kj-hand .kj-card .tl, .kj-hand .kj-card .br { font-size: 16px; }
     .kj-hand .kj-card .su { width: 12px; height: 12px; }
     .kj-hand .kj-card.ok { cursor: pointer; transform: translateY(-12px); box-shadow: 0 0 0 3px var(--p-yellow), 0 0 0 5px var(--ill-ink), 0 6px 0 3px rgba(35,31,42,.22); }
-    .kj-hand .kj-card.ok:hover, .kj-hand .kj-card.ok:focus-visible { transform: translateY(-18px) rotate(-1.5deg); }
+    .kj-hand .kj-card.ok:focus-visible { transform: translateY(-18px) rotate(-1.5deg); }
+    @media (hover: hover) { .kj-hand .kj-card.ok:hover { transform: translateY(-18px) rotate(-1.5deg); } }
     .kj-hand.mine .kj-card:disabled { filter: brightness(.88) saturate(.7); }
     .kj-hand .kj-card:disabled { opacity: 1; }
     .kj-note { font-size: 14px; color: var(--muted); text-align: center; min-height: 20px; max-width: 520px; }
@@ -586,7 +587,8 @@
       .kj-hand .slot { flex: 0 0 auto; }
       .kj-hand .kj-card { width: 56px; height: 80px; }
       .kj-hand .kj-card.ok { transform: translateY(-6px); }
-      .kj-hand .kj-card.ok:hover, .kj-hand .kj-card.ok:focus-visible { transform: translateY(-9px) rotate(-1.5deg); }
+      .kj-hand .kj-card.ok:focus-visible { transform: translateY(-9px) rotate(-1.5deg); }
+      @media (hover: hover) { .kj-hand .kj-card.ok:hover { transform: translateY(-9px) rotate(-1.5deg); } }
     }
     @media (prefers-reduced-motion: reduce) { .kj-slot .kj-card.in, .kj-burst { animation: none; } }
     `,

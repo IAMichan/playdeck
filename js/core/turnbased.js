@@ -116,7 +116,7 @@
   .tb-player .sc { margin-left: auto; font-weight: 680; font-variant-numeric: tabular-nums; font-size: 17px; }
   .tb-setup { width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 10px; }
   .tb-mode { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; text-align: left; transition: border-color .15s, transform .15s; width: 100%; }
-  .tb-mode:hover { border-color: var(--line-2); transform: translateY(-1px); }
+  @media (hover: hover) { .tb-mode:hover { border-color: var(--line-2); transform: translateY(-1px); } }
   .tb-mode .gi { width: 44px; height: 44px; }
   .tb-mode b { display: block; font-size: 15px; font-weight: 620; }
   .tb-mode small { color: var(--muted); font-size: 13px; }

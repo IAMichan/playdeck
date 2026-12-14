@@ -209,7 +209,7 @@
   .bj-chipbtns button { padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; transition: transform .12s var(--ease); }
   .bj-chipbtns button .bj-chip { width: 50px; height: 50px; font-size: 14px; box-shadow: 0 3px 0 var(--ill-ink); }
   .bj-chip[data-v="50"], .bj-chip[data-v="1000"], .bj-chip[data-v="1"] { text-shadow: none; }
-  .bj-chipbtns button:hover:not(:disabled) { transform: translateY(-3px); }
+  @media (hover: hover) { .bj-chipbtns button:hover:not(:disabled) { transform: translateY(-3px); } }
   .bj-chipbtns button:active:not(:disabled) { transform: translateY(1px) scale(.96); }
   .bj-chipbtns button:disabled { cursor: default; opacity: .35; filter: grayscale(.6); }
   .bj-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }

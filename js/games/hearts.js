@@ -463,7 +463,8 @@
     .ht-hand .ht-card .tl, .ht-hand .ht-card .br2 { font-size: 16px; }
     .ht-hand .ht-card .su { width: 12px; height: 12px; }
     .ht-hand .ht-card.ok { cursor: pointer; transform: translateY(-12px); box-shadow: 0 0 0 3px var(--p-yellow), 0 0 0 5px var(--ill-ink), 0 6px 0 3px rgba(35,31,42,.22); }
-    .ht-hand .ht-card.ok:hover, .ht-hand .ht-card.ok:focus-visible { transform: translateY(-18px) rotate(-1.5deg); }
+    .ht-hand .ht-card.ok:focus-visible { transform: translateY(-18px) rotate(-1.5deg); }
+    @media (hover: hover) { .ht-hand .ht-card.ok:hover { transform: translateY(-18px) rotate(-1.5deg); } }
     .ht-hand.pick .ht-card { cursor: pointer; }
     .ht-hand.pick .ht-card[aria-pressed="true"] { transform: translateY(-20px); box-shadow: 0 0 0 3px var(--p-blue), 0 0 0 5px var(--ill-ink), 0 6px 0 3px rgba(35,31,42,.22); }
     .ht-hand.pick .ht-card[aria-pressed="true"]::before { content: "✓"; position: absolute; left: 50%; top: -12px; transform: translateX(-50%); width: 22px; height: 22px; border-radius: 50%; background: var(--p-blue); color: #fff; border: 2px solid var(--ill-ink); font-size: 12px; font-weight: 800; display: grid; place-items: center; z-index: 2; }
