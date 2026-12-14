@@ -8,6 +8,9 @@
 .pack-badge { background: var(--hi, var(--accent-soft)); color: var(--hi-ink, var(--accent)); border: 1.5px solid var(--edge, transparent); font-weight: 800; }
 .tile .pack-gi { width: 66px; height: 66px; border-radius: 16px; box-shadow: var(--toy-sm, none); }
 .tile .pack-gi .pack-glyph { font-size: 34px; }
+/* a starter game that isn't installed yet (js/shell/packs.js, the starter collection) */
+.pack-try { display: inline-flex; align-items: center; gap: 4px; background: var(--surface-2, var(--surface)); color: var(--ink); border: 1.5px dashed var(--edge, var(--line)); font-weight: 800; }
+.pack-try svg { width: 12px; height: 12px; }
 
 .pack-invite { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; border: 2px solid var(--edge, var(--line)); border-radius: var(--r); background: var(--surface); color: var(--ink); box-shadow: var(--toy, var(--shadow)); cursor: pointer; font: inherit; }
 .pack-invite:active { transform: translateY(2px); box-shadow: none; }
@@ -22,8 +25,8 @@
 .pack-note svg { width: 22px; height: 22px; flex: none; margin-top: 2px; }
 .pack-note p { margin: 0; }
 .pack-list { display: flex; flex-direction: column; gap: 10px; }
-.pack-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px; border: 2px solid var(--edge, var(--line)); border-radius: var(--r); background: var(--surface); box-shadow: var(--toy-sm, none); }
-.pack-row .gi { width: 48px; height: 48px; border-radius: 12px; flex: none; }
+.pack-row, .pack-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px; border: 2px solid var(--edge, var(--line)); border-radius: var(--r); background: var(--surface); box-shadow: var(--toy-sm, none); }
+.pack-row .gi, .pack-offer .gi { width: 48px; height: 48px; border-radius: 12px; flex: none; }
 .pack-info { flex: 1; min-width: 160px; display: flex; flex-direction: column; gap: 2px; }
 .pack-info b { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .pack-info small { color: var(--muted); overflow-wrap: anywhere; }

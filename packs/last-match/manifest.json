@@ -1,0 +1,14 @@
+{
+  "id": "last-match",
+  "name": { "en": "Last Match", "nl": "Laatste lucifer" },
+  "desc": {
+    "en": "Take turns with the computer taking one, two or three matches. Whoever has to take the last one loses.",
+    "nl": "Om de beurt met de computer pak je één, twee of drie lucifers. Wie de laatste moet pakken, verliest."
+  },
+  "cat": "board",
+  "version": "1.0.0",
+  "author": "Playdeck team",
+  "license": "MIT",
+  "homepage": "https://github.com/IAMichan/playdeck/tree/main/packs/last-match",
+  "icon": "🔥"
+}

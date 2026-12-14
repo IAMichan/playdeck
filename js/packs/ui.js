@@ -19,7 +19,7 @@
   const P = self.PlaydeckPacks;
   const L = P.LIMITS;
   const K = S.packs;
-  const { idb, load, reload, find, nameOf, descOf, packIcon, badge } = K;
+  const { idb, load, reload, find, nameOf, descOf, packIcon, badge, loadStarters, offers } = K;
   const XP_ROUND = 5, XP_WIN = 3, XP_DAY = 30, XP_MIN_MS = 2000;
   const DOCS = 'https://github.com/IAMichan/playdeck/blob/main/docs/game-packs.md';
   const checkOpts = () => ({ cats: Object.keys(App.CATS), coreIds: App.games.map((g) => g.id) });
@@ -32,7 +32,8 @@
     return new Promise((resolve) => {
       let answer = false;
       const row = (label, value) => (value ? h('div', { class: 'pack-dl-row' }, h('dt', null, label), h('dd', null, value)) : null);
-      const srcText = source.kind === 'url' ? source.url : T('File: ', 'Bestand: ') + source.name;
+      const starter = source.kind === 'starter';
+      const srcText = starter ? T('Playdeck starter collection', 'Startcollectie van Playdeck') : source.kind === 'url' ? source.url : T('File: ', 'Bestand: ') + source.name;
       App.modal((close) => h('div', { class: 'pack-consent' },
         h('div', { class: 'pack-consent-head' }, packIcon(m, 'lg'),
           h('div', null, h('h2', null, nameOf(m)), h('p', null, descOf(m)))),
@@ -49,7 +50,9 @@
           h('li', null, icon('lock'), T('Runs isolated: it cannot see your progress, profiles, account or other games.', 'Draait afgeschermd: het ziet je voortgang, profielen, account en andere spellen niet.')),
           h('li', null, icon('wifi'), T('It gets no internet access.', 'Het krijgt geen toegang tot internet.')),
           h('li', null, icon('star'), T('Gives a little XP, but no records, leaderboards, daily challenge or duels.', 'Geeft een beetje XP, maar geen records, ranglijsten, dagelijkse uitdaging of duels.')),
-          h('li', null, icon('help'), T('Not made or checked by Playdeck. Only install games from people you trust.', 'Niet gemaakt of gecontroleerd door Playdeck. Installeer alleen spellen van mensen die je vertrouwt.'))),
+          h('li', null, icon('help'), starter
+            ? T('Made by the Playdeck team to get the community games started.', 'Gemaakt door het Playdeck-team om de communityspellen op gang te helpen.')
+            : T('Not made or checked by Playdeck. Only install games from people you trust.', 'Niet gemaakt of gecontroleerd door Playdeck. Installeer alleen spellen van mensen die je vertrouwt.'))),
         h('div', { class: 'row pack-actions' },
           h('button', { class: 'btn', onclick: close }, T('Cancel', 'Annuleren')),
           h('button', { class: 'btn primary', onclick: () => { answer = true; close(); } }, existing ? T('Update', 'Bijwerken') : T('Install', 'Installeren')))),
@@ -132,6 +135,24 @@
     return install(r.pack, { kind: 'url', url });
   }
 
+  /** A game from the starter collection (packs/index.json): served with the site, checked like any other pack. */
+  async function installStarter(s) {
+    const url = 'packs/' + s.file;
+    let text;
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('http ' + res.status);
+      text = await res.text();
+    } catch {
+      return showErrors(T("Couldn't download this game", 'Dit spel kon niet gedownload worden'), [T('Check your connection and try again.', 'Controleer je verbinding en probeer het opnieuw.')]);
+    }
+    const r = text.length > L.packBytes ? { pack: null, errors: [T(`The pack is larger than ${L.packBytes / 1024} kB.`, `Het pack is groter dan ${L.packBytes / 1024} kB.`)] } : P.parsePack(text, checkOpts());
+    if (!r.pack) return showErrors(T("This game can't be installed", 'Dit spel kan niet geïnstalleerd worden'), r.errors);
+    return install(r.pack, { kind: 'starter', url });
+  }
+  /** A newer version of an installed starter game, or null. */
+  const newerStarter = (rec) => (rec.source && rec.source.kind === 'starter' && K.starters().find((s) => s.manifest.id === rec.manifest.id && s.manifest.version !== rec.manifest.version)) || null;
+
   function remove(rec) {
     const m = rec.manifest;
     App.modal((close) => h('div', { class: 'pack-consent' },
@@ -150,7 +171,7 @@
 
   /* ---------- #/packs ---------- */
   function packsScreen(root) {
-    load().then(() => {
+    Promise.all([load(), loadStarters()]).then(() => {
       if (location.hash !== '#/packs') return;
       const fileIn = h('input', { type: 'file', accept: '.json,application/json', class: 'pack-file', 'aria-label': T('Pack file', 'Packbestand'), onchange: (e) => { installFile(e.target.files[0]); e.target.value = ''; } });
       const drop = h('div', { class: 'pack-drop' },
@@ -172,7 +193,17 @@
           h('div', { class: 'pack-btns' },
             h('button', { class: 'btn sm primary', onclick: () => S.go('#/pack/' + m.id) }, icon('play'), T('Play', 'Spelen')),
             r.source && r.source.kind === 'url' ? h('button', { class: 'btn sm', onclick: () => installUrl(r.source.url) }, T('Update', 'Bijwerken')) : null,
+            newerStarter(r) ? h('button', { class: 'btn sm', onclick: () => installStarter(newerStarter(r)) }, T('Update', 'Bijwerken')) : null,
             h('button', { class: 'btn sm', 'aria-label': T(`Remove ${nameOf(m)}`, `${nameOf(m)} verwijderen`), onclick: () => remove(r) }, icon('x'), T('Remove', 'Verwijderen'))));
+      });
+      const more = offers().map((s) => {
+        const m = s.manifest;
+        return h('div', { class: 'pack-offer' },
+          packIcon(m),
+          h('div', { class: 'pack-info' }, h('b', null, nameOf(m)), h('small', null, descOf(m)),
+            h('small', null, App.catLabel(m.cat) + ' · ' + T('by ', 'door ') + m.author)),
+          h('div', { class: 'pack-btns' },
+            h('button', { class: 'btn sm primary', 'aria-label': T(`Install ${nameOf(m)}`, `${nameOf(m)} installeren`), onclick: () => installStarter(s) }, icon('download'), T('Install', 'Installeren'))));
       });
       S.page(root, T('Community games', 'Communityspellen'), T('Games by other players', 'Spellen van andere spelers'), [
         h('div', { class: 'pack-note' }, icon('lock'),
@@ -180,6 +211,8 @@
             'Communityspellen zijn niet gemaakt of gecontroleerd door Playdeck. Ze draaien afgeschermd: ze zien je voortgang, profielen, account en andere spellen niet en kunnen niet op internet.'))),
         h('h2', { class: 'pg-h' }, T('Installed', 'Geïnstalleerd')),
         rows.length ? h('div', { class: 'pack-list' }, rows) : S.placeholder({ art: 'dice', text: T('No community games yet.', 'Nog geen communityspellen.') }),
+        more.length ? h('h2', { class: 'pg-h' }, T('To get you started', 'Om mee te beginnen')) : null,
+        more.length ? h('div', { class: 'pack-list pack-offers' }, more) : null,
         h('h2', { class: 'pg-h' }, T('Add a game', 'Spel toevoegen')),
         drop,
         h('p', { class: 'pg-note' }, T('Or get it from an address:', 'Of haal het op van een adres:')),
@@ -372,5 +405,5 @@
   // leaving the game: the frame goes, and with it everything the pack was running
   window.addEventListener('hashchange', () => { if (session && location.hash !== session.hash) { session.destroy(); session = null; } });
 
-  S.packsUi = { packs: packsScreen, pack: packScreen, dropped: () => dropped, installUrl };
+  S.packsUi = { packs: packsScreen, pack: packScreen, dropped: () => dropped, installUrl, installStarter };
 })(window.App);
