@@ -247,6 +247,10 @@
     { name: T('Blue Whales', 'Blauwe Walvissen'), emoji: '🐳', color: 'var(--p-blue)' },
     { name: T('Green Frogs', 'Groene Kikkers'), emoji: '🐸', color: 'var(--p-green)' },
     { name: T('Yellow Bees', 'Gele Bijen'), emoji: '🐝', color: 'var(--p-yellow)' },
+    { name: T('Purple Unicorns', 'Paarse Eenhoorns'), emoji: '🦄', color: 'var(--p-purple)' },
+    { name: T('Orange Tigers', 'Oranje Tijgers'), emoji: '🐯', color: 'var(--p-orange)' },
+    { name: T('Pink Octopuses', 'Roze Octopussen'), emoji: '🐙', color: 'var(--p-pink)' },
+    { name: T('Teal Turtles', 'Turquoise Schildpadden'), emoji: '🐢', color: 'var(--p-teal)' },
   ];
   const clean = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, 24);
   /* Icons to pick for a team, or type your own emoji. */
@@ -314,9 +318,9 @@
   .expl-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .expl-chip.first { border-color: var(--tc); box-shadow: inset 0 0 0 1px var(--tc); }
   .expl-empty { font-size: 13px; color: var(--muted); padding: 8px 0; }
-  .expl-count { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); }
-  .expl-count b { min-width: 1.6em; text-align: center; font-size: 18px; color: var(--ink); font-variant-numeric: tabular-nums; }
-  .expl-count .btn { width: 44px; height: 44px; padding: 0; justify-content: center; font-size: 22px; line-height: 1; }
+  .expl-count, .expl-step { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); }
+  .expl-count b, .expl-step b { min-width: 1.6em; text-align: center; font-size: 18px; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .expl-count .btn, .expl-step .btn { width: 44px; height: 44px; padding: 0; justify-content: center; font-size: 22px; line-height: 1; }
   .expl-cats { display: flex; flex-wrap: wrap; gap: 6px; }
   .expl-cat { min-height: 40px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color .15s, color .15s, border-color .15s; }
   .expl-cat[aria-pressed="true"] { background: var(--accent-soft); color: var(--ink); border-color: var(--accent); }
@@ -619,7 +623,7 @@
         return out.length >= 4 ? out.slice(0, 16) : null;
       }
       const ps = given ? ctx.players.slice(0, 16) : ctx.mode === 'solo' ? savedPlayers() : null;
-      const maxTeams = ps ? Math.min(4, Math.floor(ps.length / 2)) : 4;
+      const maxTeams = ps ? Math.min(TEAMS.length, Math.floor(ps.length / 2)) : TEAMS.length;
       let nTeams = Math.max(2, Math.min(maxTeams, +ctx.setting('teams', 2) || 2));
       const savedNames = ctx.setting('names', null);
       const names = TEAMS.map((t, i) => (Array.isArray(savedNames) && clean(savedNames[i])) || t.name);
@@ -726,11 +730,24 @@
           ctx.sfx.tap();
           drawTeams();
         }
-        const teamSeg = maxTeams > 2 ? ctx.seg([[2, '2'], [3, '3'], [4, '4']].filter((o) => o[0] <= maxTeams), nTeams, (v) => {
-          nTeams = v; ctx.setSetting('teams', v);
-          if (ps) { reSplit(); savePlayers(); }
-          drawTeams(); ctx.sfx.tap();
-        }) : null;
+        /* Number of teams: a − n + stepper (2 up to 8, or as many as the players allow). */
+        let teamSeg = null;
+        if (maxTeams > 2) {
+          const n = h('b', { 'aria-live': 'polite' }, String(nTeams));
+          const less = h('button', { type: 'button', class: 'btn', 'aria-label': T('One team fewer', 'Eén team minder'), onclick: () => setTeams(nTeams - 1) }, '−');
+          const more = h('button', { type: 'button', class: 'btn', 'aria-label': T('One team more', 'Eén team meer'), onclick: () => setTeams(nTeams + 1) }, '+');
+          const sync = () => { n.textContent = String(nTeams); less.disabled = nTeams <= 2; more.disabled = nTeams >= maxTeams; };
+          function setTeams(v) {
+            v = Math.max(2, Math.min(maxTeams, v));
+            if (v === nTeams) return;
+            nTeams = v; ctx.setSetting('teams', v);
+            if (picking >= nTeams) picking = -1;
+            if (ps) { reSplit(); savePlayers(); }
+            sync(); drawTeams(); ctx.sfx.tap();
+          }
+          sync();
+          teamSeg = h('div', { class: 'expl-step', role: 'group', 'aria-label': T('Number of teams', 'Aantal teams') }, less, n, more);
+        }
         const remount = (session) => {
           const c = App.shell.current && App.shell.current();
           if (c && c.ctx === ctx) { App.shell.unmount(); App.shell.mount(c.game, c.root, session); }
