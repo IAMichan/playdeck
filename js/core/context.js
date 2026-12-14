@@ -390,11 +390,16 @@
           cv.width = w * dpr; cv.height = hgt * dpr;
           g.setTransform(dpr, 0, 0, dpr, 0, 0);
         };
-        fit();
-        cv.style.aspectRatio = w + ' / ' + hgt;
+        /** Another logical size, for a game that fills the screen in full screen (js/games/spiral-bounce.js). */
+        const resize = (nw, nh) => {
+          w = nw; hgt = nh;
+          fit();
+          cv.style.aspectRatio = w + ' / ' + hgt;
+        };
+        resize(w, hgt);
         // convert client coords to logical coords
         const pt = (e) => { const r = cv.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * w, y: ((e.clientY - r.top) / r.height) * hgt }; };
-        return { wrap, cv, g, w, h: hgt, pt };
+        return { wrap, cv, g, w, h: hgt, pt, resize };
       },
       swipe(el, fn) {
         let sx = 0, sy = 0, active = false;

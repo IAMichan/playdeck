@@ -328,3 +328,65 @@ test('high contrast looks right in light and dark', async ({ page }) => {
     expect(c.ratio, scheme).toBeGreaterThanOrEqual(7); // WCAG AAA for the muted text
   }
 });
+
+test('in full screen Spiral Bounce fills the whole screen, in the shape of the screen', async ({ page }) => {
+  const errors = watchErrors(page);
+  await skipIntros(page);
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.goto('./#/spiral-bounce');
+  const cv = page.locator('.sb-wrap canvas');
+  await expect(cv).toBeVisible();
+  const ratio = () => cv.evaluate((c) => c.width / c.height);
+  expect(await ratio()).toBeCloseTo(360 / 560, 2);
+  await page.locator('.game-top .fs-btn').click();
+  await expect(page.locator('html')).toHaveAttribute('data-fs', '');
+  // edge to edge, no room above or below, and the scene drawn for that shape (not stretched)
+  await expect.poll(() => cv.evaluate((c) => { const r = c.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(); })).toBe('0,0,393,852');
+  await expect.poll(ratio).toBeCloseTo(393 / 852, 2);
+  await expect(page.locator('.sb-hint')).toBeHidden();
+  if (process.env.SB_SHOT) await page.screenshot({ path: process.env.SB_SHOT });
+  // and out of full screen (through the controls) the card as before
+  await page.locator('.fs-reveal').click();
+  await page.locator('.game-top .fs-btn').click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-fs', '');
+  await expect.poll(ratio).toBeCloseTo(360 / 560, 2);
+  expect(errors).toEqual([]);
+});
+
+test('in full screen a canvas game fills the screen, its background carried on to the edges', async ({ page }) => {
+  const errors = watchErrors(page);
+  await skipIntros(page);
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.goto('./#/cloud-jumper');
+  const wrap = page.locator('.cj-wrap'), cv = wrap.locator('> canvas:not(.edge-bg)');
+  await expect(cv).toBeVisible();
+  const box = (l) => l.evaluate((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(); });
+  const card = await box(cv);
+  await page.locator('.game-top .fs-btn').click();
+  await expect(page.locator('html')).toHaveAttribute('data-fs', '');
+  // the whole screen (on a phone, above its tilt switch), the scene as large as fits in the middle of it, in its own
+  // shape (360 × 560); no hint below it
+  await expect.poll(() => wrap.evaluate((w) => {
+    const r = w.getBoundingClientRect(), c = w.querySelector(':scope > canvas:not(.edge-bg)').getBoundingClientRect();
+    const near = (x, y) => Math.abs(x - y) <= 1;
+    return near(r.left, 0) && near(r.top, 0) && near(r.width, 393) && r.height > 790 && near(c.width, 393)
+      && near(c.height, 393 * 560 / 360) && near(c.top - r.top, r.bottom - c.bottom);
+  })).toBe(true);
+  await expect(page.locator('.cj-hint')).toBeHidden();
+  // above and below the scene its sky and its grass, not the page
+  const edge = wrap.locator('> .edge-bg');
+  await expect(edge).toHaveCount(1);
+  await page.mouse.click(196, 500);
+  await expect.poll(() => edge.evaluate((c) => {
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, at = (y) => { const i = (y * c.width + 5) * 4; return d[i + 3] === 255 && d[i + 2] > d[i]; };
+    const g = (y) => { const i = (y * c.width + 5) * 4; return d[i + 3] === 255 && d[i + 1] > d[i] && d[i + 1] > d[i + 2]; };
+    return at(2) && g(c.height - 3); // blue at the top, green at the bottom
+  })).toBe(true);
+  // and out of full screen the card as before
+  await page.locator('.fs-reveal').click();
+  await page.locator('.game-top .fs-btn').click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-fs', '');
+  await expect(edge).toHaveCount(0);
+  await expect.poll(() => box(cv)).toBe(card);
+  expect(errors).toEqual([]);
+});
