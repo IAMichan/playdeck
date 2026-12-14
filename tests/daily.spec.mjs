@@ -55,6 +55,27 @@ test('a daily attempt counts once: quitting and starting again does not give a f
   expect(errors).toEqual([]);
 });
 
+test('back from a daily game returns to the screen it was opened from', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.route('**/rest/v1/**', (r) => r.abort('internetdisconnected'));
+  await skipIntros(page);
+  await page.goto('./#/');
+  const id = await page.evaluate(() => App.progress.dailyGames()[0].id);
+  // from Play (the Today path) back goes home
+  await page.evaluate((g) => App.go('#/daily/' + g), id);
+  await expect(page).toHaveURL(new RegExp('#/daily/' + id + '$'));
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page).toHaveURL(/#\/$/);
+  // from the challenge screen back goes there
+  await page.evaluate(() => App.go('#/daily'));
+  await expect(page.locator('.daily-row')).toHaveCount(3);
+  await page.locator('.daily-row').first().click();
+  await expect(page).toHaveURL(/#\/daily\/[a-z0-9-]+$/);
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page).toHaveURL(/#\/daily$/);
+  expect(errors).toEqual([]);
+});
+
 test('resuming a saved daily attempt keeps its clock', async ({ page }) => {
   await skipIntros(page);
   await page.goto('./#/daily');
