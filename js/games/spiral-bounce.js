@@ -11,8 +11,15 @@
   .sb-wrap .overlay h3 { font-family: var(--round, var(--font)); font-weight: 900; }
   .sb-wrap .overlay p { color: #5b5560; }
   .sb-hint { font-size: 13px; color: var(--muted); text-align: center; }
+  /* full screen: the tower from edge to edge, the scene as large as the screen (the canvas takes its shape, see fill()).
+     The HUD sits a little lower there, under the notch and the corner button. */
+  :root[data-fs] .sb-wrap { position: fixed; inset: 0; z-index: 30; width: 100%; max-width: none; min-width: 0; height: 100%;
+    border: 0; border-radius: 0; box-shadow: none; }
+  :root[data-fs] .sb-wrap canvas { height: 100%; }
+  :root[data-fs] .sb-hint { display: none; }
+  .sb-safe { position: fixed; top: 0; padding-top: env(safe-area-inset-top, 0px); visibility: hidden; pointer-events: none; }
   `;
-  const W = 360, H = 560, CX = W / 2;
+  const W0 = 360, H0 = 560; // the scene outside full screen; in full screen one side stays this, the other grows
   const R_OUT = 124, R_IN = 30, TH = 20, D = 124, N = 12, BR = 12;
   const RB = (R_IN + R_OUT) / 2 + 4; // the ball's distance from the middle of the tower
   const S = (Math.PI * 2) / N, TAU = Math.PI * 2;
@@ -53,6 +60,7 @@
   App.register({
     id: 'spiral-bounce', name: T('Spiral Bounce', 'Spiraalstuiter'), cat: 'arcade',
     by: 'IAMichan', added: '2026-12-11',
+    changes: [{ by: 'IAMichan', date: '2026-12-14', what: T('In full screen the tower fills the whole screen.', 'In volledig scherm vult de toren het hele scherm.') }],
     desc: T('Turn the tower and let the ball bounce down through the gaps. Stay off the red!', 'Draai de toren en laat de bal door de gaten naar beneden stuiteren. Blijf van het rood af!'),
     tags: 'bal stuiteren toren draaien spiraal vallen ball bounce tower helix spin drop fall',
     daily: true,
@@ -101,9 +109,28 @@
       const bar = ctx.bar(items);
       root.appendChild(bar);
       if (!lvl && (!ctx.locked || 'level' in ctx.session.options)) root.appendChild(h('div', { class: 'g-row' }, [ctx.optionSeg('level', [['easy', T('Easy', 'Makkelijk')], ['normal', T('Normal', 'Normaal')], ['hard', T('Hard', 'Moeilijk')]], 'normal')]));
-      const { wrap, cv, g, pt } = ctx.canvas(W, H);
+      let W = W0, H = H0, CX = W0 / 2, top = 0; // top: the HUD lower in full screen, under the notch and the corner button
+      const { wrap, cv, g, pt, resize } = ctx.canvas(W, H);
       wrap.classList.add('sb-wrap');
+      wrap.dataset.fill = 'own'; // full screen: the scene in the shape of the screen, see fill() (not the shell's edge to edge)
       root.appendChild(h('div', { class: 'sb-hint' }, T('Drag to turn the tower, or use the arrow keys', 'Sleep om de toren te draaien, of gebruik de pijltjestoetsen')));
+      const safe = h('div', { class: 'sb-safe', 'aria-hidden': 'true' });
+      root.appendChild(safe);
+      /** In full screen the scene takes the shape of the screen: the narrow side keeps its size, the other grows. */
+      function fill() {
+        let w = W0, hh = H0, t = 0;
+        if (App.fullscreen && App.fullscreen.active() && wrap.clientWidth > 0 && wrap.clientHeight > 0) {
+          const s = Math.min(wrap.clientWidth / W0, wrap.clientHeight / H0);
+          w = Math.round(wrap.clientWidth / s);
+          hh = Math.round(wrap.clientHeight / s);
+          t = Math.round((parseFloat(getComputedStyle(safe).paddingTop) || 0) / s) + 40;
+        }
+        const was = top;
+        top = t;
+        if (w !== W || hh !== H) { W = w; H = hh; CX = W / 2; resize(W, H); }
+        cam += was - top;
+        draw();
+      }
 
       const calm = App.reducedMotion();
       // scenery and splashes only: their own little generator, so the seeded tower is the same for everyone
@@ -160,7 +187,7 @@
       const grav = () => ctx.tune('grav'), bounceV = () => Math.sqrt(2 * grav() * ctx.tune('bounce'));
       let rot = 0, next = 0, state = 'ready', score = 0, stage = 1, fall = 0, bestFall = 0, smashes = 0, bounces = 0, passedInStage = 0;
       const ball = { y: rings[0].y, vy: -bounceV(), sq: 0 };
-      let cam = rings[0].y - 240, shake = 0, pop = null, bits = [], trail = [], floats = [], stageT = 0;
+      let cam = rings[0].y - 240 - top, shake = 0, pop = null, bits = [], trail = [], floats = [], stageT = 0;
       const segAt = (r) => { const a = (((-(rot + r.off)) % TAU) + TAU) % TAU; return Math.floor(a / S) % N; };
       const smashing = () => fall >= ctx.tune('smash');
 
@@ -313,7 +340,7 @@
         if (pop) { pop.t -= dt * 1.3; if (pop.t <= 0) pop = null; }
         for (const f of floats) f.t -= dt * 1.4;
         floats = floats.filter((f) => f.t > 0);
-        const camT = ball.y - 190;
+        const camT = ball.y - 190 - top;
         if (camT > cam) cam = calm ? camT : cam + (camT - cam) * Math.min(1, dt * 7);
         draw();
       });
@@ -323,7 +350,7 @@
       /* Perspective: the camera looks down on the tower, so a ring lower on the screen is farther away (smaller) and
          seen more from above (a rounder ellipse). Both change linearly with the height on the screen, so the pillar is
          a straight, tapering column. */
-      const depth = (sy) => Math.max(-0.5, Math.min(1.4, (sy - 150) / H));
+      const depth = (sy) => Math.max(-0.5, Math.min(1.4, (sy - 150 - top) / H0));
       function scaleAt(sy) { return 1.05 - 0.2 * depth(sy); }
       function tiltAt(sy) { return 0.26 + 0.2 * depth(sy); }
       // colours: mix towards white ('w') or ink ('k'), remembered because they are asked for every frame
@@ -459,7 +486,7 @@
           }
         }
       }
-      const SKY_SEED = Array.from({ length: 6 }, (_, i) => ({ x: 20 + i * 64 + fx() * 30, w: 10 + fx() * 14, o: fx() * 300 }));
+      const SKY_SEED = Array.from({ length: 6 }, (_, i) => ({ f: (20 + i * 64 + fx() * 30) / W0, w: 10 + fx() * 14, o: fx() * 300 }));
       function pillar() {
         const y0 = -20, y1 = H + 20, w0 = R_IN * scaleAt(y0), w1 = R_IN * scaleAt(y1);
         const pg = g.createLinearGradient(CX - R_IN, 0, CX + R_IN, 0);
@@ -488,10 +515,11 @@
         g.fillStyle = glow; g.fillRect(0, 0, W, H);
         // far-away towers, moving slower than ours
         for (const t of SKY_SEED) {
-          if (Math.abs(t.x - CX) < 70) continue;
+          const x = t.f * W;
+          if (Math.abs(x - CX) < 70) continue;
           g.fillStyle = 'rgba(251,246,234,.05)';
-          g.fillRect(t.x - t.w / 2, 0, t.w, H);
-          for (let y = ((t.o - cam * 0.35) % 90 + 90) % 90 - 20; y < H; y += 90) { g.beginPath(); g.ellipse(t.x, y, t.w * 2.2, t.w * 0.55, 0, 0, TAU); g.fill(); }
+          g.fillRect(x - t.w / 2, 0, t.w, H);
+          for (let y = ((t.o - cam * 0.35) % 90 + 90) % 90 - 20; y < H; y += 90) { g.beginPath(); g.ellipse(x, y, t.w * 2.2, t.w * 0.55, 0, 0, TAU); g.fill(); }
         }
         g.save();
         if (shake > 0) g.translate(Math.sin(shake * 40) * shake * 5, 0);
@@ -524,7 +552,7 @@
         g.globalAlpha = 0.75; g.fillStyle = fog; g.fillRect(0, H * 0.62, W, H * 0.38); g.globalAlpha = 1;
         // the score, the stage and how far down you are
         hud();
-        if (pop) outlined(pop.text, W / 2, 158 - (calm ? 0 : (1 - pop.t) * 20), 26, '#F2C641');
+        if (pop) outlined(pop.text, W / 2, top + 158 - (calm ? 0 : (1 - pop.t) * 20), 26, '#F2C641');
         if (stageT > 0) { g.globalAlpha = Math.min(1, stageT); outlined(T('Stage ', 'Etappe ') + stage, W / 2, H / 2 - 70, 34, PAPER); g.globalAlpha = 1; }
       }
       function drawBall() {
@@ -563,7 +591,7 @@
         const cur = rings[next] || rings[rings.length - 1];
         const len = lvl ? lvN : stageLen(stage), done = lvl ? Math.min(next, lvN) : Math.min(passedInStage, len - 1);
         const f = Math.max(0, Math.min(1, done / Math.max(1, len - 1)));
-        const x0 = 64, x1 = W - 64, y = 26, bh = 14;
+        const x0 = CX - 116, x1 = CX + 116, y = top + 26, bh = 14;
         // the progress track: a pill in the house style
         g.fillStyle = 'rgba(35,31,42,.35)'; rrect(x0, y - bh / 2 + 3, x1 - x0, bh, bh / 2); g.fill();
         g.fillStyle = 'rgba(251,246,234,.9)'; rrect(x0, y - bh / 2, x1 - x0, bh, bh / 2); g.fill();
@@ -584,18 +612,25 @@
         if (lvl) { badge(x0 - 24, String(ctx.session.level || 1), true); badge(x1 + 24, '★', false); }
         else { badge(x0 - 24, String(stage), true); badge(x1 + 24, String(stage + 1), false); }
         if (state === 'ready') return;
-        outlined(String(score), W / 2, 92, 46, PAPER);
+        outlined(String(score), W / 2, top + 92, 46, PAPER);
         if (state === 'play' && fall >= 2) {
           const text = (smashing() ? T('Smash ×', 'Doorbraak ×') : T('Fall ×', 'Val ×')) + fall;
           g.font = '900 14px ' + FONT;
           const w = g.measureText(text).width + 22;
-          g.fillStyle = 'rgba(35,31,42,.35)'; rrect(W / 2 - w / 2, 106 + 3, w, 24, 12); g.fill();
-          g.fillStyle = smashing() ? '#F2C641' : PAPER; rrect(W / 2 - w / 2, 106, w, 24, 12); g.fill();
+          g.fillStyle = 'rgba(35,31,42,.35)'; rrect(W / 2 - w / 2, top + 106 + 3, w, 24, 12); g.fill();
+          g.fillStyle = smashing() ? '#F2C641' : PAPER; rrect(W / 2 - w / 2, top + 106, w, 24, 12); g.fill();
           g.strokeStyle = K; g.lineWidth = 2; g.stroke();
-          g.fillStyle = K; g.textAlign = 'center'; g.fillText(text, W / 2, 123);
+          g.fillStyle = K; g.textAlign = 'center'; g.fillText(text, W / 2, top + 123);
         }
       }
-      draw();
+      // in and out of full screen, and a phone turned or its browser bars sliding away: the scene follows the screen
+      if (typeof ResizeObserver === 'function') {
+        const ro = new ResizeObserver(() => requestAnimationFrame(fill));
+        ro.observe(wrap);
+        ctx.cleanup(() => ro.disconnect());
+      }
+      ctx.on(window, 'resize', fill);
+      fill();
     },
   });
 })();

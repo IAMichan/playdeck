@@ -69,12 +69,230 @@
     const board = !best.matches(SETUP) && !best.querySelector(SETUP);
     return board && r.width >= SPLIT_MIN && r.height >= 120 && !best.matches('.g-bar, .mode-banner') && r.height <= r.width * 1.7 && area >= all * 0.4 ? best : null;
   }
+  /* ---------- a canvas game from edge to edge ----------
+     In full screen a game drawn on a canvas (ctx.canvas) takes the whole screen, without the page around it. Its
+     scene keeps its size and shape, as large as fits and in the middle, so the game plays the same and taps land
+     where they look. The room around it shows the game's own background, carried on to the edges of the screen:
+     whatever the game draws over the whole width or height of its scene (a sky, a table, a floor, a picture) is
+     drawn again on a canvas behind it (data-edge), stretched to the edges, while the game draws. A game that draws
+     more of its world for the shape of the screen does that itself, with data-fill="own" on its canvas-wrap
+     (js/games/spiral-bounce.js). */
+  const fillers = new WeakMap(), filling = new Set();
+  let safeProbe = null;
+  function insets() {
+    if (!safeProbe) {
+      safeProbe = doc.createElement('div');
+      safeProbe.style.cssText = 'position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;'
+        + 'padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+      doc.body.appendChild(safeProbe);
+    }
+    const cs = getComputedStyle(safeProbe), n = (v) => parseFloat(v) || 0;
+    return { t: n(cs.paddingTop), r: n(cs.paddingRight), b: n(cs.paddingBottom), l: n(cs.paddingLeft) };
+  }
+  /** Does a picture change much along its edges? Measured once per picture (a background is drawn every frame). */
+  const looks = new WeakMap();
+  let probe = null;
+  function textured(img, sx, sy, sw, sh) {
+    const key = [sx, sy, sw, sh, img.width, img.height].join();
+    const known = looks.get(img);
+    if (known && known.key === key) return known.val;
+    let val = false;
+    try {
+      const N = 32;
+      probe = probe || doc.createElement('canvas');
+      probe.width = probe.height = N;
+      const p = probe.getContext('2d', { willReadFrequently: true });
+      p.clearRect(0, 0, N, N);
+      p.drawImage(img, sx, sy, sw, sh, 0, 0, N, N);
+      const d = p.getImageData(0, 0, N, N).data;
+      const lum = (x, y) => { const i = (y * N + x) * 4; return 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]; };
+      const rough = (f) => { let s = 0; for (let t = 1; t < N; t++) s += Math.abs(f(t) - f(t - 1)); return s / (N - 1); };
+      // the outer rows and columns: how much the colour jumps from one point to the next (a gradient barely does)
+      val = Math.max(rough((t) => lum(t, 0)), rough((t) => lum(t, N - 1)), rough((t) => lum(0, t)), rough((t) => lum(N - 1, t))) > 6;
+    } catch { /* a picture from elsewhere can't be read: stretched */ }
+    looks.set(img, { key, val });
+    return val;
+  }
+  function filler(wrap, cv) {
+    const g = cv.getContext('2d');
+    if (!g) return null;
+    const bg = doc.createElement('canvas');
+    bg.className = 'edge-bg';
+    bg.setAttribute('aria-hidden', 'true');
+    const b = bg.getContext('2d');
+    let on = false, k = 1, left = 0, top = 0, cw = 0, ch = 0, dpr = 1, kept = null, path = [];
+    const STYLE = ['position', 'left', 'top', 'width', 'height'];
+    /** A rect in the game's units: does it span the scene's width or height? Then where it goes, in the room of the
+        wrapper, with b set to draw in the game's units there. */
+    function reach(x, y, w, hh) {
+      const m = g.getTransform();
+      if (Math.abs(m.b) > 1e-6 || Math.abs(m.c) > 1e-6 || !m.a || !m.d) return null; // turned: not a background
+      let x0 = m.a * x + m.e, x1 = m.a * (x + w) + m.e, y0 = m.d * y + m.f, y1 = m.d * (y + hh) + m.f;
+      if (x0 > x1) [x0, x1] = [x1, x0];
+      if (y0 > y1) [y0, y1] = [y1, y0];
+      const W = cv.width, H = cv.height, e = Math.max(2, Math.min(W, H) * 0.02); // (a screen shake moves it a little)
+      const L = x0 <= e, R = x1 >= W - e, T = y0 <= e, B = y1 >= H - e;
+      if (!((L && R) || (T && B))) return null;
+      b.setTransform(dpr * k * m.a, 0, 0, dpr * k * m.d, dpr * (left + k * m.e), dpr * (top + k * m.f));
+      b.globalAlpha = g.globalAlpha;
+      b.globalCompositeOperation = g.globalCompositeOperation;
+      b.fillStyle = g.fillStyle;
+      // the wrapper's edges (css px) in the game's units
+      const ux = (X) => ((X - left) / k - m.e) / m.a, uy = (Y) => ((Y - top) / k - m.f) / m.d;
+      const X0 = L ? 0 : left + x0 * k, X1 = R ? cw : left + x1 * k, Y0 = T ? 0 : top + y0 * k, Y1 = B ? ch : top + y1 * k;
+      const a = ux(X0), c = ux(X1), d = uy(Y0), f = uy(Y1);
+      return { x: Math.min(a, c), y: Math.min(d, f), w: Math.abs(c - a), h: Math.abs(f - d), L, R, T, B, up: m.a > 0 && m.d > 0 };
+    }
+    function rect(kind, x, y, w, hh) {
+      const r = reach(x, y, w, hh);
+      if (r) b[kind](r.x, r.y, r.w, r.h);
+    }
+    /** A picture: drawn where it is, its outer rows and columns stretched to the edges (a, the room it may fill). */
+    function stretch(img, sx, sy, sw, sh, dx, dy, dw, dh, a) {
+      const x1 = dx + dw, y1 = dy + dh, ax1 = a.x + a.w, ay1 = a.y + a.h, sr = sx + sw - 1, sb = sy + sh - 1;
+      b.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+      const part = (px, py, pw, ph, qx, qy, qw, qh) => { if (qw > 0.01 && qh > 0.01) b.drawImage(img, px, py, pw, ph, qx, qy, qw, qh); };
+      if (a.L) part(sx, sy, 1, sh, a.x, dy, dx - a.x, dh);
+      if (a.R) part(sr, sy, 1, sh, x1, dy, ax1 - x1, dh);
+      if (a.T) part(sx, sy, sw, 1, dx, a.y, dw, dy - a.y);
+      if (a.B) part(sx, sb, sw, 1, dx, y1, dw, ay1 - y1);
+      if (a.L && a.T) part(sx, sy, 1, 1, a.x, a.y, dx - a.x, dy - a.y);
+      if (a.R && a.T) part(sr, sy, 1, 1, x1, a.y, ax1 - x1, dy - a.y);
+      if (a.L && a.B) part(sx, sb, 1, 1, a.x, y1, dx - a.x, ay1 - y1);
+      if (a.R && a.B) part(sr, sb, 1, 1, x1, y1, ax1 - x1, ay1 - y1);
+    }
+    /** A textured picture (grass, a maze): mirrored copies outward from its edges instead, as stretched rows would
+        show as streaks; blurred and a little darker, so they read as the world around the game, not more of it to
+        play. Made once and then reused (a background is drawn every frame), again after a second for a picture
+        that changes. */
+    let echo = null;
+    function reflect(img, sx, sy, sw, sh, dx, dy, dw, dh, a) {
+      const i0 = a.L ? Math.floor((a.x - dx) / dw) : 0, i1 = a.R ? Math.ceil((a.x + a.w - dx) / dw) - 1 : 0;
+      const j0 = a.T ? Math.floor((a.y - dy) / dh) : 0, j1 = a.B ? Math.ceil((a.y + a.h - dy) / dh) - 1 : 0;
+      if ((i1 - i0 + 1) * (j1 - j0 + 1) > 49) return stretch(img, sx, sy, sw, sh, dx, dy, dw, dh, a);
+      const m = b.getTransform(), now = performance.now();
+      const key = [sx, sy, sw, sh, dx, dy, dw, dh, a.x, a.y, a.w, a.h, m.a, m.d, m.e, m.f, bg.width, bg.height].join();
+      if (!echo || echo.img !== img || echo.key !== key || now - echo.at > 1000) {
+        const make = (c) => { c = c || doc.createElement('canvas'); c.width = bg.width; c.height = bg.height; return c; };
+        const flat = make(echo && echo.flat), out = make(echo && echo.out);
+        const f = flat.getContext('2d'), o = out.getContext('2d');
+        f.setTransform(m);
+        for (let i = i0; i <= i1; i++) {
+          for (let j = j0; j <= j1; j++) {
+            const fx = i % 2 ? -1 : 1, fy = j % 2 ? -1 : 1, tx = dx + i * dw, ty = dy + j * dh;
+            f.save();
+            f.translate(fx < 0 ? tx + dw : tx, fy < 0 ? ty + dh : ty);
+            f.scale(fx, fy);
+            f.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh);
+            f.restore();
+          }
+        }
+        o.filter = 'blur(' + Math.round(6 * dpr) + 'px)';
+        o.drawImage(flat, 0, 0);
+        o.filter = 'none';
+        o.setTransform(m);
+        o.fillStyle = 'rgba(20, 16, 28, .22)';
+        o.fillRect(a.x, a.y, a.w, a.h);
+        echo = { img, key, at: now, flat, out };
+      }
+      b.save();
+      b.setTransform(1, 0, 0, 1, 0, 0);
+      b.drawImage(echo.out, 0, 0);
+      b.restore();
+      b.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+    }
+    function image(args) {
+      const img = args[0], iw = img.videoWidth || img.naturalWidth || img.width, ih = img.videoHeight || img.naturalHeight || img.height;
+      let sx = 0, sy = 0, sw = iw, sh = ih, dx, dy, dw = iw, dh = ih;
+      if (args.length === 3) [, dx, dy] = args;
+      else if (args.length === 5) [, dx, dy, dw, dh] = args;
+      else if (args.length === 9) [, sx, sy, sw, sh, dx, dy, dw, dh] = args;
+      else return;
+      if (!(iw > 0 && ih > 0 && sw >= 1 && sh >= 1 && dw > 0 && dh > 0)) return;
+      const r = reach(dx, dy, dw, dh);
+      if (r && r.up) (textured(img, sx, sy, sw, sh) ? reflect : stretch)(img, sx, sy, sw, sh, dx, dy, dw, dh, r);
+    }
+    const draw = { fillRect: g.fillRect, clearRect: g.clearRect, drawImage: g.drawImage };
+    g.fillRect = function (x, y, w, hh) { draw.fillRect.call(g, x, y, w, hh); if (on) try { rect('fillRect', x, y, w, hh); } catch { /* never in the game's way */ } };
+    g.clearRect = function (x, y, w, hh) { draw.clearRect.call(g, x, y, w, hh); if (on) try { rect('clearRect', x, y, w, hh); } catch { /* idem */ } };
+    g.drawImage = function (...args) { draw.drawImage.apply(g, args); if (on) try { image(args); } catch { /* idem */ } };
+    function layout() {
+      if (!on || !wrap.isConnected) return;
+      cw = wrap.clientWidth; ch = wrap.clientHeight;
+      if (!cw || !ch || !cv.width || !cv.height) return;
+      // the scene clear of a notch and rounded corners; the background goes under them
+      const s = insets(), aw = Math.max(1, cw - s.l - s.r), ah = Math.max(1, ch - s.t - s.b);
+      k = Math.min(aw / cv.width, ah / cv.height);
+      left = s.l + (aw - cv.width * k) / 2;
+      top = s.t + (ah - cv.height * k) / 2;
+      Object.assign(cv.style, { position: 'absolute', left: left + 'px', top: top + 'px', width: cv.width * k + 'px', height: cv.height * k + 'px' });
+      dpr = Math.min(2, devicePixelRatio || 1); // (a background needs less detail than the game)
+      const bw = Math.round(cw * dpr), bh = Math.round(ch * dpr);
+      if (bg.width === bw && bg.height === bh) return;
+      bg.width = bw; bg.height = bh;
+      // until the game draws again (a game that waits for a move), the edges of what it shows now
+      b.setTransform(dpr, 0, 0, dpr, 0, 0);
+      b.globalAlpha = 1;
+      b.globalCompositeOperation = 'source-over';
+      stretch(cv, 0, 0, cv.width, cv.height, left, top, cv.width * k, cv.height * k, { x: 0, y: 0, w: cw, h: ch, L: true, R: true, T: true, B: true });
+    }
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => requestAnimationFrame(layout)) : null;
+    // a game that sets the size of its canvas itself (turned on a wide screen, say)
+    const mo = new MutationObserver(() => requestAnimationFrame(layout));
+    return {
+      wrap,
+      set(v) {
+        if (v === on) { if (v) layout(); return; }
+        on = v;
+        const stage = wrap.closest('.stage');
+        if (on) {
+          path = [];
+          for (let el = wrap.parentElement; el && el !== stage; el = el.parentElement) path.push(el);
+          kept = STYLE.map((p) => cv.style.getPropertyValue(p));
+          wrap.insertBefore(bg, cv);
+          ro?.observe(wrap);
+          mo.observe(cv, { attributes: true, attributeFilter: ['width', 'height'] });
+        } else {
+          bg.remove();
+          ro?.disconnect();
+          mo.disconnect();
+          if (kept) STYLE.forEach((p, i) => (kept[i] ? cv.style.setProperty(p, kept[i]) : cv.style.removeProperty(p)));
+          bg.width = bg.height = 0;
+        }
+        wrap.toggleAttribute('data-edge', on);
+        path.forEach((el) => el.toggleAttribute('data-edge-path', on));
+        stage?.toggleAttribute('data-edge', on);
+        if (on) layout();
+      },
+    };
+  }
+  /** In full screen, the one canvas of the game in the stage from edge to edge; everywhere else as the game made it. */
+  function fillCanvases(stage) {
+    let wraps = [];
+    if (stage && FS.active() && S.current()) {
+      wraps = [...stage.querySelectorAll('.canvas-wrap')].filter((w) => w.dataset.fill !== 'own' && w.querySelector(':scope > canvas') && w.getClientRects().length);
+      if (wraps.length !== 1) wraps = [];
+    }
+    for (const f of [...filling]) {
+      if (wraps.includes(f.wrap) && f.wrap.isConnected) continue;
+      f.set(false);
+      filling.delete(f);
+    }
+    for (const wrap of wraps) {
+      if (!fillers.has(wrap)) fillers.set(wrap, filler(wrap, wrap.querySelector(':scope > canvas')));
+      const f = fillers.get(wrap);
+      if (!f) continue;
+      filling.add(f);
+      f.set(true);
+    }
+  }
   function fitStage() {
     fitQueued = 0;
     const stage = doc.querySelector('.game-main:not(.has-sandbox) > .stage:not(.mk-stage)');
     if (stage !== fitStageEl) watchStage(stage);
+    fillCanvases(stage);
     if (!stage) return;
-    const on = !!S.current() && (FS.active() || shortScreen()) && !stage.querySelector('[data-fit-self]'); // (a game with its own layout for this)
+    const on = !!S.current() && (FS.active() || shortScreen()) && !stage.querySelector('[data-fit-self], [data-edge]'); // (a game with its own layout for this)
     const root = doc.scrollingElement || html, y = root.scrollTop;
     fitting = true;
     unfit(stage);
@@ -260,6 +478,22 @@
   :root[data-fs] .game-main > .stage { padding: calc(8px + var(--safe-t)) 56px calc(8px + var(--safe-b)); }
   :root[data-fs][data-fs-ui] .game-main .stage .g-bar { top: calc(60px + var(--safe-t)); }
 }
+/* a canvas game from edge to edge (data-edge, see fillCanvases): the stage as tall as the screen, the canvas-wrap
+   (and what holds it) taking the room the rest of the game leaves, without its card; the scene placed in it from
+   the script, the background canvas behind it */
+:root[data-fs] .game-main > .stage[data-edge] { height: 100vh; height: 100dvh; padding: 0; gap: 0; justify-content: flex-start; overflow: hidden; }
+:root[data-fs] .stage [data-edge-path] { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-self: stretch;
+  width: 100% !important; max-width: none !important; height: auto !important; margin: 0 !important; padding: 0 !important; }
+:root[data-fs] .canvas-wrap[data-edge] { flex: 1 1 0; min-height: 0; align-self: stretch; width: 100% !important; max-width: none !important;
+  height: auto !important; aspect-ratio: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important;
+  border-radius: 0 !important; box-shadow: none !important; transform: none !important; }
+:root[data-fs] .canvas-wrap[data-edge] > canvas { max-width: none; max-height: none; aspect-ratio: auto; margin: 0 !important;
+  border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+/* the keys to press, under the game: they would take a strip of page there */
+:root[data-fs] .stage[data-edge] > [class*="-hint"]:not(:has(button, input, select, a)),
+:root[data-fs] .stage[data-edge] [data-edge-path] > [class*="-hint"]:not(:has(button, input, select, a)) { display: none !important; }
+:root[data-fs] .canvas-wrap[data-edge] > .overlay { inset: 0 !important; border-radius: 0 !important; }
+:root[data-fs] .canvas-wrap[data-edge] > .edge-bg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 /* nothing to come back from outside a game (it leaves full screen on its own, this is only a safety net) */
 :root[data-fs] body:not(:has(.game-main)) .fs-reveal { display: none; }
 /* Side by side (data-split on the stage, or on the one container a game puts everything in): the play area
