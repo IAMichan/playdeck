@@ -262,3 +262,25 @@ test('remembers the players and their teams for the next game', async ({ page })
   await expect(page.locator('.expl-count')).toHaveCount(2);
   expect(errors).toEqual([]);
 });
+
+test('more than four teams: the team stepper goes up to eight', async ({ page }) => {
+  const errors = watchErrors(page);
+  await open(page, { mode: 'solo', seed: 3 });
+  const teamsEl = page.locator('.expl-team');
+  await expect(teamsEl).toHaveCount(2);
+  const fewer = page.getByRole('button', { name: 'One team fewer' });
+  const more = page.getByRole('button', { name: 'One team more' });
+  await expect(fewer).toBeDisabled();
+  for (let i = 0; i < 6; i++) await more.click();
+  await expect(teamsEl).toHaveCount(8);
+  await expect(more).toBeDisabled();
+  await expect(teamsEl.nth(7).locator('input')).toHaveValue('Teal Turtles');
+  await fewer.click();
+  await expect(teamsEl).toHaveCount(7);
+  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await page.getByRole('button', { name: 'Overview' }).click();
+  await expect(page.locator('.wiz-sum').first()).toContainText('🐙 Pink Octopuses (2)');
+  await page.getByRole('button', { name: 'Start the game' }).click();
+  await expect(page.locator('.expl-banner b')).toHaveText('Red Foxes');
+  expect(errors).toEqual([]);
+});

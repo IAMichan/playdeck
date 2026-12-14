@@ -87,3 +87,34 @@ test('search: a count while typing, a clear button, Escape clears, and a way on 
   await expect(input).toBeFocused();
   expect(errors).toEqual([]);
 });
+
+test('back from a game returns to the same spot on the home screen, not the top', async ({ page }) => {
+  const errors = watchErrors(page);
+  await skipIntros(page);
+  await page.goto('./#/');
+  await expect(page.locator('.home .shelves .shelf').first()).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 900));
+  // a game tile in the middle of the screen, well away from the top bar and the tab bar
+  const id = await page.evaluate(() => {
+    const mid = innerHeight / 2;
+    const tiles = [...document.querySelectorAll('.home .shelves .shelf-row > *')];
+    const t = tiles.find((el) => { const r = el.getBoundingClientRect(); return r.top > mid - 250 && r.bottom < mid + 250 && r.left >= 0 && r.right <= innerWidth; });
+    return t.dataset.warm;
+  });
+  const card = page.locator(`#app .home .shelves .tile[data-warm="${id}"]`).first();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
+  // where the tile stands on the screen: back home it should stand there again
+  const spot = () => card.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  const before = await spot();
+  await card.click();
+  await expect(page.locator('.game-title b')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#app .home')).toBeVisible();
+  await expect.poll(spot).toBeCloseTo(before, -1);
+  // the back button in the game does the same as the browser's
+  await card.click();
+  await page.locator('.topbar .icon-btn[aria-label="Back"]').click();
+  await expect(page.locator('#app .home')).toBeVisible();
+  await expect.poll(spot).toBeCloseTo(before, -1);
+  expect(errors).toEqual([]);
+});

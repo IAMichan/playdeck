@@ -266,7 +266,7 @@
   .mm-b { background-color: var(--p-navy); background-image: ${BACK}; background-size: var(--mm-pat) var(--mm-pat); background-position: center; transition: transform .15s var(--ease), box-shadow .15s; }
   .mm-b::before { content: ""; position: absolute; inset: 5px; border-radius: 6px; border: 1.5px solid #F6EBD3; opacity: .85; }
   .mm-b::after { content: ""; width: 38%; aspect-ratio: 1; background: ${EMBLEM} center / contain no-repeat; }
-  .mm-c:not(.up):hover .mm-b { transform: translateY(-2px); box-shadow: 0 5px 0 var(--ill-shadow); }
+  @media (hover: hover) { .mm-c:not(.up):hover .mm-b { transform: translateY(-2px); box-shadow: 0 5px 0 var(--ill-shadow); } }
   .mm-c:not(.up):active .mm-in { transform: scale(.96); }
   .mm-f { background: var(--p-paper); transform: rotateY(180deg); overflow: hidden; }
   .mm-f::before { content: ""; position: absolute; width: 74%; aspect-ratio: 1; border-radius: 50%; background: color-mix(in srgb, var(--tint) 20%, var(--p-paper)); }

@@ -1012,7 +1012,7 @@
   /* places and people: tiles that open a page */
   .dt-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
   .dt-tile { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 12px; align-items: center; align-content: start; padding: 12px 14px; border: 2px solid var(--edge); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--toy); transition: transform .12s var(--ease), box-shadow .12s var(--ease); }
-  .dt-tile:hover { transform: translateY(-2px); box-shadow: var(--toy-up); }
+  @media (hover: hover) { .dt-tile:hover { transform: translateY(-2px); box-shadow: var(--toy-up); } }
   .dt-tile:active { transform: translateY(3px); box-shadow: none; }
   .dt-tile:focus-visible { outline: 3px solid var(--c-puzzle); outline-offset: 2px; }
   .dt-tile > .dt-ic, .dt-tile > .dt-ava { grid-row: 1 / span 3; align-self: start; }

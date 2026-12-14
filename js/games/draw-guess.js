@@ -95,7 +95,7 @@
   /* the same mode cards as the board games' start screen (.tb-mode) */
   .dg-mode { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border-radius: var(--r); border: 2px solid var(--edge); box-shadow: var(--toy, 0 3px 0 var(--edge)); background: var(--surface); cursor: pointer; text-align: left; font: inherit; color: var(--ink);
     transition: transform .14s var(--ease), box-shadow .14s var(--ease); }
-  .dg-mode:hover { transform: translateY(-2px); box-shadow: var(--toy-up, 0 5px 0 var(--edge)); }
+  @media (hover: hover) { .dg-mode:hover { transform: translateY(-2px); box-shadow: var(--toy-up, 0 5px 0 var(--edge)); } }
   .dg-mode:active { transform: translateY(3px); box-shadow: none; }
   .dg-mode .ui-art { width: 46px; height: 46px; flex: none; }
   .dg-mode > div { flex: 1; min-width: 0; }

@@ -57,7 +57,7 @@
 .lp-tiles .gi.art.lp-tile { width: auto; height: auto; aspect-ratio: 1; animation: lp-pop .45s var(--ease) both; animation-delay: calc(var(--i) * 40ms); }
 .lp-tile-link { display: block; aspect-ratio: 1; border-radius: 22%; transition: transform .14s var(--ease); }
 .lp-tile-link:nth-child(odd) { translate: 0 8px; }
-.lp-tile-link:hover { transform: translateY(-4px) rotate(-4deg) scale(1.06); }
+@media (hover: hover) { .lp-tile-link:hover { transform: translateY(-4px) rotate(-4deg) scale(1.06); } }
 .lp-tile-link:active { transform: translateY(2px) scale(.95); }
 .lp-tile-link .gi.art.lp-tile { width: 100%; height: 100%; }
 .lp-tiles .gi.art svg { filter: drop-shadow(0 4px 0 rgba(35, 31, 42, .35)); }
