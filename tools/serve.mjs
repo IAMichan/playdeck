@@ -7,14 +7,35 @@
    sitemap.xml, llms.txt, robots.txt, security.txt, the language files (locales/*.js) and the security headers. Also serves
    packs/ (community games in development, with CORS; never part of the build). Used by the tests in CI. */
 import { createServer } from 'node:http';
+import { watch } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { join, extname, normalize } from 'node:path';
 import { root, swSource } from './version.mjs';
-import { renderIndex, robotsTxt, staticFiles } from './seo.mjs';
+import { renderIndex as renderIndexNow, robotsTxt, staticFiles as staticFilesNow } from './seo.mjs';
 import { securityHeaders, securityTxt } from './headers.mjs';
-import { metaSource } from './meta.mjs';
+import { metaSource as metaSourceNow } from './meta.mjs';
 import { fileHashes } from './hashes.mjs';
-import { localeFiles } from './i18n.mjs';
+import { localeFiles as localeFilesNow } from './i18n.mjs';
+
+/* The generated files take a moment to make (js/games/meta.js about 0.25 s, sw.js with its hashes about 0.5 s) and
+   the server does that work in between requests. A browser that downloads the whole app for offline play asks for
+   hundreds of files at once: made fresh every time, the server stood still for many seconds and a test in parallel
+   timed out. They are now made once and kept until a file in the repository changes, so every edit still shows. */
+let generation = 0;
+try {
+  watch(root, { recursive: true }, (_ev, f) => { if (!/^(?:\.git|node_modules|test-results|playwright-report|dist)(?:[\\/]|$)/.test(f || '')) generation++; });
+} catch {
+  generation = NaN; // no file watching here: make everything fresh, as before
+}
+const memo = (fn) => {
+  let at = null, value;
+  return () => {
+    if (at !== generation || Number.isNaN(generation)) { value = fn(); at = generation; }
+    return value;
+  };
+};
+const metaSource = memo(metaSourceNow), staticFiles = memo(staticFilesNow), renderIndex = memo(renderIndexNow), localeFiles = memo(localeFilesNow);
+const sw = memo(() => swSource(fileHashes()));
 
 const port = Number(process.argv[2] || process.env.PORT || 3000);
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8' };
@@ -54,7 +75,7 @@ createServer(async (req, res) => {
   } catch { return notFound(); }
   try {
     // sw.js with a fresh cache version, just like in dist/: so the browser picks up every change
-    const body = file === join(root, 'sw.js') ? swSource(fileHashes()) : file === join(root, 'index.html') ? renderIndex() : await readFile(file);
+    const body = file === join(root, 'sw.js') ? sw() : file === join(root, 'index.html') ? renderIndex() : await readFile(file);
     send(200, types[extname(file)] || 'application/octet-stream', body);
   } catch { notFound(); }
 }).listen(port, () => console.log(`Playdeck at http://localhost:${port}`));
