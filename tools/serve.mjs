@@ -8,7 +8,7 @@
    packs/ (community games in development, with CORS) and the starter collection built from it (packs/index.json,
    packs/<id>.pack.json, as in the build). Used by the tests in CI. */
 import { createServer } from 'node:http';
-import { watch } from 'node:fs';
+import { readdirSync, watch } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { join, extname, normalize } from 'node:path';
 import { root, swSource } from './version.mjs';
@@ -22,12 +22,22 @@ import { starterFiles } from './pack.mjs';
 /* The generated files take a moment to make (js/games/meta.js about 0.25 s, sw.js with its hashes about 0.5 s) and
    the server does that work in between requests. A browser that downloads the whole app for offline play asks for
    hundreds of files at once: made fresh every time, the server stood still for many seconds and a test in parallel
-   timed out. They are now made once and kept until a file in the repository changes, so every edit still shows. */
+   timed out. They are now made once and kept until a file in the repository changes, so every edit still shows.
+   Only the repository's own files are watched: the root itself without its subfolders, and each folder in it except
+   .git, node_modules and the test output. A recursive watch on the whole root also followed the folders Playwright
+   makes and removes during a run (test-results/.playwright-artifacts-*), and one that was gone before it was read
+   stopped the server with ENOENT. If watching fails at any point, everything is made fresh again, as before. */
 let generation = 0;
+const unwatched = /^(?:\.git|node_modules|test-results|playwright-report|dist)$/;
+const fresh = () => { generation = NaN; };
 try {
-  watch(root, { recursive: true }, (_ev, f) => { if (!/^(?:\.git|node_modules|test-results|playwright-report|dist)(?:[\\/]|$)/.test(f || '')) generation++; });
+  const bump = () => { generation++; };
+  watch(root, bump).on('error', fresh);
+  for (const d of readdirSync(root, { withFileTypes: true })) {
+    if (d.isDirectory() && !unwatched.test(d.name)) watch(join(root, d.name), { recursive: true }, bump).on('error', fresh);
+  }
 } catch {
-  generation = NaN; // no file watching here: make everything fresh, as before
+  fresh(); // no file watching here: make everything fresh, as before
 }
 const memo = (fn) => {
   let at = null, value;
