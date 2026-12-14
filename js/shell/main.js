@@ -47,6 +47,7 @@
     const path = location.hash.replace(/^#\/?/, '');
     const [head, ...rest] = path.split('/');
     const param = rest.join('/') || null;
+    leaveHome();
     S.unmount();
     S.lobbyCleanup && S.lobbyCleanup();
     S.turnsCleanup && S.turnsCleanup();
@@ -85,12 +86,57 @@
       }
       else if (game) S.mount(game, root);
       else if (screen && TITLES[head]) screen(root, param);
-      else root.replaceChildren(S.topbar(null, 'home'), S.renderHome());
+      else showHome();
     } catch (e) {
       console.error('[Playdeck] screen ' + head + ' failed', e);
       root.replaceChildren(S.topbar(null, 'home'), S.renderHome());
     }
   }
+  /* Home keeps its place: back from a game (or another tab) lands where you were, not at the top.
+     The game you opened is the anchor: it comes back at the same height on the screen, also when home has grown
+     above it in the meantime (the game now under Continue playing). Without one (a link, the daily card) the
+     scroll position itself comes back. Late parts of home can still move things after the first draw, so the place is
+     set again on each redraw for a moment, until you scroll yourself. */
+  let onHome = false, homeY = 0, anchor = null, settling = false, settleTimer = 0, clicked = null;
+  addEventListener('click', (e) => { clicked = e.target instanceof Element ? e.target.closest('[data-warm]') : null; }, { capture: true });
+  /** The tiles for one game, apart from those in Continue playing (a row that changes with every game played). */
+  const tilesFor = (id, inRecent) => [...root.querySelectorAll('[data-warm]')].filter((el) => el.dataset.warm === id && !!el.closest('.recent-box') === inRecent);
+  function leaveHome() {
+    if (!onHome) return;
+    onHome = false;
+    const el = clicked && root.contains(clicked) ? clicked : null;
+    anchor = null;
+    if (el) {
+      const inRecent = !!el.closest('.recent-box');
+      anchor = { id: el.dataset.warm, inRecent, nth: tilesFor(el.dataset.warm, inRecent).indexOf(el), top: el.getBoundingClientRect().top };
+    }
+  }
+  function showHome() {
+    root.replaceChildren(S.topbar(null, 'home'), S.renderHome());
+    onHome = true;
+    settling = homeY > 0 || !!anchor;
+    clearTimeout(settleTimer);
+    if (settling) settleTimer = setTimeout(settled, 2500);
+    toHomePlace();
+  }
+  function toHomePlace() {
+    if (!settling) return;
+    let y = homeY;
+    const el = anchor && tilesFor(anchor.id, anchor.inRecent)[anchor.nth];
+    if (el) y = scrollY + el.getBoundingClientRect().top - anchor.top;
+    window.scrollTo(0, Math.max(0, y));
+  }
+  function settled() {
+    if (!settling) return;
+    settling = false;
+    clearTimeout(settleTimer);
+    if (onHome) homeY = scrollY;
+  }
+  addEventListener('wheel', settled, { passive: true, capture: true });
+  addEventListener('pointerdown', settled, { passive: true, capture: true });
+  addEventListener('touchmove', settled, { passive: true, capture: true });
+  addEventListener('keydown', (e) => { if (/^(Arrow|Page|Home$|End$| $)/.test(e.key)) settled(); }, { capture: true });
+  addEventListener('scroll', () => { if (onHome && !settling) homeY = scrollY; }, { passive: true });
   /* A redraw while a finger is down or the page still glides from a swipe stops the glide (scrollTo) and, on iOS,
      paints the fixed tab bar at the old scroll position: it drifts up with the page until the glide ends.
      Late data (scores, votes, suggestions) waits until the page stands still; one redraw then covers them all. */
@@ -120,6 +166,7 @@
     root.replaceChildren(S.topbar(null, 'home'), S.renderHome());
     S.tabbar.update();
     window.scrollTo(0, y);
+    toHomePlace();
     focus();
   }
   /** A redraw replaces the focused button too (late parts of home redraw it): give the same button the focus back. */
