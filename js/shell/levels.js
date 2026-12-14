@@ -277,11 +277,15 @@
     App.modal((close) => {
       const go = (hash) => { close(); S.go(hash); };
       // replaying is always this same level with the same puzzle, so the button names the level
+      // the main step comes first over the full width, the rest two by two underneath
+      const toNextLevel = g.pass && g.next;
+      const again = h('button', { class: 'btn lv-again' + (toNextLevel ? '' : ' primary'), onclick: () => { close(); ctx.restart(); } }, icon('restart'), T(`Level ${n} again`, 'Level ' + n + ' opnieuw'));
       const actions = [
+        toNextLevel ? h('button', { class: 'btn primary', onclick: () => go('#/' + game.id + '/level/' + g.next) }, 'Level ' + g.next, icon('arrowR')) : again,
         h('button', { class: 'btn', onclick: () => go('#/' + game.id + '/levels') }, T('All levels', 'Alle levels')),
-        h('button', { class: 'btn lv-again' + (g.pass && g.next ? '' : ' primary'), onclick: () => { close(); ctx.restart(); } }, icon('restart'), T(`Level ${n} again`, 'Level ' + n + ' opnieuw')),
       ];
-      if (g.pass && g.next) actions.push(h('button', { class: 'btn primary', onclick: () => go('#/' + game.id + '/level/' + g.next) }, 'Level ' + g.next, icon('arrowR')));
+      if (toNextLevel) actions.push(again);
+      if ((o.replay || o.replayClip) && S.screens.replay) actions.push(h('button', { class: 'btn lv-replay', onclick: () => go('#/replay/' + (o.replay ? 'local/' + o.replay : 'clip/' + o.replayClip)) }, icon('play'), T('Watch replay', 'Kijk de herhaling')));
       return [
         big,
         h('h2', { style: { textAlign: 'center' } }, g.pass ? T(`Level ${n} passed`, 'Level ' + n + ' gehaald') : T(`Level ${n} not passed`, 'Level ' + n + ' niet gehaald')),
@@ -295,8 +299,7 @@
         S.weekNote(prog),
         S.stickerLine(prog),
         prog.newAch.length ? h('div', { class: 'ach-new' }, prog.newAch.map((a) => h('div', { class: 'ach-chip' }, S.medal(a.icon || 'medal'), h('div', null, h('b', null, a.name), h('small', null, a.desc))))) : null,
-        h('div', { class: 'actions' }, actions),
-        (o.replay || o.replayClip) && S.screens.replay ? h('button', { class: 'btn block lv-replay', onclick: () => go('#/replay/' + (o.replay ? 'local/' + o.replay : 'clip/' + o.replayClip)) }, icon('play'), T('Watch replay', 'Kijk de herhaling')) : null,
+        h('div', { class: 'actions lv-end' }, actions),
       ];
     });
   };

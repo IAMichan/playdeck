@@ -440,6 +440,11 @@ button.gr-member:hover { background: var(--surface-2); }
 .lv-big span svg { width: 44px; height: 44px; }
 .lv-big span.on { color: var(--p-yellow); filter: drop-shadow(0 2px 0 rgba(35, 31, 42, .4)); }
 .lv-big span:nth-child(2) svg { width: 54px; height: 54px; }
+/* end of a level: the main step over the full width, the rest two by two; one left over takes the full width */
+.modal .actions.lv-end { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.modal .actions.lv-end .btn { min-width: 0; height: auto; min-height: 46px; padding-block: 8px; white-space: normal; text-align: center; line-height: 1.2; }
+.modal .actions.lv-end > :first-child, .modal .actions.lv-end > :last-child:nth-child(even) { grid-column: 1 / -1; }
+.modal .actions.lv-end > :first-child { min-height: 52px; font-size: 16px; }
 @keyframes lv-star { from { opacity: 0; scale: .3; } 70% { scale: 1.15; } to { opacity: 1; scale: 1; } }
 
 /* Achievements: summary on the profile and the #/achievements screen */

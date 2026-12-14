@@ -401,7 +401,7 @@ svg { display: block; }
 .modal .ico.lose { background: var(--bad-soft); color: var(--bad); }
 .modal .ico.info { background: var(--accent-soft); color: var(--accent); }
 .modal .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; margin-top: 16px; }
-.modal .stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.modal .stats div { display: flex; flex-direction: column; justify-content: space-between; gap: 4px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
 .modal .stats span { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
 .modal .stats b { font-size: 18px; font-variant-numeric: tabular-nums; }
 .modal .stats .new b { color: var(--ok); }
