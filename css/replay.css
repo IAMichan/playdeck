@@ -22,5 +22,50 @@
 @media (max-width: 380px) { .rp-btn { width: 40px; height: 40px; } .rp-play { width: 50px; } .rp-count { min-width: 76px; font-size: 12.5px; } }
 /* clips: a recorded round of any other game, shown read-only above the controls */
 .rp-clip-main { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.rp-clip-main > .mode-banner { width: calc(100% - 32px); }
 .rp-clip { pointer-events: none; user-select: none; }
 .rp-clip video { display: block; background: #000; }
+/* the recording and what the player did, drawn over it: a finger or pointer, ripples for taps, the keys */
+.rp-wrap { position: relative; width: 100%; max-width: 760px; }
+.rp-wrap > .stage { animation: none; }
+.rp-over { position: absolute; inset: 0; pointer-events: none; overflow: visible; z-index: 2; }
+.rp-cursor, .rp-tap { position: absolute; left: 0; top: 0; opacity: 0; will-change: transform, opacity; }
+.rp-cursor.touch { width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: rgb(255 255 255 / .35); border: 3px solid var(--hi, #F2C641); box-shadow: 0 2px 10px rgb(0 0 0 / .35); transition: width .08s, height .08s, margin .08s; }
+.rp-cursor.touch.down { width: 26px; height: 26px; margin: -13px 0 0 -13px; background: color-mix(in srgb, var(--hi, #F2C641) 55%, transparent); }
+.rp-cursor.mouse { width: 22px; height: 22px; background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 3l14 9-6.5 1.4L9.5 20z' fill='%23fff' stroke='%23231F2A' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E"); filter: drop-shadow(0 1px 2px rgb(0 0 0 / .4)); margin: -3px 0 0 -5px; }
+.rp-cursor.mouse.down { filter: drop-shadow(0 0 0 var(--hi, #F2C641)) drop-shadow(0 0 4px var(--hi, #F2C641)); }
+.rp-tap { width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 3px solid var(--hi, #F2C641); }
+.rp-keys { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; gap: 6px; max-width: 94%; flex-wrap: nowrap; overflow: hidden; }
+.rp-key { min-width: 34px; padding: 5px 9px; border-radius: 9px; background: rgb(35 31 42 / .82); color: #fff; font-weight: 800; font-size: 17px; line-height: 1.2; text-align: center; box-shadow: 0 3px 0 rgb(0 0 0 / .35); }
+.rp-clip [data-clip-focus] { outline: 3px solid var(--hi, #F2C641); outline-offset: 2px; }
+/* the player of a clip: what you see (screen, both, camera) above the recording, the sound under the time line */
+.rp-player { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.rp-views { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; border: 2px solid var(--edge); background: var(--surface); box-shadow: var(--toy); }
+.rp-view { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--muted); font: inherit; font-weight: 800; font-size: 14px; cursor: pointer; }
+.rp-view svg { width: 19px; height: 19px; }
+.rp-view.on { background: var(--hi); color: var(--hi-ink); }
+.rp-view:focus-visible { outline: 3px solid var(--focus, var(--hi)); outline-offset: 2px; }
+.rp-screen { position: relative; width: 100%; transform-origin: top right; transition: transform .25s ease, box-shadow .25s; }
+/* the player's camera: a bubble in the corner (both), the big picture (camera), or not there (screen) */
+.rp-cam { position: absolute; top: 8px; right: 8px; z-index: 3; width: min(132px, 30%); aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; border: 3px solid var(--surface); box-shadow: var(--toy); background: #000; transform: scaleX(-1); cursor: zoom-in; transition: width .25s ease, opacity .2s; }
+.rp-wrap[data-view=screen] .rp-cam { display: none; }
+.rp-wrap[data-view=cam] .rp-cam { position: relative; top: 0; right: 0; display: block; width: 100%; max-height: 70vh; border-radius: var(--r); cursor: default; }
+.rp-wrap[data-view=cam] .rp-screen { position: absolute; top: 10px; right: 10px; z-index: 4; transform: scale(.3); border-radius: 36px; overflow: hidden; background: var(--bg); box-shadow: 0 0 0 10px var(--surface), 0 12px 40px rgb(0 0 0 / .45); cursor: zoom-in; }
+.rp-wrap.rp-camoff .rp-cam { opacity: .25; }
+/* the sound: loud and quiet over the whole round, the part already played in colour */
+.rp-lines { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rp-wave-box { display: flex; align-items: center; gap: 8px; height: 34px; cursor: pointer; touch-action: none; }
+.rp-wave-ic { flex: none; display: grid; place-items: center; width: 22px; color: var(--muted); }
+.rp-wave-ic svg { width: 18px; height: 18px; }
+.rp-wave { flex: 1; min-width: 0; height: 30px; color: color-mix(in srgb, var(--muted) 45%, transparent); --wave-on: var(--c-board, #2B59FF); }
+.rp-wave-box.flat .rp-wave { background: linear-gradient(var(--line), var(--line)) center / 100% 2px no-repeat; }
+.rp-btn.off { opacity: .55; }
+/* the referee: look back during a round */
+.rf-modal { max-width: 820px; }
+.rf-head { align-items: center; }
+.rf-ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--hi); color: var(--hi-ink); flex: none; }
+.rf-ic svg { width: 26px; height: 26px; }
+.rf-body { display: flex; flex-direction: column; align-items: center; gap: 10px; min-height: 160px; }
+.rf-body .rp-controls { max-width: none; }
+.rf-board { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+@media (prefers-reduced-motion: reduce) { .rp-cursor.touch, .rp-cam, .rp-screen { transition: none; } }

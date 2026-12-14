@@ -283,6 +283,8 @@
         },
       };
       const v = view.mount(stage, api);
+      // the referee (js/shell/replay.js) looks back at the moves so far
+      if (def.replay !== false && ctx.onReferee) ctx.onReferee(() => Object.assign({}, rec, { m: rec.m.slice() }));
 
       function info() {
         return { turn: state.turn, players, last, over, myTurn: isLocalTurn(), result: rules.result(state), localSeat: cfg.seat };

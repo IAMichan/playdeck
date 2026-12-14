@@ -17,12 +17,13 @@
   const { store, T } = App;
   const SESSION = 'playdeck-cloud:session', STATE = 'playdeck-cloud:state', PKCE = 'playdeck-cloud:pkce', BACK = 'playdeck-cloud:back';
   const ANON = 'playdeck-cloud:anon'; // anonymous Infaris account of this device, only for online play
-  /** Stays per device: language, theme, sound, vibration, active player, filter on the home screen,
+  /** Stays per device: language, theme, sound, vibration, active player, filter on the home screen, camera and
+      what replays record (clip:cam, clip:mic, clip:sound, also per game as clip:cam:<game id>: permission is per device),
       and the content language games derive from the app language (e.g. p:<id>:g:word-board:set:lang).
       Games made with Build with AI (build:…) stay on the device too: whole HTML files with their versions are too
       large for the cloud rows. A tournament in progress and saved replays (p:<id>:replays, p:<id>:clips) belong to this device too, and so does what the
       home screen suggested and learned (p:<id>:suggest, js/shell/suggest.js): it changes on every device that shows it. */
-  const LOCAL = /^(lang|theme|display|sound|haptics|activeProfile|filter|tournament)$|^p:[^:]+:g:[^:]+:set:lang$|^build:|^p:[^:]+:(replays|clips|suggest)$/;
+  const LOCAL = /^(lang|theme|display|sound|haptics|activeProfile|filter|tournament)$|^clip:(cam|mic|sound)(:[a-z0-9-]+)?$|^p:[^:]+:g:[^:]+:set:lang$|^build:|^p:[^:]+:(replays|clips|suggest)$/;
   const cfg = () => (App.config && App.config.cloud) || {};
   const key = () => (App.config && App.config.online && App.config.online.key) || '';
   const read = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };

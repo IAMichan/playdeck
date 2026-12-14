@@ -116,7 +116,9 @@
     const N = fr.length - 1;
     const players = r.p.map((p, i) => ({ name: p.n, avatar: p.a, color: p.c || App.profile.COLORS[i % 8] }));
     const matches = !r.f || App.hash(JSON.stringify(fr[N].s)).toString(36) === r.f;
-    let i = 0, playing = false, timer = null, touched = false, speed = App.store.get('replay:speed', 1);
+    // the referee (a round still going on) starts a few moves back and plays up to now
+    const ref = !!ctx.session.referee;
+    let i = ref ? Math.max(0, N - 3) : 0, playing = false, timer = null, touched = false, speed = App.store.get('replay:speed', 1);
 
     const chips = players.map((p) => {
       const el = h('div', { class: 'tb-player' }, h('span', { class: 'sw', style: { background: p.color } }), h('div', { style: { minWidth: 0 } }, h('b', null, (p.avatar ? p.avatar + ' ' : '') + p.name), h('small', null, '')));
@@ -149,7 +151,7 @@
         h('div', { class: 'rp-row rp-track' }, scrub, count),
         h('div', { class: 'rp-row' }, h('span', { class: 'rp-label' }, T('Speed', 'Snelheid')),
           S.seg(SPEEDS, speed, (v) => { speed = v; App.store.set('replay:speed', v); if (playing) { clearTimeout(timer); timer = ctx.timeout(tick, delay()); } }))),
-      h('div', { class: 'g-row rp-actions' },
+      ref ? null : h('div', { class: 'g-row rp-actions' },
         h('button', { class: 'btn', onclick: () => share(r) }, icon('share'), T('Share', 'Deel')),
         h('button', { class: 'btn', onclick: () => S.go('#/replay') }, T('All replays', 'Alle herhalingen')),
         h('button', { class: 'btn primary', onclick: () => S.go('#/' + r.g) }, icon('play'), T('Play ', 'Speel ') + App.byId[r.g].name)));
@@ -170,7 +172,7 @@
       if (f.pass != null) text = players[f.pass].name + T(' cannot move and passes', ' kan niet en past');
       if (i === N) {
         const w = res ? res.winner : r.w;
-        text = w != null && w >= 0 && players[w] ? players[w].name + T(' wins!', ' wint!') : w === -1 ? T('Draw', 'Gelijkspel') : T('End of the recording', 'Einde van de opname');
+        text = ref ? T('This is where the game is now', 'Hier staat het spel nu') : w != null && w >= 0 && players[w] ? players[w].name + T(' wins!', ' wint!') : w === -1 ? T('Draw', 'Gelijkspel') : T('End of the recording', 'Einde van de opname');
         if (!matches) text += ' · ' + T('the game changed since this was recorded', 'het spel is veranderd sinds de opname');
       }
       msg.textContent = text;
@@ -217,7 +219,7 @@
     });
     render();
     // starts playing by itself, unless the viewer already took the controls
-    ctx.timeout(() => { if (!touched) play(); }, 600);
+    ctx.timeout(() => { if (!touched) play(); }, ref ? 300 : 600);
   }
 
   /* ---------- sharing: link and QR code ---------- */
@@ -292,25 +294,29 @@
     sync(el, tpl.content, videoFor);
   }
 
-  /** Playing time → recorded time. Long quiet stretches (thinking, no video running) are shortened to a second. */
+  /** Playing time ↔ recorded time. Long quiet stretches (thinking: nothing changes, nobody taps, no video, camera or
+      voice running) are shortened to a second. */
   function timeline(body) {
-    const segs = body.s || [];
-    const marks = [...new Set([0].concat(body.f.map((f) => f[0]), segs.flatMap((s) => [s.t0, s.t1 || 0])))].sort((a, b) => a - b);
+    const a = body.a;
+    const runs = (body.s || []).concat(a && (a.cam || a.mic) ? [a] : []); // the camera and the voice are never shortened
+    const acts = (Array.isArray(body.i) ? body.i : []).filter((e) => e[1] !== 'm').map((e) => e[0]);
+    const marks = [...new Set([0].concat(body.f.map((f) => f[0]), runs.flatMap((s) => [s.t0, s.t1 || 0]), a ? [a.t1 || 0] : [], acts))].sort((x, y) => x - y);
     const anchors = [[0, marks[0]]];
     for (let k = 1; k < marks.length; k++) {
-      const a = marks[k - 1], b = marks[k], gap = b - a;
-      const video = segs.some((s) => s.t0 < b && (s.t1 || Infinity) > a);
-      anchors.push([anchors[k - 1][0] + (gap > 3000 && !video ? 1000 : gap), b]);
+      const p = marks[k - 1], b = marks[k], gap = b - p;
+      const running = runs.some((s) => s.t0 < b && (s.t1 || Infinity) > p);
+      anchors.push([anchors[k - 1][0] + (gap > 3000 && !running ? 1000 : gap), b]);
     }
     const V = anchors[anchors.length - 1][0];
-    const toRec = (v) => {
+    // i = 0: from playing time, i = 1: from recorded time
+    const map = (x, i) => {
       let lo = 0, hi = anchors.length - 1;
-      while (lo < hi) { const m = (lo + hi + 1) >> 1; if (anchors[m][0] <= v) lo = m; else hi = m - 1; }
-      const [v0, r0] = anchors[lo], nx = anchors[lo + 1];
-      if (!nx || nx[0] === v0) return r0;
-      return r0 + ((v - v0) * (nx[1] - r0)) / (nx[0] - v0);
+      while (lo < hi) { const m = (lo + hi + 1) >> 1; if (anchors[m][i] <= x) lo = m; else hi = m - 1; }
+      const a0 = anchors[lo], nx = anchors[lo + 1];
+      if (!nx || nx[i] === a0[i]) return a0[1 - i];
+      return a0[1 - i] + ((Math.min(x, nx[i]) - a0[i]) * (nx[1 - i] - a0[1 - i])) / (nx[i] - a0[i]);
     };
-    return { V, toRec };
+    return { V, toRec: (v) => map(v, 0), fromRec: (r) => map(r, 1) };
   }
   const clock = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
@@ -326,90 +332,300 @@
     });
   }
 
-  function clipStage(root, game, clip) {
-    const { body, meta } = clip;
+  /** The last item of a sorted list [[ms, …]] at or before t: its index, or -1. */
+  const lastAt = (arr, t) => {
+    let lo = 0, hi = arr.length - 1, r = -1;
+    while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m][0] <= t) { r = m; lo = m + 1; } else hi = m - 1; }
+    return r;
+  };
+
+  const CLIP_SPEEDS = [[0.25, '¼×'], [0.5, '½×'], [1, '1×'], [2, '2×']];
+  /** What you see of a clip with a camera: the screen alone, the screen with the camera in the corner, or the camera big
+      with the screen in the corner. A tap on the small picture makes it the big one. */
+  const VIEWS = [
+    ['screen', () => T('Screen', 'Scherm'), '<rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="M8.5 20.5h7M12 16.5v4"/>'],
+    ['both', () => T('Both', 'Samen'), '<rect x="3" y="4" width="18" height="12.5" rx="2"/><rect x="12" y="7" width="6.5" height="5" rx="1.2"/><path d="M8.5 20.5h7M12 16.5v4"/>'],
+    ['cam', () => T('Camera', 'Camera'), App.ICONS.camera],
+  ];
+  const WAVE_BARS = 160;
+
+  /** The loudness of a recording over time, from 0 to 1: { at(ms) } in recorded time from its start, or null where the
+      browser can't decode it. Decoded at a low rate, so a long round doesn't take much memory. */
+  function loudness(blob) {
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!OAC || !blob || blob.size > 120e6) return Promise.resolve(null);
+    return blob.arrayBuffer().then((buf) => {
+      const decode = (rate) => new Promise((resolve, reject) => {
+        let ac;
+        try { ac = new OAC(1, 1, rate); } catch (e) { return reject(e); }
+        const p = ac.decodeAudioData(buf.slice(0), resolve, reject);
+        if (p && p.then) p.then(resolve, reject);
+      });
+      return decode(3000).catch(() => decode(8000)).catch(() => decode(22050));
+    }).then((ab) => {
+      const rate = ab.sampleRate, n = ab.length, chans = [];
+      for (let c = 0; c < ab.numberOfChannels; c++) chans.push(ab.getChannelData(c));
+      // per 50 ms: the loudest sample
+      const step = Math.max(1, Math.round(rate / 20)), out = new Float32Array(Math.ceil(n / step));
+      let top = 0;
+      for (let k = 0; k < out.length; k++) {
+        let m = 0;
+        const end = Math.min(n, (k + 1) * step);
+        for (const ch of chans) for (let i = k * step; i < end; i += 2) { const v = ch[i] < 0 ? -ch[i] : ch[i]; if (v > m) m = v; }
+        out[k] = m;
+        if (m > top) top = m;
+      }
+      if (!top) return null;
+      return { at: (ms) => { const k = Math.floor(ms / 50); return k >= 0 && k < out.length ? Math.sqrt(out[k] / top) : 0; } };
+    }).catch(() => null);
+  }
+
+  /** A clip played back: the recording with what the player did drawn over it, the camera beside it and the sound
+      under the time line. opts: { back (ms before the end to start at), auto (false: doesn't start by itself) }.
+      Returns { el, close }. */
+  function clipPlayer(game, clip, opts) {
+    opts = opts || {};
+    const { body } = clip;
     App.injectCss(game.id, game.css);
-    const frames = body.f, segs = body.s || [];
-    const { V, toRec } = timeline(body);
+    const frames = body.f, segs = body.s || [], A = clip.av && body.a ? body.a : null;
+    const { V, toRec, fromRec } = timeline(body);
     const urls = [];
-    const videos = segs.map((s, k) => {
-      const blob = clip.videos[k];
-      if (!blob) return null;
+    const media = (blob, tag, cls) => {
       const url = URL.createObjectURL(blob);
       urls.push(url);
-      const v = h('video', { muted: true, playsinline: true, preload: 'auto', 'aria-hidden': 'true' });
-      v.muted = true;
-      v.playsInline = true;
-      v.src = url;
-      return v;
+      const el = h(tag, { class: cls || null, preload: 'auto', playsinline: true });
+      el.playsInline = true;
+      el.src = url;
+      return el;
+    };
+    const videos = segs.map((s, k) => {
+      if (!clip.videos[k]) return null;
+      const el = media(clip.videos[k], 'video');
+      el.muted = true;
+      el.setAttribute('aria-hidden', 'true');
+      return el;
     });
+    // the sound of the round, with the player's voice and face when they recorded those
+    const cam = !!(A && A.cam);
+    const avEl = A ? media(clip.av, cam ? 'video' : 'audio', cam ? 'rp-cam' : null) : null;
+    if (avEl) avEl.muted = App.store.get('replay:muted', false);
+    if (cam) avEl.setAttribute('aria-label', T('Camera', 'Camera'));
+
     const stage = h('div', { class: ((body.cls || 'stage') + ' rp-clip').trim(), inert: '', 'aria-hidden': 'true' });
     if (body.style) stage.setAttribute('style', body.style);
-    let v = 0, playing = false, touched = false, cur = -1, last = 0, raf = 0, speed = App.store.get('replay:speed', 1);
+    // what the player did, drawn over the recording: a finger or pointer, the taps, the keys
+    const inp = Array.isArray(body.i) ? body.i : [];
+    const P = inp.filter((e) => e[1] !== 'k'), K = inp.filter((e) => e[1] === 'k'), D = P.filter((e) => e[1] === 'd');
+    let held = false;
+    const downs = P.map((e) => (held = e[1] === 'd' ? true : e[1] === 'u' ? false : held));
+    const cursor = h('div', { class: 'rp-cursor' });
+    const taps = [0, 1, 2, 3].map(() => h('div', { class: 'rp-tap' }));
+    const keysBox = h('div', { class: 'rp-keys' });
+    const over = h('div', { class: 'rp-over', 'aria-hidden': 'true' }, taps, cursor, keysBox);
+    const screen = h('div', { class: 'rp-screen' }, stage, over);
+    const wrap = h('div', { class: 'rp-wrap' }, screen, cam ? avEl : null);
+
+    // screen, both or camera: one tap to switch, remembered for the next replay
+    let view = 'screen';
+    const viewBtns = cam ? VIEWS.map(([v, label, path]) => h('button', { type: 'button', class: 'rp-view', 'data-v': v, 'aria-pressed': 'false', onclick: () => setView(v, true) }, App.icon(path), h('span', null, label()))) : [];
+    function setView(x, keep) {
+      view = x;
+      wrap.dataset.view = x;
+      if (keep) App.store.set('replay:view', x);
+      viewBtns.forEach((b) => { const on = b.dataset.v === x; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    }
+    if (cam) {
+      const saved = App.store.get('replay:view', 'both');
+      setView(VIEWS.some((x) => x[0] === saved) ? saved : 'both');
+      avEl.addEventListener('click', () => { if (view === 'both') setView('cam', true); });
+      screen.addEventListener('click', () => { if (view === 'cam') setView('both', true); });
+    } else wrap.dataset.view = 'screen';
+
+    let v = 0, playing = false, touched = false, dragging = false, cur = -1, lastT = 0, raf = 0, hold = 0, keySig = '', speed = App.store.get('replay:speed', 1), closed = false;
+    if (!CLIP_SPEEDS.some((x) => x[0] === speed)) speed = 1;
     const scrub = h('input', { type: 'range', class: 'rp-scrub', min: 0, max: Math.max(1, Math.round(V)), step: 50, value: 0, 'aria-label': T('Time', 'Tijd') });
     const count = h('span', { class: 'rp-count' });
-    const btn = (path, label, fn, cls) => h('button', { class: 'icon-btn bordered rp-btn ' + (cls || ''), 'aria-label': label, title: label, onclick: fn }, App.icon(path));
+    const btn = (path, label, fn, cls) => h('button', { type: 'button', class: 'icon-btn bordered rp-btn ' + (cls || ''), 'aria-label': label, title: label, onclick: fn }, App.icon(path));
     const playBtn = btn('play', T('Play', 'Afspelen'), () => { touched = true; playing ? pause() : play(); }, 'rp-play');
-    const result = meta.win === true ? T('Won', 'Gewonnen') : meta.win === false ? T('Not completed', 'Niet gehaald') : '';
-    const score = meta.score != null && game.score ? App.progress.formatScore(game, meta.score) : '';
-    root.replaceChildren(
-      h('header', { class: 'topbar game-top' }, h('div', { class: 'wrap' },
-        h('button', { class: 'icon-btn bordered', 'aria-label': T('Back', 'Terug'), onclick: () => S.go('#/replay') }, icon('back')),
-        h('div', { class: 'game-title' }, h('b', null, game.name), h('small', null, T('Replay', 'Herhaling') + (meta.t ? ' · ' + when(meta.t) : ''))),
-        h('div', { class: 'spacer' }))),
-      h('main', { class: 'game-main rp-clip-main' },
-        h('div', { class: 'mode-banner' }, S.art('play'), h('span', null, h('b', null, T('Replay', 'Herhaling')), [result, score].filter(Boolean).map((x) => ' · ' + x).join(''))),
-        stage,
-        h('div', { class: 'rp-controls' },
-          h('div', { class: 'rp-row' },
-            btn('<path d="M6 5v14M18 6l-8 6 8 6z"/>', T('Back to the start', 'Terug naar het begin'), () => { touched = true; seek(0); }, 'rp-first'),
-            playBtn),
-          h('div', { class: 'rp-row rp-track' }, scrub, count),
-          h('div', { class: 'rp-row' }, h('span', { class: 'rp-label' }, T('Speed', 'Snelheid')),
-            S.seg(SPEEDS, speed, (x) => { speed = x; App.store.set('replay:speed', x); }))),
-        meta.cut ? h('p', { class: 'pg-note' }, T('Only the first 20 minutes of this round were recorded.', 'Alleen de eerste 20 minuten van dit potje zijn opgenomen.')) : null,
-        h('div', { class: 'g-row rp-actions' },
-          h('button', { class: 'btn', onclick: () => S.go('#/replay') }, T('All replays', 'Alle herhalingen')),
-          h('button', { class: 'btn primary', onclick: () => S.go('#/' + game.id) }, icon('play'), T('Play ', 'Speel ') + game.name))));
-    window.scrollTo(0, 0);
+    const muteBtn = avEl ? btn(avEl.muted ? 'mute' : 'volume', avEl.muted ? T('Sound on', 'Geluid aan') : T('Sound off', 'Geluid uit'), () => setMuted(!avEl.muted, true), 'rp-mute') : null;
+    const skip = (d) => () => { touched = true; seek(v + d); };
 
-    const frameAt = (rt) => {
-      let lo = 0, hi = frames.length - 1;
-      while (lo < hi) { const m = (lo + hi + 1) >> 1; if (frames[m][0] <= rt) lo = m; else hi = m - 1; }
-      return lo;
-    };
+    // the sound under the time line: where something was said or sounded, and a tap there goes to it
+    const wave = A ? h('canvas', { class: 'rp-wave' }) : null;
+    const waveBox = A ? h('div', { class: 'rp-wave-box', title: A.mic ? T('Your voice and the game sounds', 'Je stem en de spelgeluiden') : T('The game sounds', 'De spelgeluiden') },
+      h('span', { class: 'rp-wave-ic', 'aria-hidden': 'true' }, App.icon(A.mic ? 'mic' : 'volume')), wave) : null;
+    let bars = null, waveAt = -1;
+    if (wave) {
+      wave.setAttribute('aria-hidden', 'true');
+      loudness(clip.av).then((l) => {
+        if (closed) return;
+        if (!l) { waveBox.classList.add('flat'); return; }
+        // per bar of the time line: how loud it was there
+        bars = new Float32Array(WAVE_BARS);
+        for (let b = 0; b < WAVE_BARS; b++) {
+          const r0 = toRec((b * V) / WAVE_BARS), r1 = toRec(((b + 1) * V) / WAVE_BARS);
+          let m = 0;
+          for (let r = r0; r <= r1; r += 50) if (r >= A.t0 && r < (A.t1 || Infinity)) m = Math.max(m, l.at(r - A.t0));
+          bars[b] = m;
+        }
+        waveAt = -1;
+        drawWave();
+      });
+      const toTime = (e) => { const r = wave.getBoundingClientRect(); return (Math.max(0, Math.min(r.width, e.clientX - r.left)) / (r.width || 1)) * V; };
+      waveBox.addEventListener('pointerdown', (e) => { touched = true; dragging = true; seek(toTime(e)); try { waveBox.setPointerCapture(e.pointerId); } catch (_e) { /* fine */ } });
+      waveBox.addEventListener('pointermove', (e) => { if (dragging && e.buttons) seek(toTime(e)); });
+    }
+    function drawWave() {
+      if (!bars || !wave.isConnected) return;
+      const w = wave.clientWidth, hh = wave.clientHeight;
+      if (!w || !hh) return;
+      const dpr = Math.min(3, window.devicePixelRatio || 1);
+      const played = Math.round((v / (V || 1)) * WAVE_BARS);
+      if (played === waveAt && wave.width === Math.round(w * dpr)) return;
+      waveAt = played;
+      wave.width = Math.round(w * dpr);
+      wave.height = Math.round(hh * dpr);
+      const g = wave.getContext('2d'), cs = getComputedStyle(wave);
+      g.scale(dpr, dpr);
+      const bw = w / WAVE_BARS;
+      for (let b = 0; b < WAVE_BARS; b++) {
+        const bh = Math.max(2, bars[b] * (hh - 2));
+        g.fillStyle = b < played ? cs.getPropertyValue('--wave-on') || '#2B59FF' : cs.color;
+        g.fillRect(b * bw + bw * 0.18, (hh - bh) / 2, Math.max(1, bw * 0.64), bh);
+      }
+    }
+
+    const el = h('div', { class: 'rp-player' },
+      cam ? h('div', { class: 'rp-views', role: 'group', 'aria-label': T('What you see', 'Wat je ziet') }, viewBtns) : null,
+      wrap,
+      h('div', { class: 'rp-controls' },
+        h('div', { class: 'rp-row' },
+          btn('<path d="M6 5v14M18 6l-8 6 8 6z"/>', T('Back to the start', 'Terug naar het begin'), () => { touched = true; seek(0); }, 'rp-first'),
+          btn('<path d="M11 7L6 12l5 5M18 7l-5 5 5 5"/>', T('5 seconds back', '5 seconden terug'), skip(-5000), 'rp-back'),
+          playBtn,
+          btn('<path d="M13 7l5 5-5 5M6 7l5 5-5 5"/>', T('5 seconds ahead', '5 seconden verder'), skip(5000), 'rp-fwd'),
+          muteBtn),
+        h('div', { class: 'rp-row rp-track' }, h('div', { class: 'rp-lines' }, scrub, waveBox), count),
+        h('div', { class: 'rp-row' }, h('span', { class: 'rp-label' }, T('Speed', 'Snelheid')),
+          S.seg(CLIP_SPEEDS, speed, (x) => { speed = x; App.store.set('replay:speed', x); }))));
+
+    function setMuted(m, keep) {
+      avEl.muted = m;
+      if (keep) App.store.set('replay:muted', m);
+      muteBtn.replaceChildren(App.icon(m ? 'mute' : 'volume'));
+      const label = m ? T('Sound on', 'Geluid aan') : T('Sound off', 'Geluid uit');
+      muteBtn.setAttribute('aria-label', label);
+      muteBtn.title = label;
+    }
+    /** Plays a medium; a browser that won't play sound before a tap gets it muted, and a hint where the sound is. */
+    function start(m) {
+      const p = m.play();
+      if (p && p.catch) p.catch((e) => {
+        if (!e || e.name !== 'NotAllowedError' || m.muted || m !== avEl) return;
+        setMuted(true, false);
+        m.play().catch(() => {});
+        App.toast(T('Tap the speaker for sound', 'Tik op de luidspreker voor geluid'));
+      });
+    }
+    const seekEl = (m, t) => { try { if (dragging && m.fastSeek) m.fastSeek(t); else m.currentTime = t; } catch (_e) { /* not loaded yet */ } };
+
+    // every medium, in recorded time; the camera and voice (or else the canvas video on screen) set the clock
+    const tracks = segs.map((s, n) => (videos[n] ? { el: videos[n], t0: s.t0, t1: s.t1 } : null)).filter(Boolean);
+    const avTrack = avEl ? { el: avEl, t0: A.t0, t1: A.t1 } : null;
+    if (avTrack) tracks.push(avTrack);
+    const within = (t, rt) => rt >= t.t0 && rt < (t.t1 || Infinity);
+    const clockOf = (rt) => (avTrack && (A.cam || A.mic) && within(avTrack, rt) ? avTrack : tracks.find((t) => t !== avTrack && within(t, rt))) || null;
+    function follow(t, rt) {
+      const m = t.el, on = within(t, rt), want = Math.max(0, (rt - t.t0) / 1000);
+      if (on && playing && !dragging) {
+        const d = want - m.currentTime;
+        if (Math.abs(d) > 0.35 && !m.seeking) seekEl(m, want);
+        // small differences are made up by playing a little faster or slower: no jumps, no stutter
+        const rate = Math.max(0.25, speed * (1 + Math.max(-0.08, Math.min(0.08, d * 0.5))));
+        if (Math.abs(m.playbackRate - rate) > 0.01) m.playbackRate = rate;
+        if (m.paused && !m.ended && want < (m.duration || Infinity)) start(m);
+      } else {
+        if (!m.paused) m.pause();
+        if (on && Math.abs(m.currentTime - want) > 0.04 && !m.seeking) seekEl(m, want);
+      }
+      if (m === avEl && cam) wrap.classList.toggle('rp-camoff', !on);
+    }
+
+    const frameAt = (rt) => lastAt(frames, rt);
+    function drawInput(rt) {
+      if (!inp.length) return;
+      // in the stage's own layout (the screen can be shown small, scaled down as a whole)
+      const k = body.w ? stage.offsetWidth / body.w : 1, ox = stage.offsetLeft, oy = stage.offsetTop;
+      const at = (x, y) => 'translate(' + (ox + x * k).toFixed(1) + 'px,' + (oy + y * k).toFixed(1) + 'px)';
+      // the finger or pointer, moving smoothly between the recorded points
+      const n = lastAt(P, rt);
+      let op = 0;
+      if (n >= 0) {
+        const e = P[n], nx = P[n + 1], age = rt - e[0], touch = e[4] === 1, down = downs[n];
+        op = touch ? (down ? 1 : Math.max(0, 1 - age / 350)) : age < 2000 ? 1 : Math.max(0, 1 - (age - 2000) / 500);
+        let x = e[2], y = e[3];
+        if (nx && nx[1] !== 'd' && e[1] !== 'u' && nx[0] - e[0] < 250) {
+          const f = Math.min(1, age / (nx[0] - e[0] || 1));
+          x += (nx[2] - x) * f;
+          y += (nx[3] - y) * f;
+        }
+        cursor.className = 'rp-cursor ' + (touch ? 'touch' : 'mouse') + (down ? ' down' : '');
+        cursor.style.transform = at(x, y);
+      }
+      cursor.style.opacity = String(op);
+      // a ripple for every tap of the last half second
+      let j = lastAt(D, rt);
+      taps.forEach((tp) => {
+        const e = j >= 0 ? D[j] : null, age = e ? rt - e[0] : Infinity;
+        if (age < 500) {
+          tp.style.transform = at(e[2], e[3]) + ' scale(' + (0.35 + (age / 500) * 1.3).toFixed(2) + ')';
+          tp.style.opacity = String(1 - age / 500);
+          j--;
+        } else tp.style.opacity = '0';
+      });
+      // the keys of the last second and a half
+      let m = lastAt(K, rt), first = m;
+      while (first >= 0 && m - first < 8 && rt - K[first][0] < 1600) first--;
+      const sig = first + ':' + m;
+      if (sig !== keySig) {
+        keySig = sig;
+        keysBox.replaceChildren(...K.slice(first + 1, m + 1).map((e) => h('kbd', { class: 'rp-key' }, e[2])));
+      }
+      [...keysBox.children].forEach((c, i) => { const age = rt - K[first + 1 + i][0]; c.style.opacity = String(Math.max(0, Math.min(1, (1600 - age) / 400))); });
+    }
     function render() {
       const rt = toRec(v);
       const k = frameAt(rt);
-      if (k !== cur) {
+      if (k !== cur && k >= 0) {
         cur = k;
         try { morph(stage, frames[k][1], (n) => videos[n] || null); } catch (e) { console.warn('[Playdeck] replay frame', e); }
       }
-      segs.forEach((s, n) => {
-        const vid = videos[n];
-        if (!vid) return;
-        const on = rt >= s.t0 && rt < (s.t1 || Infinity);
-        const want = Math.max(0, (rt - s.t0) / 1000);
-        if (on && playing) {
-          vid.playbackRate = speed;
-          if (vid.paused) vid.play().catch(() => {});
-          if (Math.abs(vid.currentTime - want) > 0.4) vid.currentTime = want;
-        } else {
-          if (!vid.paused) vid.pause();
-          if (on && Math.abs(vid.currentTime - want) > 0.05) try { vid.currentTime = want; } catch (_e) { /* not loaded yet */ }
-        }
-      });
+      tracks.forEach((t) => follow(t, rt));
+      drawInput(rt);
+      drawWave();
       scrub.value = String(Math.round(v));
       count.textContent = clock(v) + ' / ' + clock(V);
-      root.dataset.time = String(Math.round(v));
+      el.dataset.time = String(Math.round(v));
     }
     function loop(t) {
-      if (!stage.isConnected) return close();
-      if (playing) {
-        v = Math.min(V, v + (t - last) * speed);
+      if (!el.isConnected) return close();
+      const dt = Math.min(100, t - lastT);
+      lastT = t;
+      if (playing && !dragging) {
+        let nv = v + dt * speed;
+        const ct = clockOf(toRec(v));
+        if (ct && !ct.el.ended) {
+          const m = ct.el;
+          if (!m.paused && m.readyState >= 2 && !m.seeking) {
+            // the clock follows the medium, so picture, sound and recording never drift apart
+            const mv = fromRec(ct.t0 + m.currentTime * 1000);
+            if (Math.abs(mv - nv) < 400) nv = Math.max(v, mv);
+            hold = 0;
+          } else if ((hold += dt) < 1500) nv = v; // waits a moment for a medium that is still loading
+        } else hold = 0;
+        v = Math.min(V, nv);
         if (v >= V) pause();
       }
-      last = t;
       render();
       raf = requestAnimationFrame(loop);
     }
@@ -419,12 +635,13 @@
       playing = true;
       playBtn.replaceChildren(App.icon('pause'));
       playBtn.setAttribute('aria-label', T('Pause', 'Pauze'));
+      render(); // starts the media straight from this tap, so their sound is allowed
     }
     function pause() {
       playing = false;
       playBtn.replaceChildren(App.icon('play'));
       playBtn.setAttribute('aria-label', T('Play', 'Afspelen'));
-      videos.forEach((x) => x && x.pause());
+      tracks.forEach((x) => x.el.pause());
     }
     const keys = (e) => {
       if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target !== scrub) return;
@@ -432,24 +649,105 @@
       else if (e.key === 'ArrowRight') seek(v + 5000);
       else if (e.key === 'Home') seek(0);
       else if (e.key === 'End') seek(V);
-      else if (e.key === ' ' && e.target === document.body) { e.preventDefault(); touched = true; playing ? pause() : play(); }
+      else if (e.key === ' ' && (e.target === document.body || el.contains(e.target))) { e.preventDefault(); playing ? pause() : play(); }
       else return;
       touched = true;
     };
     function close() {
+      if (closed) return;
+      closed = true;
       cancelAnimationFrame(raf);
       document.removeEventListener('keydown', keys);
       window.removeEventListener('hashchange', close);
-      videos.forEach((x) => x && (x.pause(), x.removeAttribute('src'), x.load()));
+      window.removeEventListener('pointerup', letGo);
+      window.removeEventListener('resize', redraw);
+      tracks.forEach((x) => (x.el.pause(), x.el.removeAttribute('src'), x.el.load()));
       urls.forEach((u) => URL.revokeObjectURL(u));
     }
-    scrub.addEventListener('input', () => { touched = true; if (playing) pause(); seek(+scrub.value); });
+    // dragging the time line shows the recording under the finger and carries on playing when let go
+    const letGo = () => { if (dragging) { dragging = false; render(); } };
+    const redraw = () => { waveAt = -1; };
+    scrub.addEventListener('pointerdown', () => { touched = true; dragging = true; });
+    scrub.addEventListener('change', letGo);
+    scrub.addEventListener('input', () => { touched = true; seek(+scrub.value); });
+    window.addEventListener('pointerup', letGo);
+    window.addEventListener('resize', redraw);
     document.addEventListener('keydown', keys);
     window.addEventListener('hashchange', close);
-    render();
-    raf = requestAnimationFrame((t) => { last = t; loop(t); });
+    if (opts.back) v = Math.max(0, V - opts.back);
+    raf = requestAnimationFrame((t) => { lastT = t; loop(t); });
     // starts playing by itself, unless the viewer already took the controls
-    setTimeout(() => { if (!touched && stage.isConnected) play(); }, 600);
+    if (opts.auto !== false) setTimeout(() => { if (!touched && !closed && el.isConnected) play(); }, opts.back ? 250 : 600);
+    return { el, close, play, pause };
+  }
+
+  function clipStage(root, game, clip) {
+    const { meta } = clip;
+    const player = clipPlayer(game, clip);
+    const result = meta.win === true ? T('Won', 'Gewonnen') : meta.win === false ? T('Not completed', 'Niet gehaald') : '';
+    const score = meta.score != null && game.score ? App.progress.formatScore(game, meta.score) : '';
+    root.replaceChildren(
+      h('header', { class: 'topbar game-top' }, h('div', { class: 'wrap' },
+        h('button', { class: 'icon-btn bordered', 'aria-label': T('Back', 'Terug'), onclick: () => S.go('#/replay') }, icon('back')),
+        h('div', { class: 'game-title' }, h('b', null, game.name), h('small', null, T('Replay', 'Herhaling') + (meta.t ? ' · ' + when(meta.t) : ''))),
+        h('div', { class: 'spacer' }))),
+      h('main', { class: 'game-main rp-clip-main' },
+        h('div', { class: 'mode-banner' }, S.art('play'), h('span', null, h('b', null, T('Replay', 'Herhaling')), [result, score].filter(Boolean).map((x) => ' · ' + x).join(''))),
+        player.el,
+        meta.cut ? h('p', { class: 'pg-note' }, T('Only the first 20 minutes of this round were recorded.', 'Alleen de eerste 20 minuten van dit potje zijn opgenomen.')) : null,
+        h('div', { class: 'g-row rp-actions' },
+          h('button', { class: 'btn', onclick: () => S.go('#/replay') }, T('All replays', 'Alle herhalingen')),
+          h('button', { class: 'btn primary', onclick: () => S.go('#/' + game.id) }, icon('play'), T('Play ', 'Speel ') + game.name))));
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- the referee: look back during a round ---------- */
+  const REF_BACK = 10000; // starts this long before now
+  /** Opened from the top bar of a game (js/shell/chrome.js, S.openReferee in js/shell/view.js): the round so far, from a
+      little before now, to see whether that was right. The game holds meanwhile (ctx.hold), except against others over
+      a network, who play on. Board games show their moves; every other game its clip so far (js/core/clip.js). */
+  function referee(cur) {
+    const { game, ctx, session } = cur;
+    const rec = cur.clip ? cur.clip() : null;
+    const moves = ctx.referee ? ctx.referee() : null;
+    const def = moves && App.turnbased.def(game.id);
+    if (moves && !moves.m.length) return App.toast(T('No moves yet to look back at.', 'Nog geen zetten om terug te kijken.'));
+    if (!rec && !def) return App.toast(T('Nothing recorded yet to look back at.', 'Nog niets opgenomen om terug te kijken.'));
+    const holds = !/^(nearby|online|race)$/.test(session.mode);
+    if (holds) ctx.hold(true);
+    if (rec) rec.hold(true);
+    let player = null, sub = null, closed = false;
+    const done = () => {
+      closed = true;
+      if (player) player.close();
+      if (sub) sub._cleanup();
+      if (rec) rec.hold(false);
+      if (holds) ctx.hold(false);
+    };
+    const box = h('div', { class: 'rf-body', 'aria-busy': 'true' }, h('p', { class: 'empty rf-wait' }, T('Loading…', 'Laden…')));
+    App.modal((close) => [
+      h('div', { class: 'gs-head rf-head' }, h('span', { class: 'rf-ic', 'aria-hidden': 'true' }, icon('rewind')),
+        h('div', null, h('h2', null, T('Look back', 'Terugkijken')),
+          h('small', null, game.name + ' · ' + (holds ? T('the game is paused', 'het spel staat stil') : T('the game goes on', 'het spel loopt door'))))),
+      box,
+      h('div', { class: 'actions' }, h('button', { class: 'btn primary rf-go', onclick: close }, icon('play'), T('Play on', 'Verder spelen'))),
+    ], { wide: true, cls: 'rf-modal', onClose: done });
+    if (def) {
+      // the moves so far, in the game's own view (read-only), from a few moves back
+      const board = h('div', { class: 'rf-board' });
+      box.replaceChildren(board);
+      box.removeAttribute('aria-busy');
+      sub = App.makeContext(game, board, { session: { mode: 'replay', replay: moves, referee: true } });
+      try { stage(board, sub, def); } catch (e) { console.warn('[Playdeck] referee', e); }
+      return;
+    }
+    rec.peek().then((c) => {
+      if (closed) return;
+      box.removeAttribute('aria-busy');
+      if (!c) return box.replaceChildren(h('p', { class: 'empty' }, T('Nothing recorded yet to look back at.', 'Nog niets opgenomen om terug te kijken.')));
+      player = clipPlayer(game, c, { back: REF_BACK });
+      box.replaceChildren(player.el);
+    });
   }
 
   /* ---------- screens ---------- */
@@ -514,5 +812,5 @@
     open(root, d.replay);
   }
 
-  S.replay = { screen, stage, encode, decode, frames, link, MAX_CODE };
+  S.replay = { screen, stage, referee, encode, decode, frames, link, MAX_CODE };
 })(window.App);
