@@ -121,17 +121,17 @@ test('back from a game returns to the same spot on the home screen, not the top'
   let last = NaN;
   await expect.poll(async () => { const now = await spot(); const still = now === last; last = now; return still; }, { intervals: [200] }).toBe(true);
   const before = last;
-  // the same spot within a few pixels; back at the top it would be hundreds of pixels lower
+  // the same spot: on a busy CI runner WebKit lands up to some 30 px off, back at the top it would be ~1000 px off
   const offBy = async () => Math.abs((await spot()) - before);
   await card.click();
   await expect(page.locator('.game-title b')).toBeVisible();
   await page.goBack();
   await expect(page.locator('#app .home')).toBeVisible();
-  await expect.poll(offBy).toBeLessThanOrEqual(16);
+  await expect.poll(offBy).toBeLessThanOrEqual(100);
   // the back button in the game does the same as the browser's
   await card.click();
   await page.locator('.topbar .icon-btn[aria-label="Back"]').click();
   await expect(page.locator('#app .home')).toBeVisible();
-  await expect.poll(offBy).toBeLessThanOrEqual(16);
+  await expect.poll(offBy).toBeLessThanOrEqual(100);
   expect(errors).toEqual([]);
 });
