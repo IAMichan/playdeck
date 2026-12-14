@@ -155,6 +155,15 @@ test('team names without players: countdown cancel, the clock runs out, end earl
   const first = page.locator('.expl-team').first();
   await first.locator('input').fill('Aces');
   await first.locator('input').press('Enter');
+  // change the team icon: pick one from the grid, then type an own emoji
+  await first.getByRole('button', { name: 'Change the icon of team 1' }).click();
+  await first.locator('.expl-egrid button', { hasText: '🚀' }).click();
+  await expect(first.locator('.expl-emoji')).toHaveText('🚀');
+  await expect(first.locator('.expl-pick')).toHaveCount(0);
+  await first.getByRole('button', { name: 'Change the icon of team 1' }).click();
+  await first.getByRole('textbox', { name: 'Your own emoji' }).fill('abc🦩');
+  await first.getByRole('textbox', { name: 'Your own emoji' }).press('Enter');
+  await expect(first.locator('.expl-emoji')).toHaveText('🦩');
   await first.getByRole('button', { name: 'One player more' }).click();
   await expect(first.locator('.expl-count b')).toHaveText('3');
   await page.getByRole('button', { name: 'Next', exact: true }).click();
@@ -162,10 +171,11 @@ test('team names without players: countdown cancel, the clock runs out, end earl
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(page.locator('.wiz .seg button[aria-pressed="true"]').first()).toHaveText('30 s'); // the saved time
   await page.getByRole('button', { name: 'Overview' }).click();
-  await expect(page.locator('.wiz-sum')).toContainText('Aces (3) · Blue Whales (2)');
+  await expect(page.locator('.wiz-sum')).toContainText('🦩 Aces (3) · 🐳 Blue Whales (2)');
   await expect(page.locator('.wiz-sum')).toContainText('Hard · all categories');
   await page.getByRole('button', { name: 'Start the game' }).click();
   await expect(page.locator('.expl-banner b')).toHaveText('Aces');
+  await expect(page.locator('.expl-banner .em')).toHaveText('🦩');
   await expect(page.locator('.expl-who b')).toHaveText('Player 1 of 3');
 
   // × during 3-2-1 cancels: the same team again
@@ -203,7 +213,7 @@ test('team names without players: countdown cancel, the clock runs out, end earl
   expect(fin.title).toBe('Aces win!');
   expect(fin.data.early).toBe(true);
   expect(fin.winner).toBeUndefined();
-  expect(fin.stats[0]).toEqual(['🦊 Aces', '2 points']);
+  expect(fin.stats[0]).toEqual(['🦩 Aces', '2 points']);
   expect(errors).toEqual([]);
 });
 
@@ -221,5 +231,34 @@ test('the setup wizard opens on the overview once a game was started', async ({ 
   await expect(wiz.locator('.wiz-sum')).toContainText('60 s · 5 words · to 5 rounds');
   await page.getByRole('button', { name: 'Start the game' }).click();
   await expect(page.locator('.expl-banner b')).toHaveText('Red Foxes');
+  expect(errors).toEqual([]);
+});
+
+test('remembers the players and their teams for the next game', async ({ page }) => {
+  const errors = watchErrors(page);
+  const players = ['Ann', 'Bob', 'Cas', 'Dee', 'Eva'].map((name) => ({ name, avatar: '' }));
+  await open(page, { mode: 'local', seed: 3, players });
+  const teamsEl = page.locator('.expl-team');
+  await expect(page.locator('.expl-chip')).toHaveCount(5);
+  // move a name: the new split is remembered right away
+  await teamsEl.nth(0).locator('.expl-chip').first().click();
+  const before = [await texts(teamsEl.nth(0).locator('.expl-chip')), await texts(teamsEl.nth(1).locator('.expl-chip'))];
+
+  // open the game again without players: same people in the same teams, in the same order
+  await page.evaluate(() => { App.shell.unmount(); App.shell.mount(App.byId['explain-it'], document.getElementById('app'), { mode: 'solo' }); });
+  await expect(page.locator('.expl-chip')).toHaveCount(5);
+  expect([await texts(teamsEl.nth(0).locator('.expl-chip')), await texts(teamsEl.nth(1).locator('.expl-chip'))]).toEqual(before);
+
+  // Change players opens the picker with everyone already in it
+  await page.getByRole('button', { name: 'Change players' }).click();
+  await expect(page.locator('.pp .pf-chip.active')).toHaveCount(5);
+  await page.getByRole('button', { name: 'Cancel' }).click();
+
+  // Play without names forgets them and goes back to team counts
+  await page.getByRole('button', { name: 'Play without names' }).click();
+  await expect(page.locator('.expl-chip')).toHaveCount(0);
+  await expect(page.locator('.expl-count')).toHaveCount(2);
+  await page.evaluate(() => { App.shell.unmount(); App.shell.mount(App.byId['explain-it'], document.getElementById('app'), { mode: 'solo' }); });
+  await expect(page.locator('.expl-count')).toHaveCount(2);
   expect(errors).toEqual([]);
 });

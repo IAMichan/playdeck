@@ -5,7 +5,8 @@
    route is a hash route on /). Just like in the build, sw.js gets its cache version, index.html gets the games as HTML,
    and the generated files are served on the fly: the static game pages (/games/<id>/, /nl/spellen/<id>/), 404.html,
    sitemap.xml, llms.txt, robots.txt, security.txt, the language files (locales/*.js) and the security headers. Also serves
-   packs/ (community games in development, with CORS; never part of the build). Used by the tests in CI. */
+   packs/ (community games in development, with CORS) and the starter collection built from it (packs/index.json,
+   packs/<id>.pack.json, as in the build). Used by the tests in CI. */
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { join, extname, normalize } from 'node:path';
@@ -15,6 +16,7 @@ import { securityHeaders, securityTxt } from './headers.mjs';
 import { metaSource } from './meta.mjs';
 import { fileHashes } from './hashes.mjs';
 import { localeFiles } from './i18n.mjs';
+import { starterFiles } from './pack.mjs';
 
 const port = Number(process.argv[2] || process.env.PORT || 3000);
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8' };
@@ -32,6 +34,8 @@ createServer(async (req, res) => {
   try { path = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { return notFound(); }
   if (GENERATED[path]) return send(200, types[extname(path)], GENERATED[path]());
   // the languages (locales/index.js) and their catalogs (locales/<lang>.js), from locales/*.json (tools/i18n.mjs)
+  // the starter collection of community games, built from packs/<id>/ as tools/build.mjs does
+  if (/^\/packs\/[a-z0-9-]+\.(pack\.)?json$/.test(path)) { const f = starterFiles()[path.slice(1)]; return f == null ? notFound() : send(200, types['.json'], f); }
   if (/^\/locales\/[^/]+\.js$/.test(path)) { const f = localeFiles()[path.slice(1)]; return f == null ? notFound() : send(200, types['.js'], f); }
   if (path.endsWith('/index.html')) { res.writeHead(308, { Location: path.slice(0, -10) || '/' }); return res.end(); }
   // generated pages and files, as dist/ has them (games/sudoku/index.html, sitemap.xml, ...)

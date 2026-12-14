@@ -205,16 +205,67 @@ test('removing a pack removes it and its data', async ({ page }) => {
   await page.locator('.pack-consent').getByRole('button', { name: 'Remove' }).click();
   await expect(page.getByText('No community games yet.')).toBeVisible();
   expect(await page.evaluate(async () => [await App.packs.idb.get('packs', 'example-dice'), await App.packs.idb.get('data', 'example-dice')])).toEqual([undefined, undefined]);
+  // the starter collection still lists it on the home screen, to get again
   await page.goto('/#/');
-  await expect(page.locator('.pack-shelf .pack-invite')).toBeVisible();
+  await expect(page.locator('.pack-shelf .pack-get').filter({ hasText: 'Pig Dice' })).toBeVisible();
   await page.goto('/#/pack/example-dice');
   await expect(page).toHaveURL(/#\/packs$/);
+});
+
+test('the starter collection: listed on the home screen and in #/packs, installed after consent', async ({ page }) => {
+  const index = await (await page.request.get('/packs/index.json')).json();
+  const ids = index.packs.map((p) => p.manifest.id);
+  expect(ids).toEqual(expect.arrayContaining(['example-dice', 'number-ladder', 'peg-jump', 'last-match', 'sum-snap', 'star-catch', 'odd-one-out']));
+  // every starter game is a valid pack file, as the app checks it
+  for (const p of index.packs) expect((await page.request.get('/packs/' + p.file)).ok()).toBe(true);
+
+  // a new player sees the starter games in the section, not an empty invite
+  await page.goto('/#/');
+  const shelf = page.locator('.pack-shelf');
+  await expect(shelf.locator('.pack-get')).toHaveCount(ids.length);
+  await expect(shelf.locator('.pack-invite')).toHaveCount(0);
+  await shelf.locator('.pack-get').filter({ hasText: 'Number Ladder' }).click();
+  const dialog = page.locator('.pack-consent');
+  await expect(dialog).toContainText('Number Ladder');
+  await expect(dialog).toContainText('Playdeck starter collection');
+  await expect(dialog).toContainText(/cannot see your progress/);
+  await dialog.getByRole('button', { name: 'Install' }).click();
+  await expect(page).toHaveURL(/#\/pack\/number-ladder$/);
+  await expect(packFrame(page).getByRole('heading', { name: 'Number Ladder' })).toBeVisible();
+
+  // installed: a normal tile now, and no longer offered
+  await page.goto('/#/');
+  await expect(shelf.locator('.pack-tile')).toContainText('Number Ladder');
+  await expect(shelf.locator('.pack-get')).toHaveCount(ids.length - 1);
+  // #/packs lists the others under "To get you started"
+  await page.goto('/#/packs');
+  await expect(page.getByRole('heading', { name: 'To get you started' })).toBeVisible();
+  await expect(page.locator('.pack-offer')).toHaveCount(ids.length - 1);
+  await page.getByRole('button', { name: 'Install Peg Jump' }).click();
+  await page.locator('.pack-consent').getByRole('button', { name: 'Install' }).click();
+  await expect(page).toHaveURL(/#\/pack\/peg-jump$/);
+  await expect(packFrame(page).getByRole('heading', { name: 'Peg Jump' })).toBeVisible();
+});
+
+test('every starter game mounts without errors', async ({ page }) => {
+  const index = await (await page.request.get('/packs/index.json')).json();
+  const errors = [];
+  page.on('console', (m) => { if (m.type() === 'warning' && /community game/.test(m.text())) errors.push(m.text()); });
+  for (const p of index.packs) {
+    await page.goto('/#/packs');
+    await page.getByRole('button', { name: 'Install ' + p.manifest.name.en }).click();
+    await page.locator('.pack-consent').getByRole('button', { name: 'Install' }).click();
+    await expect(page).toHaveURL(new RegExp('#/pack/' + p.manifest.id + '$'));
+    await expect(packFrame(page).getByRole('heading', { name: p.manifest.name.en })).toBeVisible();
+    await expect(packFrame(page).locator('.pd-error')).toHaveCount(0);
+  }
+  expect(errors).toEqual([]);
 });
 
 test('App.config.packs = false turns community games off entirely', async ({ page, baseURL }) => {
   await page.route('**/js/config.js', (route) => route.fulfill({ body: CONFIG_OFF, contentType: 'text/javascript' }));
   const frames = [];
-  page.on('request', (r) => { if (/pack(-fetch)?\.html|js\/packs\//.test(r.url())) frames.push(r.url()); });
+  page.on('request', (r) => { if (/pack(-fetch)?\.html|js\/packs\/|packs\/index\.json/.test(r.url())) frames.push(r.url()); });
   await page.goto('/#/');
   await expect(page.getByRole('heading', { name: /All games|Alle spellen/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Community games' })).toHaveCount(0);

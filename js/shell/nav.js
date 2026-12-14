@@ -25,7 +25,7 @@
     { id: 'friends', art: 'friends', color: 'var(--c-arcade)', title: () => T('Friends', 'Vrienden'), sub: () => T('Rivals and leaderboards', 'Rivalen en ranglijsten'), hash: '#/friends', group: 'together', where: 'remote' },
     { id: 'make', art: 'pencil', color: 'var(--c-logic)', title: () => T('Make', 'Maken'), sub: () => T('Your own puzzles, levels and maps', 'Je eigen puzzels, levels en kaarten'), hash: '#/make', group: 'more' },
     { id: 'build', art: 'sparkle', color: 'var(--p-yellow)', title: () => T('Build with AI', 'Bouwen met AI'), sub: () => T('Describe a game, play it right away', 'Beschrijf een spel, speel het meteen'), hash: '#/build', group: 'more' },
-    { id: 'replays', art: 'play', color: 'var(--c-cards)', title: () => T('Replays', 'Herhalingen'), sub: () => T('Watch your board games again', 'Kijk je bordspellen terug'), hash: '#/replay', group: 'more' },
+    { id: 'replays', art: 'play', color: 'var(--c-cards)', title: () => T('Replays', 'Herhalingen'), sub: () => T('Watch your games again', 'Kijk je potjes terug'), hash: '#/replay', group: 'more' },
     { id: 'gallery', art: 'star', color: 'var(--c-puzzle)', title: () => T('Gallery', 'Galerij'), sub: () => T('Puzzles and maps made by players', 'Puzzels en kaarten van spelers'), hash: '#/gallery', group: 'more' },
   ];
 
@@ -118,6 +118,12 @@
     if (bar) bar.style.setProperty('--kb', (searching && vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) : 0) + 'px');
   }
   if (vv) { vv.addEventListener('resize', lift); vv.addEventListener('scroll', lift); }
+  /* Dragging the page while typing puts the keyboard away, as native search does. Otherwise iOS pans the visual
+     viewport along with the drag and the bar, measured mid-pan, floats far above the keyboard. */
+  document.addEventListener('touchmove', (e) => {
+    if (!searching || !field || document.activeElement !== field || (bar && bar.contains(e.target))) return;
+    field.blur();
+  }, { passive: true });
   function closeSearch() {
     if (!searching) return;
     searching = false;
@@ -190,6 +196,8 @@
   function searchRow(tab) {
     field = h('input', { type: 'search', class: 'tab-input', enterkeyhint: 'search', autocomplete: 'off', placeholder: T(`Search ${App.games.length} games…`, `Zoek in ${App.games.length} spellen…`), 'aria-label': T('Search for a game', 'Zoek een spel') });
     field.addEventListener('input', () => feed(field.value));
+    // the keyboard closing settles the viewport after its last event: measure once more when it has gone
+    field.addEventListener('blur', () => setTimeout(lift, 350));
     field.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { e.preventDefault(); closeSearch(); }
       else if (e.key === 'Enter') field.blur(); // the keyboard away, the results in view

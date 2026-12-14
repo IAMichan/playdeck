@@ -1,0 +1,14 @@
+{
+  "id": "star-catch",
+  "name": { "en": "Star Catch", "nl": "Sterrenvanger" },
+  "desc": {
+    "en": "Slide your basket to catch falling stars and dodge the rocks. It keeps getting faster.",
+    "nl": "Schuif je mand heen en weer om vallende sterren te vangen en ontwijk de stenen. Het gaat steeds sneller."
+  },
+  "cat": "arcade",
+  "version": "1.0.0",
+  "author": "Playdeck team",
+  "license": "MIT",
+  "homepage": "https://github.com/IAMichan/playdeck/tree/main/packs/star-catch",
+  "icon": "⭐"
+}

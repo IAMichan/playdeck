@@ -1,0 +1,14 @@
+{
+  "id": "odd-one-out",
+  "name": { "en": "Odd One Out", "nl": "Wie hoort er niet bij?" },
+  "desc": {
+    "en": "Four words, one doesn't belong. Spot it in ten rounds and find out why.",
+    "nl": "Vier woorden, één hoort er niet bij. Vind hem in tien rondes en ontdek waarom."
+  },
+  "cat": "trivia",
+  "version": "1.0.0",
+  "author": "Playdeck team",
+  "license": "MIT",
+  "homepage": "https://github.com/IAMichan/playdeck/tree/main/packs/odd-one-out",
+  "icon": "🧐"
+}

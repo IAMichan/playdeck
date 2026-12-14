@@ -6,6 +6,9 @@
    home screen and the routes. Installing and playing (js/packs/rules.js, js/packs/ui.js, css/packs.css) load the
    first time they are needed. A pack's code never runs in this page: only in pack.html, a sandboxed frame.
 
+   The starter collection (packs/index.json, see below) is listed next to the installed games so the section is never
+   empty; installing one of those goes through the same consent dialog.
+
    Routes: #/packs (installed games, add a game) and #/pack/<id> (play). A ?pack=<address> link opens #/packs and
    asks to install from that address, with the usual consent dialog. App.config.packs === false turns it all off. */
 (function (App) {
@@ -114,10 +117,36 @@
   S.screens.pack = (root, id) => lazy(root, () => S.packsUi.pack(root, id));
   S.moreTitles = Object.assign(S.moreTitles || {}, { packs: T('Community games', 'Communityspellen'), pack: T('Community game', 'Communityspel') });
 
+  /* ---------- the starter collection ----------
+     Community games by the Playdeck team (packs/<id>/), served with the site as packs/index.json and
+     packs/<id>.pack.json (tools/pack.mjs). They are listed in the section so it is never empty; installing one is the
+     same as any other pack: the consent dialog, then it runs in the sandboxed frame. Offline or not served: no list. */
+  let starters = null, startersP = null;
+  const STARTER_FILE = /^[a-z0-9-]{1,40}\.pack\.json$/;
+  const textOk = (v) => v && typeof v.en === 'string' && v.en.length <= 160;
+  const starterOk = (s) => s && typeof s.file === 'string' && STARTER_FILE.test(s.file) && s.manifest && typeof s.manifest.id === 'string'
+    && s.file === s.manifest.id + '.pack.json' && textOk(s.manifest.name) && textOk(s.manifest.desc)
+    && typeof s.manifest.author === 'string' && typeof s.manifest.version === 'string' && typeof s.manifest.cat === 'string';
+  function loadStarters() {
+    if (!on()) return Promise.resolve([]);
+    startersP = startersP || fetch('packs/index.json').then((r) => (r.ok ? r.json() : null))
+      .then((d) => (starters = d && d.playdeck === 'starters' && Array.isArray(d.packs) ? d.packs.filter(starterOk).slice(0, 24) : []))
+      .catch(() => (starters = []));
+    return startersP;
+  }
+  /** The starter games that aren't installed yet. */
+  const offers = () => (starters || []).filter((s) => !find(s.manifest.id));
+  /** Install a starter game (the consent dialog first). */
+  const getStarter = (s) => loadUi().then((ok) => {
+    if (ok) return S.packsUi.installStarter(s);
+    App.toast(T("Community games couldn't be loaded.", 'Communityspellen konden niet geladen worden.'));
+  });
+
   /* ---------- home screen: Community games ---------- */
   let pending = null;
   S.packs = {
-    on, idb, load, reload, find, nameOf, descOf, packIcon, badge,
+    on, idb, load, reload, find, nameOf, descOf, packIcon, badge, loadStarters, offers, getStarter,
+    starters: () => starters || [],
     list: () => list || [],
     /** The address from a ?pack= link, once. */
     takePending() { const u = pending; pending = null; return u; },
@@ -128,9 +157,15 @@
       if (!on() || !list) return null;
       const head = h('div', { class: 'section-h' }, h('h2', { id: 'packs-h' }, T('Community games', 'Communityspellen')),
         h('button', { class: 'linkish more', onclick: () => S.go('#/packs') }, list.length ? T('Manage', 'Beheren') : T('Add a game', 'Spel toevoegen'), icon('arrowR')));
-      const body = list.length
-        ? h('div', { class: 'shelf-row' }, list.map((r) => h('button', { class: 'tile pack-tile', onclick: () => S.go('#/pack/' + r.manifest.id) },
-          packIcon(r.manifest), h('b', null, nameOf(r.manifest)), h('small', null, T('by ', 'door ') + r.manifest.author), badge())))
+      // the installed games first, then the starter games that aren't installed yet
+      const more = offers();
+      const body = list.length || more.length
+        ? h('div', { class: 'shelf-row' },
+          list.map((r) => h('button', { class: 'tile pack-tile', onclick: () => S.go('#/pack/' + r.manifest.id) },
+            packIcon(r.manifest), h('b', null, nameOf(r.manifest)), h('small', null, T('by ', 'door ') + r.manifest.author), badge())),
+          more.map((s) => h('button', { class: 'tile pack-get', title: descOf(s.manifest), onclick: () => getStarter(s) },
+            packIcon(s.manifest), h('b', null, nameOf(s.manifest)), h('small', null, T('by ', 'door ') + s.manifest.author),
+            h('span', { class: 'badge pack-try' }, icon('download'), T('Get', 'Ophalen')))))
         : h('button', { class: 'pack-invite', onclick: () => S.go('#/packs') }, S.art('dice', 'pack-invite-art'),
           h('span', null, h('b', null, T('Try games made by others', 'Probeer spellen van anderen')),
             h('small', null, T('They run isolated and cannot see your progress.', 'Ze draaien afgeschermd en zien je voortgang niet.'))), icon('arrowR'));
@@ -151,5 +186,5 @@
     history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + (on() ? '#/packs' : location.hash));
   }
   // the home section (with its styles) once the list is read
-  if (on()) App.ready.then(() => Promise.all([load(), loadCss()])).then(() => { if (S.render) S.render(); });
+  if (on()) App.ready.then(() => Promise.all([load(), loadCss(), loadStarters()])).then(() => { if (S.render) S.render(); });
 })(window.App);

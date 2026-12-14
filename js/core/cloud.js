@@ -20,9 +20,9 @@
   /** Stays per device: language, theme, sound, vibration, active player, filter on the home screen,
       and the content language games derive from the app language (e.g. p:<id>:g:word-board:set:lang).
       Games made with Build with AI (build:…) stay on the device too: whole HTML files with their versions are too
-      large for the cloud rows. A tournament in progress and saved replays (p:<id>:replays) belong to this device too, and so does what the
+      large for the cloud rows. A tournament in progress and saved replays (p:<id>:replays, p:<id>:clips) belong to this device too, and so does what the
       home screen suggested and learned (p:<id>:suggest, js/shell/suggest.js): it changes on every device that shows it. */
-  const LOCAL = /^(lang|theme|display|sound|haptics|activeProfile|filter|tournament)$|^p:[^:]+:g:[^:]+:set:lang$|^build:|^p:[^:]+:(replays|suggest)$/;
+  const LOCAL = /^(lang|theme|display|sound|haptics|activeProfile|filter|tournament)$|^p:[^:]+:g:[^:]+:set:lang$|^build:|^p:[^:]+:(replays|clips|suggest)$/;
   const cfg = () => (App.config && App.config.cloud) || {};
   const key = () => (App.config && App.config.online && App.config.online.key) || '';
   const read = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
