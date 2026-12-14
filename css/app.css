@@ -480,7 +480,13 @@ svg { display: block; }
 .sync-chip.compact b { position: absolute; transform: translate(10px, -10px); min-width: 16px; height: 16px; font-size: 10px; }
 @keyframes sync-pulse { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .sync-chip.busy svg { animation: none; } }
-@media (max-width: 420px) { .sync-chip .sc-text { display: none; } }
+/* Narrow screens: the chip shows only its icon, so it takes the shape and size of the icon buttons beside it. */
+@media (max-width: 420px) {
+  .sync-chip .sc-text { display: none; }
+  .sync-chip:not(.compact) { position: relative; width: 38px; height: 38px; padding: 0; justify-content: center; border-radius: 11px; }
+  .sync-chip:not(.compact) svg { width: 18px; height: 18px; }
+  .sync-chip:not(.compact) b { position: absolute; transform: translate(10px, -10px); min-width: 16px; height: 16px; font-size: 10px; }
+}
 /* the cloud status is in every top bar: on phones the bar gets tighter so a game's name keeps its room,
    and the Install button keeps only its icon */
 @media (max-width: 520px) {
