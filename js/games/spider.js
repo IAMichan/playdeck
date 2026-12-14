@@ -592,6 +592,13 @@
       ctx.on(board, 'pointercancel', (e) => endDrag(e, true));
       ctx.on(board, 'contextmenu', (e) => e.preventDefault());
       ctx.on(window, 'resize', () => { geom(); layout(); });
+      if (window.ResizeObserver) {
+        // the board can change width after the resize event (WebKit settles the page a frame later): lay out again then,
+        // in the next frame and not inside the observer (WebKit reports a "ResizeObserver loop")
+        const ro = new ResizeObserver(() => requestAnimationFrame(() => { if (board.isConnected && G && board.clientWidth !== G.W) { geom(); layout(); } }));
+        ro.observe(board);
+        ctx.cleanup(() => ro.disconnect());
+      }
       ctx.keys((e) => {
         if (e.key === ' ' || e.key === 'd' || e.key === 'D') { e.preventDefault(); drawStock(); }
         else if (e.key === 'u' || e.key === 'U') { e.preventDefault(); undo(); }
