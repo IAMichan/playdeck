@@ -93,28 +93,45 @@ test('back from a game returns to the same spot on the home screen, not the top'
   await skipIntros(page);
   await page.goto('./#/');
   await expect(page.locator('.home .shelves .shelf').first()).toBeVisible();
-  await page.evaluate(() => window.scrollTo(0, 900));
+  // the home screen is still filling in after the first shelf shows (sections above the shelves push them down
+  // by hundreds of pixels, especially in WebKit): wait until the page height holds still before scrolling and measuring
+  // (four readings in a row the same, about 1.5 s: a section can still drop in some 700 ms after the shelves)
+  let height = NaN;
+  let same = 0;
+  await expect.poll(async () => { const now = await page.evaluate(() => document.documentElement.scrollHeight); same = now === height ? same + 1 : 0; height = now; return same >= 3; }, { intervals: [500], timeout: 15_000 }).toBe(true);
+  // scroll a shelf row (the second, so the page is well away from the top) to the middle of the screen
+  await page.evaluate(() => {
+    const rows = [...document.querySelectorAll('.home .shelves .shelf-row')];
+    const r = (rows[1] || rows[0]).getBoundingClientRect();
+    window.scrollTo(0, scrollY + r.top + r.height / 2 - innerHeight / 2);
+  });
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
   // a game tile in the middle of the screen, well away from the top bar and the tab bar
-  const id = await page.evaluate(() => {
+  let id;
+  await expect.poll(async () => (id = await page.evaluate(() => {
     const mid = innerHeight / 2;
     const tiles = [...document.querySelectorAll('.home .shelves .shelf-row > *')];
     const t = tiles.find((el) => { const r = el.getBoundingClientRect(); return r.top > mid - 250 && r.bottom < mid + 250 && r.left >= 0 && r.right <= innerWidth; });
-    return t.dataset.warm;
-  });
+    return t?.dataset.warm || null;
+  }))).not.toBeNull();
   const card = page.locator(`#app .home .shelves .tile[data-warm="${id}"]`).first();
-  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
-  // where the tile stands on the screen: back home it should stand there again
+  // where the tile stands on the screen: back home it should stand there again.
+  // Measured once the layout has settled (two readings in a row the same), so a late shift of a few pixels does not count.
   const spot = () => card.evaluate((el) => Math.round(el.getBoundingClientRect().top));
-  const before = await spot();
+  let last = NaN;
+  await expect.poll(async () => { const now = await spot(); const still = now === last; last = now; return still; }, { intervals: [200] }).toBe(true);
+  const before = last;
+  // the same spot within a few pixels; back at the top it would be hundreds of pixels lower
+  const offBy = async () => Math.abs((await spot()) - before);
   await card.click();
   await expect(page.locator('.game-title b')).toBeVisible();
   await page.goBack();
   await expect(page.locator('#app .home')).toBeVisible();
-  await expect.poll(spot).toBeCloseTo(before, -1);
+  await expect.poll(offBy).toBeLessThanOrEqual(16);
   // the back button in the game does the same as the browser's
   await card.click();
   await page.locator('.topbar .icon-btn[aria-label="Back"]').click();
   await expect(page.locator('#app .home')).toBeVisible();
-  await expect.poll(spot).toBeCloseTo(before, -1);
+  await expect.poll(offBy).toBeLessThanOrEqual(16);
   expect(errors).toEqual([]);
 });
