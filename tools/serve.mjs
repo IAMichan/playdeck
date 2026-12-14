@@ -8,15 +8,46 @@
    packs/ (community games in development, with CORS) and the starter collection built from it (packs/index.json,
    packs/<id>.pack.json, as in the build). Used by the tests in CI. */
 import { createServer } from 'node:http';
+import { readdirSync, watch } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { join, extname, normalize } from 'node:path';
 import { root, swSource } from './version.mjs';
-import { renderIndex, robotsTxt, staticFiles } from './seo.mjs';
+import { renderIndex as renderIndexNow, robotsTxt, staticFiles as staticFilesNow } from './seo.mjs';
 import { securityHeaders, securityTxt } from './headers.mjs';
-import { metaSource } from './meta.mjs';
+import { metaSource as metaSourceNow } from './meta.mjs';
 import { fileHashes } from './hashes.mjs';
-import { localeFiles } from './i18n.mjs';
+import { localeFiles as localeFilesNow } from './i18n.mjs';
 import { starterFiles } from './pack.mjs';
+
+/* The generated files take a moment to make (js/games/meta.js about 0.25 s, sw.js with its hashes about 0.5 s) and
+   the server does that work in between requests. A browser that downloads the whole app for offline play asks for
+   hundreds of files at once: made fresh every time, the server stood still for many seconds and a test in parallel
+   timed out. They are now made once and kept until a file in the repository changes, so every edit still shows.
+   Only the repository's own files are watched: the root itself without its subfolders, and each folder in it except
+   .git, node_modules and the test output. A recursive watch on the whole root also followed the folders Playwright
+   makes and removes during a run (test-results/.playwright-artifacts-*), and one that was gone before it was read
+   stopped the server with ENOENT. If watching fails at any point, everything is made fresh again, as before. */
+let generation = 0;
+const unwatched = /^(?:\.git|node_modules|test-results|playwright-report|dist)$/;
+const fresh = () => { generation = NaN; };
+try {
+  const bump = () => { generation++; };
+  watch(root, bump).on('error', fresh);
+  for (const d of readdirSync(root, { withFileTypes: true })) {
+    if (d.isDirectory() && !unwatched.test(d.name)) watch(join(root, d.name), { recursive: true }, bump).on('error', fresh);
+  }
+} catch {
+  fresh(); // no file watching here: make everything fresh, as before
+}
+const memo = (fn) => {
+  let at = null, value;
+  return () => {
+    if (at !== generation || Number.isNaN(generation)) { value = fn(); at = generation; }
+    return value;
+  };
+};
+const metaSource = memo(metaSourceNow), staticFiles = memo(staticFilesNow), renderIndex = memo(renderIndexNow), localeFiles = memo(localeFilesNow);
+const sw = memo(() => swSource(fileHashes()));
 
 const port = Number(process.argv[2] || process.env.PORT || 3000);
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8' };
@@ -58,7 +89,7 @@ createServer(async (req, res) => {
   } catch { return notFound(); }
   try {
     // sw.js with a fresh cache version, just like in dist/: so the browser picks up every change
-    const body = file === join(root, 'sw.js') ? swSource(fileHashes()) : file === join(root, 'index.html') ? renderIndex() : await readFile(file);
+    const body = file === join(root, 'sw.js') ? sw() : file === join(root, 'index.html') ? renderIndex() : await readFile(file);
     send(200, types[extname(file)] || 'application/octet-stream', body);
   } catch { notFound(); }
 }).listen(port, () => console.log(`Playdeck at http://localhost:${port}`));

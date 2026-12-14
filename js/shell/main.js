@@ -35,6 +35,7 @@
   // redraw of the same screen: #app.redraw stops the entry animations replaying (a flicker), see css/app.css
   let redraw = false;
   function route() {
+    if (S.update && S.update.atRoute()) return; // a new version is ready: load it on the way to a calm screen
     root.classList.toggle('redraw', redraw);
     redraw = false;
     routeTo();
@@ -214,10 +215,14 @@
   }
 
   /* ---------- updates ----------
-     sw.js installs a new version itself (skipWaiting); the page keeps running the old code until a reload.
-     S.update: the version this page runs, and a manual check for Settings. */
-  let reg = null, pending = false, version = null;
+     sw.js installs a new version itself; the page runs the old code until a reload. The browser only looks for one
+     when a page opens, so the page also looks when it comes back into view, when the connection returns and every
+     half hour (quietCheck). A new version is noticed by updatefound or controllerchange, and loads by itself at a
+     calm moment: before the first tap after a start or return, in the background, or on the way to a calm screen.
+     During a game, lobby, editor or dialog a toast with an Update button waits instead. */
+  let reg = null, pending = false, version = null, lastCheck = 0, touched = false;
   const swOk = 'serviceWorker' in navigator && location.protocol !== 'file:';
+  const startCtl = swOk ? navigator.serviceWorker.controller : null;
   const askVersion = (sw) => new Promise((resolve) => {
     if (!sw) return resolve(null);
     const ch = new MessageChannel();
@@ -225,16 +230,39 @@
     ch.port1.onmessage = (e) => { clearTimeout(t); resolve(e.data && e.data.version); };
     sw.postMessage({ type: 'version' }, [ch.port2]);
   });
+  // screens without anything to lose: a reload there only shows the same screen in the new version
+  const CALM = new Set(['', 'settings', 'changelog', 'credits', 'stats', 'achievements', 'stickers', 'event', 'profile', 'groups', 'together', 'daily']);
+  const calmAt = (hash) => {
+    const [head, ...rest] = (hash || '').replace(/^#\/?/, '').split('/');
+    return CALM.has(head) && (head !== 'daily' || !rest.length);
+  };
+  const typing = () => document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+  const calmNow = () => calmAt(location.hash) && !S.current() && !S.welcome.active() && !document.querySelector('.modal-bg') && !typing();
+  /** Loads the new version now; at most once a minute, so a version that doesn't take can never keep reloading. */
+  const reload = () => {
+    try {
+      if (Date.now() - (+sessionStorage.getItem('pd-update-reload') || 0) < 60000) return false;
+      sessionStorage.setItem('pd-update-reload', String(Date.now()));
+    } catch (_err) { /* no sessionStorage: reload anyway */ }
+    location.reload();
+    return true;
+  };
   const announce = () => {
     if (pending) return;
     pending = true;
+    window.dispatchEvent(new Event('pd-update')); // Settings shows its Update button (settings.js)
+    // nobody tapped yet (just started or back in view), or the app is in the background: load it straight away
+    if ((!touched || document.visibilityState === 'hidden') && calmNow() && reload()) return;
     App.toast(T('A new version is ready.', 'Er staat een nieuwe versie klaar.'), Infinity, { label: T('Update', 'Bijwerken'), run: () => location.reload() });
     S.render();
   };
-  const watch = (r) => r.addEventListener('updatefound', () => {
-    const nw = r.installing;
-    nw && nw.addEventListener('statechange', () => { if (nw.state === 'installed' && navigator.serviceWorker.controller) announce(); });
-  });
+  /** A new worker: announce it once it is installed (sw.js activates it right after). Not the first install. */
+  const track = (nw) => {
+    if (!nw || !navigator.serviceWorker.controller) return;
+    const done = () => { if (nw.state === 'installed' || nw.state === 'activated') announce(); };
+    nw.addEventListener('statechange', done);
+    done();
+  };
   S.update = {
     available: () => swOk,
     pending: () => pending,
@@ -244,27 +272,54 @@
     async check() {
       if (!reg) throw new Error('no service worker');
       if (pending) return 'new';
+      lastCheck = Date.now();
       await reg.update();
       const nw = reg.installing || reg.waiting;
       if (!nw) return pending ? 'new' : 'current';
-      if (nw.state !== 'installed' && nw.state !== 'activated') {
+      if (nw.state === 'installing') {
         await new Promise((resolve) => {
           const done = () => { if (nw.state !== 'installing') { nw.removeEventListener('statechange', done); resolve(); } };
           nw.addEventListener('statechange', done);
         });
       }
-      return nw.state === 'redundant' ? 'current' : 'new';
+      return nw.state === 'redundant' && !pending ? 'current' : 'new';
     },
+    /** On the way to another screen (route() above): load a waiting version there if that screen is calm. */
+    atRoute: () => pending && calmAt(location.hash) && !document.querySelector('.modal-bg') && reload(),
+  };
+  /** A check in the background, at most once per minGap; a failing one (offline, server away) waits for the next. */
+  const quietCheck = (minGap) => {
+    if (!reg || pending || !App.link.up() || Date.now() - lastCheck < minGap) return;
+    S.update.check().catch(() => {});
   };
 
   if (swOk) {
     // the controller at startup served this page: that is the version this page runs
-    askVersion(navigator.serviceWorker.controller).then((v) => { version = v; });
+    askVersion(startCtl).then((v) => { version = version || v; });
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!startCtl) return; // the first install taking over this page: the same version
+      askVersion(navigator.serviceWorker.controller).then((v) => { if (v && version && v !== version) announce(); });
+    });
+    const tap = () => { touched = true; };
+    addEventListener('pointerdown', tap, { capture: true, passive: true });
+    addEventListener('keydown', tap, { capture: true, passive: true });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') { if (pending && calmNow()) reload(); return; }
+      // back in view: what is waiting loads first, before the player starts something
+      if (pending && calmNow() && reload()) return;
+      touched = false; // a version found in the next moments loads straight away too, until the first tap
+      quietCheck(5 * 60000);
+    });
+    addEventListener('online', () => quietCheck(60000));
+    setInterval(() => { if (document.visibilityState === 'visible') quietCheck(25 * 60000); }, 30 * 60000);
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js').then((r) => {
+      // updateViaCache 'none': the scripts sw.js imports are checked too, never taken from the browser's HTTP cache
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => {
         reg = r;
-        watch(r);
-        if (!navigator.serviceWorker.controller) navigator.serviceWorker.ready.then((ready) => askVersion(ready.active)).then((v) => { version = version || v; });
+        lastCheck = Date.now(); // registering just looked for a new sw.js
+        r.addEventListener('updatefound', () => track(r.installing));
+        track(r.installing || r.waiting);
+        if (!startCtl) navigator.serviceWorker.ready.then((ready) => askVersion(ready.active)).then((v) => { version = version || v; });
       }).catch((e) => console.warn('[Playdeck] service worker not registered', e));
     });
   }

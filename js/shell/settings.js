@@ -201,7 +201,11 @@
     paint(state);
     // the version arrives just after startup; fill it in when it is there
     if (!U.version()) setTimeout(() => { if (state === 'idle') paint(state); }, 800);
-    return h('div', { class: 'settings-row' }, h('div', null, h('b', null, T('App update', 'App-update')), label), btn);
+    const el = h('div', { class: 'settings-row' }, h('div', null, h('b', null, T('App update', 'App-update')), label), btn);
+    // a new version found in the background (js/shell/main.js) shows here too, without pressing Check
+    const found = () => { if (!el.isConnected) { window.removeEventListener('pd-update', found); return; } paint(state = 'new'); };
+    window.addEventListener('pd-update', found);
+    return el;
   };
 
   /** Streak reminder: push notification in the evening while the streak is at risk (js/core/online.js reminder). */

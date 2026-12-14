@@ -1,0 +1,39 @@
+import { test, expect } from '@playwright/test';
+import { skipIntros } from './helpers.mjs';
+
+/* App updates (js/shell/main.js): a new version loads by itself at a calm moment; during a game it waits with a
+   toast and loads on the way to a calm screen. The browser fetches a worker script past Playwright's routes, so a new
+   version is a new script URL for the same registration (sw.js?next), which installs like a real update. */
+test.use({ serviceWorkers: 'allow' });
+test.skip(({ browserName }) => browserName !== 'chromium', 'service worker updates are only reliable to drive in Chromium');
+
+async function install(page, hash) {
+  await skipIntros(page);
+  await page.goto('./' + (hash || ''));
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await expect.poll(() => page.evaluate(() => App.shell.update.version())).toBeTruthy();
+  expect(await page.evaluate(() => App.shell.update.pending())).toBe(false); // the first install is no update
+  await page.evaluate(() => { window.__oldPage = true; });
+}
+const oldPage = (page) => page.evaluate(() => !!window.__oldPage).catch(() => true);
+const release = (page) => page.evaluate(() => navigator.serviceWorker.register('sw.js?next', { updateViaCache: 'none' }).then(() => {}));
+
+test('a new version found before the first tap loads by itself', async ({ page }) => {
+  await install(page);
+  await release(page);
+  await expect.poll(() => oldPage(page), { timeout: 30_000 }).toBe(false);
+  await expect(page.locator('#app .topbar')).toBeVisible();
+});
+
+test('during a game the update waits, and loads on the way to the home screen', async ({ page }) => {
+  await install(page, '#/sudoku');
+  await page.locator('#app').click({ position: { x: 5, y: 5 } }); // the player is busy
+  await release(page);
+  await expect(page.locator('.toast.has-action')).toBeVisible({ timeout: 30_000 });
+  expect(await oldPage(page)).toBe(true);
+  await page.evaluate(() => { location.hash = '#/'; });
+  await expect.poll(() => oldPage(page), { timeout: 30_000 }).toBe(false);
+  await expect(page).toHaveURL(/#\/$/);
+});
