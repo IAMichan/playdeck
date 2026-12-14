@@ -426,6 +426,12 @@ svg { display: block; }
 #toasts { position: fixed; left: 12px; right: 12px; bottom: calc(24px + var(--safe-b)); z-index: 200; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
 .toast { background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 520; box-shadow: var(--shadow-lg); animation: sheet .25s var(--ease); max-width: min(520px, 100%); text-align: center; text-wrap: pretty; }
 .toast.has-action { display: flex; align-items: center; gap: 12px; text-align: left; pointer-events: auto; padding: 8px 8px 8px 16px; }
+/* a replay records the camera or microphone (js/core/clip.js): always visible while it does; a tap stops it */
+.clip-rec { position: fixed; left: calc(12px + var(--safe-l, 0px)); bottom: calc(14px + var(--safe-b)); z-index: 90; display: flex; align-items: center; gap: 7px; padding: 5px 11px 5px 5px; border-radius: 999px; border: 2px solid var(--edge); background: var(--surface); color: var(--ink); box-shadow: var(--toy); font: inherit; font-size: 12.5px; font-weight: 800; letter-spacing: .04em; cursor: pointer; }
+.clip-rec-cam { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; transform: scaleX(-1); background: #000; }
+.clip-rec-dot { width: 10px; height: 10px; margin-left: 4px; border-radius: 50%; background: #D6453D; animation: clip-rec 1.4s ease-in-out infinite; }
+@keyframes clip-rec { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .clip-rec-dot { animation: none; } }
 .toast-msg { flex: 1 1 auto; min-width: 0; line-height: 1.35; }
 .toast-btn { flex: none; font: inherit; font-weight: 650; color: var(--ink); background: var(--bg); border: 0; border-radius: 8px; padding: 6px 12px; min-height: 32px; cursor: pointer; }
 .toast-btn:focus-visible { outline: 2px solid var(--bg); outline-offset: 2px; }

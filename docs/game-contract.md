@@ -388,13 +388,21 @@ carry the moves, so they use the same rules as At your pace: deterministic `setu
 
 Every **other game** gets replays too, without any code: the shell records the round as it was on screen
 ([`js/core/clip.js`](../js/core/clip.js), started by `js/shell/view.js`). The stage is saved as HTML every time it
-changes (at most 10 times a second), the largest canvas as a video (`canvas.captureStream` and `MediaRecorder`;
-where that is missing, as pictures a few times a second) and smaller canvases as pictures. A round that ends with
+changes (at most 20 times a second, and on every keystroke in a field), the largest canvas as a video
+(`canvas.captureStream` and `MediaRecorder`; where that is missing, as pictures a few times a second) and smaller
+canvases as pictures. Taps, drags and keys are recorded too, so the replay shows a finger or pointer and the typing,
+and so is the sound of `App.tone`/`App.sfx` (sounds a game makes some other way are not in the replay). Camera and
+microphone are only recorded when the player switched them on in Settings (or in the game's own settings), with a badge on screen while they run. A round that ends with
 `ctx.finish()` is kept (the last 5 per game, 20 in total, only on this device in IndexedDB); one that is left halfway
 is thrown away. The end screen and the level screen offer *Watch replay* (`#/replay/clip/<id>`), which plays the
 recording back read-only with the game's own CSS. Clips can't be shared as a link. To make this work well, keep what
 the player sees in the stage (`root`) and draw a playing field on one canvas. A game whose replay would give
 something away passes `replay: false` to `App.register`.
+
+During a round the player can **look back** (the referee button in the top bar): the shell shows the round so far and
+holds the game meanwhile with `ctx.hold(true)`, which makes every `ctx.loop` wait, skips every `ctx.interval` and stops every `ctx.timer` and
+the play clock. A game that runs its own `requestAnimationFrame` or `setInterval` reads `ctx.held` and stands still
+while it is true. Against others over a network the game is not held.
 
 The full contract is in the header of [`js/core/turnbased.js`](../js/core/turnbased.js);
 [`js/games/tic-tac-toe.js`](../js/games/tic-tac-toe.js) is a complete, short example.

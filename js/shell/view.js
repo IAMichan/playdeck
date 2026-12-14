@@ -61,7 +61,7 @@
     if (App.clips) record();
     else App.loadScript('js/core/clip.js').then(record, () => {});
     ctx.cleanup(() => { gone = true; if (clip) clip.stop(); });
-    current = { game, ctx, root, session };
+    current = { game, ctx, root, session, clip: () => clip };
     if (S.tabbar) S.tabbar.update(); // no tab bar over a game
     if (session.surprise) stage.appendChild(h('div', { class: 'mode-banner surprise' }, S.art('dice'), h('span', null, h('b', null, T('Surprise!', 'Verrassing!')), T(` · +${App.progress.SURPRISE_XP} XP bonus when you finish this round`, ` · +${App.progress.SURPRISE_XP} XP bonus als je dit potje uitspeelt`)),
       h('button', { class: 'btn sm', onclick: () => (S.surpriseRoll || S.surprise)() }, T('Another one', 'Een andere'))));
@@ -135,6 +135,18 @@
       if (att && !PR.dailyResult(game.id, session.date)) PR.setDailyAttempt(game.id, Object.assign({}, att, { time: sec }), session.date);
     };
   }
+
+  /* ---------- the referee: look back during a round (js/shell/replay.js, loaded on first use) ---------- */
+  /** Whether a round has the referee button: everywhere something is recorded (clips, or a board game's moves). */
+  S.refereeFor = (game, session) => !!(game && session && game.replay !== false && !session.sandbox && !session.tutorial && !session.probe && !/^(replay|tv)$/.test(session.mode || ''));
+  S.openReferee = function () {
+    const cur = current;
+    if (!cur || document.querySelector('.rf-modal')) return;
+    S.lazy('replay').then((ok) => {
+      if (!ok) return App.toast(T("This screen couldn't be loaded.", 'Dit scherm kon niet geladen worden.'));
+      if (current === cur) S.replay.referee(cur);
+    });
+  };
 
   S.unmount = function () {
     waiting++;
@@ -315,6 +327,7 @@
           make ? S.gsRow({ icon: 'pencil', label: T('Make your own', 'Maak je eigen'), sub: T('Build your own version and share it', 'Bouw je eigen versie en deel die'), onclick: go('#/make/' + game.id) }) : null,
           make ? S.gsRow({ icon: 'globe', label: T('Gallery', 'Galerij'), sub: T('Play what others made', 'Speel wat anderen maakten'), onclick: go('#/gallery/' + game.id) }) : null,
         ]),
+        App.clips && App.clips.rows ? App.clips.rows(game) : null, // what its replays record (js/core/clip.js)
         S.gameVote ? S.gameVote(game) : null, // what you and other players think of it (js/shell/votes.js)
         S.gameDisplay ? S.gameDisplay() : null,
         S.gameCredits ? S.gameCredits(game) : lateCredits(game), // js/shell/credits.js, loaded while idle

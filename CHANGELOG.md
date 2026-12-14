@@ -16,6 +16,22 @@ places to see what changed:
 
 ### Added
 
+- Better replays of games that are not board games (`js/core/clip.js`, `js/shell/replay.js`): the stage is recorded
+  20 times a second and on every keystroke in a field, canvas video at 60 frames a second; taps, drags and keys are
+  recorded and drawn over the replay (a finger or pointer, ripples, the keys pressed); the game's sounds are recorded
+  (`App.audio()`, a master gain in `js/core/feedback.js` that every `App.tone` goes through). Settings → Replays adds
+  *Camera in replays* and *Microphone in replays* (off by default, per device: `clip:cam`, `clip:mic`); switching one
+  on asks the browser's permission, and while they record a badge on screen shows it and stops it with a tap. Playback
+  follows the camera, sound or canvas video as its clock, so nothing drifts apart, with ±5 s buttons, a sound button,
+  slow motion (¼×) and a switch between *Screen*, *Both* and *Camera* (a tap on the small picture swaps them); the
+  sound is drawn as a wave under the time line, and a tap on it goes there. Clip format version 2 (`i`: input,
+  `a`: camera and sound); version 1 clips still play. *Game sounds in replays* (`clip:sound`) in Settings, and
+  each game's own settings can record camera, microphone and game sounds differently from all games
+  (`clip:cam:<game id>` and so on, `App.clips.want`).
+- Look back during a round (the referee): a button in the top bar of every game opens the round so far, from 10
+  seconds back, while the game holds (`ctx.hold()`: every `ctx.loop` and `ctx.timer` and the play clock wait; not
+  against others over a network). Board games show their moves so far (`ctx.onReferee`, set by
+  `js/core/turnbased.js`), other games their clip so far (`peek()` in `js/core/clip.js`).
 - A starter collection of community games, so the Community games section is never empty: six new packs by the
   Playdeck team in `packs/` (Number Ladder, Peg Jump, Last Match, Sum Snap, Star Catch and Odd One Out) next to the
   Pig Dice example. The build now writes every pack in `packs/` to `dist/packs/<id>.pack.json` with a list in

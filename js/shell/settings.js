@@ -7,6 +7,16 @@
 
   const row = (title, sub, ctrl) => h('div', { class: 'settings-row' }, h('div', null, h('b', null, title), sub instanceof Node ? sub : h('small', null, sub)), ctrl);
   const toggle = (k, d) => { const i = h('input', { type: 'checkbox', checked: store.get(k, d), onchange: () => store.set(k, i.checked) }); return h('label', { class: 'toggle' }, i, h('i')); };
+  /** Camera or microphone in replays: switching it on asks the browser's permission straight away, and stays off when
+      that is refused. */
+  const mediaToggle = (k, kind) => {
+    const i = h('input', { type: 'checkbox', checked: store.get(k, false), onchange: () => {
+      if (!i.checked) return store.set(k, false);
+      i.disabled = true;
+      App.loadScript('js/core/clip.js').then(() => (App.clips ? App.clips.ask(kind) : false)).then((ok) => { i.checked = ok; store.set(k, ok); i.disabled = false; });
+    } });
+    return h('label', { class: 'toggle' }, i, h('i'));
+  };
   const seg = (opts, current, pick) => h('div', { class: 'seg' }, opts.map(([v, l]) =>
     h('button', { class: current === v ? 'active' : '', onclick: (e) => {
       e.target.parentNode.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b === e.target));
@@ -305,6 +315,11 @@
         row(T('Take turns via AirDrop', 'Om de beurt via AirDrop'), T('Board games without any network: send every move as a link with AirDrop or Quick Share', 'Bordspellen zonder enig netwerk: stuur elke zet als link met AirDrop of Quick Share'), toggle('relay', false)),
         App.online.enabled() || App.online.reminder.get() ? S.reminderRow() : null,
       ], 'general'),
+      group(T('Replays', 'Herhalingen'), [
+        row(T('Camera in replays', 'Camera in herhalingen'), T('Films you while you play; stays on this device', 'Filmt jou terwijl je speelt; blijft op dit toestel'), mediaToggle('clip:cam', 'cam')),
+        row(T('Microphone in replays', 'Microfoon in herhalingen'), T('Records your voice with the game sounds; stays on this device', 'Neemt je stem op met de spelgeluiden; blijft op dit toestel'), mediaToggle('clip:mic', 'mic')),
+        row(T('Game sounds in replays', 'Spelgeluiden in herhalingen'), T('Each game can differ: its own settings, under the gear', 'Per spel anders te kiezen: bij de instellingen van het spel, onder het tandwiel'), toggle('clip:sound', true)),
+      ], 'replays'),
       S.displayRows ? group(T('Accessibility and display', 'Toegankelijkheid en weergave'), S.displayRows(), 'display') : null,
       group(T('App', 'App'), [
         offlineRow(),

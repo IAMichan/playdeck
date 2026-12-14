@@ -21,12 +21,23 @@
       try { navigator.vibrate(p || 8); } catch (e) {}
     }
   };
-  let actx = null;
+  let actx = null, master = null;
+  /** The app's audio: { ctx, out }; every sound goes through out, so a replay can record it (js/core/clip.js). Null without WebAudio. */
+  App.audio = function () {
+    try {
+      if (!actx) {
+        actx = new (window.AudioContext || window.webkitAudioContext)();
+        master = actx.createGain();
+        master.connect(actx.destination);
+      }
+      return { ctx: actx, out: master };
+    } catch (e) { return null; }
+  };
   App.tone = function (freq, dur, type, vol) {
     // Silent under automation (Playwright and other WebDriver tools), so a test run makes no noise in any browser.
     if (!App.store.get('sound', true) || navigator.webdriver) return;
     try {
-      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (!App.audio()) return;
       if (actx.state === 'suspended') actx.resume();
       const o = actx.createOscillator(), g = actx.createGain();
       o.type = type || 'sine';
@@ -35,7 +46,7 @@
       g.gain.setValueAtTime(0.0001, t);
       g.gain.exponentialRampToValueAtTime(vol || 0.08, t + 0.01);
       g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-      o.connect(g).connect(actx.destination);
+      o.connect(g).connect(master);
       o.start(t);
       o.stop(t + d + 0.02);
     } catch (e) {}

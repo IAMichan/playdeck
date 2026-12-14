@@ -4,7 +4,12 @@
    - the game's stage as HTML, every time it changes (a MutationObserver, at most CLIP_FPS times a second), with the
      values of fields filled in and small canvases as pictures;
    - the largest canvas (the playing field of an arcade game) as a video (canvas.captureStream + MediaRecorder); where
-     that is not available, as a picture in every snapshot, a few times a second.
+     that is not available, as a picture in every snapshot, a few times a second;
+   - what the player did: taps, clicks and drags (as points on the stage) and the keys they pressed, so the replay can
+     show a finger or pointer and the typing; typing in a field also takes a snapshot straight away (it changes no DOM);
+   - the sound: the game's own sounds (App.audio, js/core/feedback.js) and, only when the player switched it on in
+     Settings and the browser allowed it, their microphone and front camera (getUserMedia), in one extra recording.
+     While the camera or microphone records, a badge on screen says so and stops it with one tap.
    Started by js/shell/view.js for every round, kept when the round ends with ctx.finish(), thrown away otherwise.
    The HTML (gzipped where the browser can) and the videos go to IndexedDB (store 'clips', js/core/idb.js); the list
    (App.clips.list(), the last CLIP_GAME per game and CLIP_ALL in total, per profile) stays on this device and is not
@@ -13,10 +18,13 @@
 (function (App) {
   'use strict';
   const CLIP_GAME = 5, CLIP_ALL = 20;
-  const GAP = 100; // ms between two snapshots at most (10 a second)
-  const PIC_GAP = 250; // ms between pictures of a canvas that has no video
+  const GAP = 50; // ms between two snapshots at most (20 a second)
+  const PIC_GAP = 150; // ms between pictures of a canvas that has no video
+  const MOVE_GAP = 30; // ms between two recorded pointer positions
   const MAX_TIME = 20 * 60 * 1000; // a round longer than 20 minutes keeps its first 20
-  const MAX_HTML = 40e6, MAX_VIDEO = 60e6, MAX_TOTAL = 250e6; // characters of HTML per clip; bytes of video per clip; bytes of all clips
+  const MAX_HTML = 40e6, MAX_VIDEO = 120e6, MAX_AV = 90e6, MAX_TOTAL = 400e6; // characters of HTML per clip; bytes of canvas video, of camera and sound per clip; bytes of all clips
+  const MAX_INPUT = 80000; // recorded taps, moves and keys per clip
+  const KEYS = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Enter: '↵', Backspace: '⌫', Delete: '⌦', ' ': '␣', Escape: 'Esc', Tab: '⇥' };
   const AFTER = 1200; // ms recorded after finish(), so the last move and its animation are in it
   const DB = () => self.PlaydeckDB;
   const saving = {}; // id → Promise of a save still running
@@ -27,10 +35,33 @@
     if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported) return null;
     return ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4;codecs=avc1', 'video/mp4'].find((t) => MediaRecorder.isTypeSupported(t)) || null;
   };
+  /** The type for the camera and sound recording: with a picture or sound only. */
+  const avType = (video) => {
+    if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported) return '';
+    const list = video ? ['video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4'] : ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+    return list.find((t) => MediaRecorder.isTypeSupported(t)) || '';
+  };
+  const stopTracks = (stream) => { if (stream) stream.getTracks().forEach((t) => t.stop()); };
+  /** What a clip records besides the screen: the camera and the microphone (off by default) and the game's sounds (on).
+      Set for all games in Settings (js/shell/settings.js) and, where a player wants it otherwise, per game in the game's
+      settings (js/shell/view.js): 'clip:cam' and 'clip:cam:<game id>'. */
+  const DEF = { cam: false, mic: false, sound: true };
+  const pick = (k) => (game) => {
+    const own = game ? App.store.get('clip:' + k + ':' + (game.id || game), null) : null;
+    return typeof own === 'boolean' ? own : App.store.get('clip:' + k, DEF[k]);
+  };
+  const want = { cam: pick('cam'), mic: pick('mic'), sound: pick('sound'),
+    /** Sets the value for one game; the same value as for all games removes the exception. */
+    set(k, game, v) { const id = 'clip:' + k + ':' + (game.id || game); if (v === App.store.get('clip:' + k, DEF[k])) App.store.del(id); else App.store.set(id, !!v); },
+    /** Whether one game differs from all games. */
+    own: (k, game) => typeof App.store.get('clip:' + k + ':' + (game.id || game), null) === 'boolean',
+  };
 
   /** Whether this round is recorded. */
+  /** Whether a game is recorded as a clip at all (a board game replays from its moves instead). */
+  const can = (game) => !!game && game.replay !== false && !(App.turnbased && App.turnbased.def && App.turnbased.def(game.id));
   function wanted(game, session) {
-    if (game.replay === false || (App.turnbased && App.turnbased.def && App.turnbased.def(game.id))) return false;
+    if (!can(game)) return false;
     if (!session || session.sandbox || session.tutorial || session.probe || /^(replay|tv)$/.test(session.mode)) return false;
     return !!(self.PlaydeckDB && typeof MutationObserver !== 'undefined' && typeof indexedDB !== 'undefined');
   }
@@ -69,8 +100,8 @@
       endSeg();
       if (!canvas || typeof canvas.captureStream !== 'function') return null;
       try {
-        const stream = canvas.captureStream(30);
-        const rec = new MediaRecorder(stream, { mimeType: vtype, videoBitsPerSecond: 1200000 });
+        const stream = canvas.captureStream(60);
+        const rec = new MediaRecorder(stream, { mimeType: vtype, videoBitsPerSecond: 2500000 });
         const s = { t0: now(), t1: null, type: rec.mimeType || vtype, chunks: [], bytes: 0, rec, canvas, stopped: null };
         s.stopped = new Promise((resolve) => { rec.onstop = resolve; rec.onerror = resolve; });
         rec.ondataavailable = (e) => {
@@ -120,6 +151,7 @@
         const c = copies[k];
         if (!c) return;
         const tag = el.tagName;
+        if (tag !== 'CANVAS' && el === document.activeElement) c.setAttribute('data-clip-focus', ''); // the field being typed in
         if (tag === 'CANVAS') {
           if (el === main && v) {
             c.setAttribute('data-clip-v', String(segs.indexOf(v)));
@@ -166,47 +198,177 @@
     obs.observe(stage, { subtree: true, childList: true, attributes: true, characterData: true });
     // canvases don't change the DOM: look at them a few times a second (their pictures, or a new playing field)
     const tick = setInterval(() => { if (stage.querySelector('canvas')) soon(); }, PIC_GAP);
+    // typing in a field changes its value, not the DOM: snapshot it as it happens (and where the focus goes)
+    stage.addEventListener('input', soon, true);
+    stage.addEventListener('change', soon, true);
+    stage.addEventListener('focusin', soon, true);
+    stage.addEventListener('focusout', soon, true);
+
+    /* ---- what the player did: [ms, 'd'|'m'|'u', x, y, touch] for pointers (px from the stage's corner), [ms, 'k', key] ---- */
+    const inputs = [];
+    let pressed = 0, lastMove = -1e9;
+    const inStage = (t) => t && t.nodeType === 1 && stage.contains(t);
+    /** A suspended AudioContext gives the sound recording no data at all (and a recorder with a picture waits for it):
+        a tap or key is the moment a browser lets it run. */
+    const wake = () => { const x = av && av.a; if (x && x.ctx.state === 'suspended') x.ctx.resume().catch(() => {}); };
+    function onPointer(e) {
+      if (e.type === 'pointerdown') wake();
+      if (done || hiddenAt != null || inputs.length >= MAX_INPUT || e.isPrimary === false) return;
+      const kind = e.type === 'pointerdown' ? 'd' : e.type === 'pointermove' ? 'm' : 'u';
+      if (kind === 'd' && !inStage(e.target)) return;
+      if (kind !== 'd' && !pressed && (kind === 'u' || !inStage(e.target))) return; // hovering elsewhere, or a release that started outside
+      const at = now();
+      if (kind === 'm') { if (at - lastMove < MOVE_GAP) return; lastMove = at; }
+      pressed = kind === 'd' ? 1 : kind === 'u' ? 0 : pressed;
+      const r = stage.getBoundingClientRect();
+      inputs.push([at, kind, Math.round(e.clientX - r.left), Math.round(e.clientY - r.top), e.pointerType === 'mouse' ? 0 : 1]);
+    }
+    function onKey(e) {
+      wake();
+      if (done || hiddenAt != null || inputs.length >= MAX_INPUT || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      const t = e.target;
+      if (t && t !== document.body && t !== document.documentElement && !inStage(t)) return; // a dialog of the app, not the game
+      if (t && t.type === 'password') return;
+      const key = e.key && e.key.length === 1 ? e.key.toUpperCase() : KEYS[e.key];
+      if (key) inputs.push([now(), 'k', key]);
+    }
+    const PE = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'];
+    PE.forEach((n) => window.addEventListener(n, onPointer, { capture: true, passive: true }));
+    window.addEventListener('keydown', onKey, true);
+
+    /* ---- sound, microphone and camera: one recording next to the stage ---- */
+    let av = null; // { t0, t1, rec, chunks, bytes, type, cam, mic, stopped, user, badge, src }
+    function startAv() {
+      if (typeof MediaRecorder === 'undefined') return;
+      const cam = want.cam(game), mic = want.mic(game), md = navigator.mediaDevices;
+      const ask = (cam || mic) && md && md.getUserMedia
+        ? md.getUserMedia({
+          video: cam ? { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 24, max: 30 } } : false,
+          audio: mic ? { echoCancellation: true, noiseSuppression: true } : false,
+        }).catch((e) => { console.warn('[Playdeck] clip: no camera or microphone', e && e.name); return null; })
+        : Promise.resolve(null);
+      ask.then((user) => {
+        if (done) return stopTracks(user);
+        const tracks = [];
+        const vt = user && user.getVideoTracks()[0], mt = user && user.getAudioTracks()[0];
+        if (vt) tracks.push(vt);
+        // the game's sounds (when sound is on and they are wanted), mixed with the microphone; without WebAudio the microphone alone
+        const sound = App.store.get('sound', true) && want.sound(game);
+        const a = sound || mt ? App.audio && App.audio() : null;
+        let src = null, dest = null;
+        if (a && a.ctx.createMediaStreamDestination) {
+          try {
+            dest = a.ctx.createMediaStreamDestination();
+            if (sound) a.out.connect(dest);
+            if (mt) { src = a.ctx.createMediaStreamSource(new MediaStream([mt])); src.connect(dest); }
+            tracks.push(dest.stream.getAudioTracks()[0]);
+          } catch (_e) { dest = null; }
+        }
+        if (!dest && mt) tracks.push(mt);
+        if (!tracks.length) return stopTracks(user);
+        try {
+          const type = avType(!!vt);
+          const rec = new MediaRecorder(new MediaStream(tracks), Object.assign(type ? { mimeType: type } : {}, { audioBitsPerSecond: mt ? 64000 : 32000 }, vt ? { videoBitsPerSecond: 400000 } : {}));
+          const x = { t0: now(), t1: null, rec, chunks: [], bytes: 0, type: rec.mimeType || type || (vt ? 'video/webm' : 'audio/webm'), cam: !!vt, mic: !!mt, user, a, dest, src, badge: null, stopped: null };
+          x.stopped = new Promise((resolve) => { rec.onstop = resolve; rec.onerror = resolve; });
+          rec.ondataavailable = (e) => {
+            if (!e.data || !e.data.size) return;
+            x.chunks.push(e.data);
+            x.bytes += e.data.size;
+            if (x.bytes > MAX_AV) endAv();
+          };
+          rec.start(1000);
+          if (hiddenAt != null) rec.pause();
+          av = x;
+          wake(); // runs straight away where the player already tapped the page before
+          if (x.cam || x.mic) x.badge = badge(x);
+        } catch (e) {
+          console.warn('[Playdeck] clip: sound not recorded', e);
+          stopTracks(user);
+        }
+      });
+    }
+    /** Says on screen that the camera or microphone records; a tap stops it for this round. */
+    function badge(x) {
+      const h = App.h;
+      const prev = x.cam ? h('video', { class: 'clip-rec-cam', muted: true, playsinline: true, autoplay: true, 'aria-hidden': 'true' }) : null;
+      if (prev) { prev.muted = true; prev.srcObject = x.user; prev.play().catch(() => {}); }
+      const label = x.cam ? App.T('Camera records', 'Camera neemt op') : App.T('Microphone records', 'Microfoon neemt op');
+      const b = h('button', { type: 'button', class: 'clip-rec', title: App.T('Stop recording', 'Stop opname'), 'aria-label': label + ' · ' + App.T('tap to stop', 'tik om te stoppen'), onclick: () => endAv() },
+        prev, h('span', { class: 'clip-rec-dot', 'aria-hidden': 'true' }), h('span', { class: 'clip-rec-txt' }, App.T('REC', 'REC')));
+      document.body.appendChild(b);
+      return b;
+    }
+    function endAv() {
+      const x = av;
+      if (!x || x.t1 != null) return;
+      x.t1 = now();
+      try { if (x.rec.state !== 'inactive') x.rec.stop(); } catch (_e) { /* already stopped */ }
+      // the tracks end once the recorder has its last data, so nothing records after the badge is gone
+      x.stopped.then(() => {
+        stopTracks(x.user);
+        try { if (x.dest) x.a.out.disconnect(x.dest); } catch (_e) { /* not connected */ }
+        try { if (x.src) x.src.disconnect(); } catch (_e) { /* not connected */ }
+      });
+      if (x.badge) { x.badge.remove(); x.badge = null; }
+    }
+    startAv();
+
+    let held = false; // the referee looks back: nothing new is recorded meanwhile
     const vis = () => {
-      if (document.hidden && hiddenAt == null) {
+      const away = document.hidden || held;
+      if (away && hiddenAt == null) {
         snap();
         hiddenAt = performance.now();
         if (seg) try { seg.rec.pause(); } catch (_e) { /* not recording */ }
-      } else if (!document.hidden && hiddenAt != null) {
+        if (av && av.t1 == null) try { av.rec.pause(); } catch (_e) { /* not recording */ }
+      } else if (!away && hiddenAt != null) {
         hiddenFor += performance.now() - hiddenAt;
         hiddenAt = null;
         if (seg) try { seg.rec.resume(); } catch (_e) { /* not recording */ }
+        if (av && av.t1 == null) try { av.rec.resume(); } catch (_e) { /* not recording */ }
         soon();
       }
     };
     document.addEventListener('visibilitychange', vis);
     let after = null;
 
-    function stopRecording() {
-      if (done) return;
-      if (!cut) snap();
-      done = true;
+    function unhook() {
       obs.disconnect();
       clearInterval(tick);
       clearTimeout(timer);
       clearTimeout(after);
       document.removeEventListener('visibilitychange', vis);
+      ['input', 'change', 'focusin', 'focusout'].forEach((n) => stage.removeEventListener(n, soon, true));
+      PE.forEach((n) => window.removeEventListener(n, onPointer, { capture: true, passive: true }));
+      window.removeEventListener('keydown', onKey, true);
       endSeg();
+      endAv();
+    }
+    function stopRecording() {
+      if (done) return;
+      if (!cut) snap();
+      done = true;
+      unhook();
       if (finished) save(finished);
     }
 
     function save(info) {
-      const end = Math.max(frames.length ? frames[frames.length - 1][0] : 0, ...segs.map((s) => s.t1 || 0));
-      if (frames.length < 2 && !segs.some((s) => s.bytes)) return;
+      const x = av;
+      const end = Math.max(frames.length ? frames[frames.length - 1][0] : 0, ...segs.map((s) => s.t1 || 0), x ? x.t1 || 0 : 0);
+      if (frames.length < 2 && !segs.some((s) => s.bytes) && !(x && x.bytes)) return;
       const rect = stage.getBoundingClientRect();
       const meta = { id: info.id, g: game.id, t: Date.now(), d: Math.round(end / 1000), mode: session.mode, win: info.win, score: info.score, cut };
-      const body = { v: 1, w: Math.round(rect.width), h: Math.round(rect.height), cls: stage.className, style: stage.getAttribute('style') || '', f: frames, s: segs.map((s) => ({ t0: s.t0, t1: s.t1 })) };
-      const p = Promise.all(segs.map((s) => s.stopped)).then(() => pack(JSON.stringify(body))).then((html) => {
+      if (x && x.cam) meta.cam = true;
+      const body = { v: 2, w: Math.round(rect.width), h: Math.round(rect.height), cls: stage.className, style: stage.getAttribute('style') || '', f: frames, s: segs.map((s) => ({ t0: s.t0, t1: s.t1 })), i: inputs };
+      if (x) body.a = { t0: x.t0, t1: x.t1, cam: x.cam, mic: x.mic };
+      const p = Promise.all(segs.map((s) => s.stopped).concat(x ? [x.stopped] : [])).then(() => pack(JSON.stringify(body))).then((html) => {
         // stored as ArrayBuffers: not every WebKit keeps Blobs in IndexedDB
-        const blobs = [html.data].concat(segs.map((s) => (s.bytes ? new Blob(s.chunks) : null)));
-        return Promise.all(blobs.map((b) => (b ? b.arrayBuffer() : null))).then(([data, ...videos]) => {
-          meta.size = data.byteLength + videos.reduce((a, b) => a + (b ? b.byteLength : 0), 0);
+        const blobs = [html.data, x && x.bytes ? new Blob(x.chunks) : null].concat(segs.map((s) => (s.bytes ? new Blob(s.chunks) : null)));
+        return Promise.all(blobs.map((b) => (b ? b.arrayBuffer() : null))).then(([data, avData, ...videos]) => {
+          meta.size = data.byteLength + (avData ? avData.byteLength : 0) + videos.reduce((a, b) => a + (b ? b.byteLength : 0), 0);
           const types = segs.map((s) => s.type.split(';')[0]);
-          return DB().set('clips', info.id, { html: data, gz: html.gz, videos, types }).then(() => keep(meta));
+          return DB().set('clips', info.id, { html: data, gz: html.gz, videos, types, av: avData, avType: x ? x.type.split(';')[0] : null }).then(() => keep(meta));
         });
       }).catch((e) => {
         console.warn('[Playdeck] clip could not be saved', e);
@@ -217,7 +379,39 @@
       keep(Object.assign({ size: 0 }, meta));
     }
 
+    /** The round so far, as App.clips.load gives a saved clip (for the referee, js/shell/replay.js); null when nothing
+        is recorded yet. The recorders hand over what they have first, so the last seconds are in it. */
+    function peek() {
+      if (done && !finished) return Promise.resolve(null);
+      if (!done && hiddenAt == null) snap(); // (held: the snapshot was taken when it was held)
+      const live = segs.filter((s) => s.rec.state !== 'inactive').concat(av && av.t1 == null && av.rec.state !== 'inactive' ? [av] : []);
+      const flushed = Promise.all(live.map((s) => new Promise((resolve) => {
+        const was = s.rec.ondataavailable;
+        const t = setTimeout(resolve, 400);
+        s.rec.ondataavailable = (e) => { s.rec.ondataavailable = was; was(e); clearTimeout(t); resolve(); };
+        try { s.rec.requestData(); } catch (_e) { s.rec.ondataavailable = was; clearTimeout(t); resolve(); }
+      })));
+      return flushed.then(() => {
+        const at = now(), x = av;
+        const end = Math.max(frames.length ? frames[frames.length - 1][0] : 0, at);
+        if (!frames.length && !segs.some((s) => s.bytes)) return null;
+        const rect = stage.getBoundingClientRect();
+        const body = { v: 2, w: Math.round(rect.width), h: Math.round(rect.height), cls: stage.className, style: stage.getAttribute('style') || '',
+          f: frames.slice(), s: segs.map((s) => ({ t0: s.t0, t1: s.t1 == null ? at : s.t1 })), i: inputs.slice() };
+        if (x && x.bytes) body.a = { t0: x.t0, t1: x.t1 == null ? at : x.t1, cam: x.cam, mic: x.mic };
+        return {
+          meta: { id: null, g: game.id, t: Date.now(), d: Math.round(end / 1000), mode: session.mode, win: null, score: null, live: true },
+          body,
+          videos: segs.map((s) => (s.bytes ? new Blob(s.chunks, { type: s.type.split(';')[0] }) : null)),
+          av: x && x.bytes ? new Blob(x.chunks, { type: x.type.split(';')[0] }) : null,
+        };
+      });
+    }
+
     return {
+      peek,
+      /** Stops recording for a while (true) and carries on (false): the referee looks back meanwhile. */
+      hold(on) { if (held === !!on || done) return; held = !!on; vis(); },
       /** The round ended: record a little longer, then keep it. Returns the clip's id. */
       finish(o) {
         if (finished) return finished.id;
@@ -230,12 +424,9 @@
       /** The game closes: keep the clip if the round was finished, otherwise throw it away. */
       stop() {
         if (finished) return stopRecording();
+        if (done) return;
         done = true;
-        obs.disconnect();
-        clearInterval(tick);
-        clearTimeout(timer);
-        document.removeEventListener('visibilitychange', vis);
-        endSeg();
+        unhook();
       },
     };
   }
@@ -262,17 +453,65 @@
     all.filter((x) => !kept.includes(x)).forEach((x) => DB().del('clips', x.id).catch(() => {}));
   }
 
+  /** Asks the browser for the camera ('cam') or the microphone ('mic'), and says what happens next. Resolves to true
+      when allowed. Used by Settings (js/shell/settings.js) and a game's own settings (rows below). */
+  function ask(kind) {
+    const md = navigator.mediaDevices, T = App.T;
+    if (!md || !md.getUserMedia) { App.toast(T("This browser can't record that.", 'Deze browser kan dat niet opnemen.')); return Promise.resolve(false); }
+    return md.getUserMedia(kind === 'cam' ? { video: { facingMode: 'user' } } : { audio: true }).then((s) => {
+      stopTracks(s);
+      App.toast(kind === 'cam' ? T('Your next replays show your camera', 'Je volgende herhalingen tonen je camera') : T('Your next replays have your voice', 'Je volgende herhalingen hebben je stem'));
+      return true;
+    }, () => {
+      App.toast(T('No permission: allow it in your browser settings', 'Geen toestemming: sta het toe in de instellingen van je browser'), 3200);
+      return false;
+    });
+  }
+
+  /** In a game's settings (S.openGameOptions, js/shell/view.js): what its replays record besides the screen, the camera,
+      the microphone and the game sounds, each as for all games (Settings) or otherwise for this game only. */
+  function rows(game) {
+    const S = App.shell, T = App.T;
+    if (!can(game) || !S.gsRow) return null;
+    const list = [['cam', 'camera', T('Camera', 'Camera'), want.cam], ['mic', 'mic', T('Microphone', 'Microfoon'), want.mic], ['sound', 'volume', T('Game sounds', 'Spelgeluiden'), want.sound]].map(([k, ic, label, get]) => {
+      const sub = () => (want.own(k, game) ? T('Only for this game', 'Alleen bij dit spel') : T('As for all games', 'Zoals bij alle spellen'));
+      const row = S.gsRow({ icon: ic, cls: 'gs-rec-' + k, label, sub: sub(), pressed: get(game), onclick: () => {
+        const on = !get(game);
+        const set = () => {
+          want.set(k, game, on);
+          row.setAttribute('aria-pressed', String(get(game)));
+          row.querySelector('.gs-rl small').textContent = sub();
+        };
+        if (on && k !== 'sound') ask(k).then((ok) => ok && set());
+        else set();
+      } });
+      return row;
+    });
+    const sec = S.gsGroup(T('Replay', 'Herhaling'), list, 'gs-rec');
+    sec.appendChild(App.h('p', { class: 'gs-note' }, T('From the next round. Stays on this device.', 'Vanaf het volgende potje. Blijft op dit toestel.')));
+    return sec;
+  }
+
   App.clips = {
     start,
+    want,
+    can,
+    ask,
+    rows,
     list,
     get: (id) => list().find((x) => x.id === id) || null,
-    /** The whole clip: { meta, body: { w, h, cls, style, f: [[ms, html]], s: [{ t0, t1 }] }, videos: [Blob|null] }, or null. */
+    /** The whole clip, or null: { meta, body, videos: [Blob|null], av: Blob|null }. body: { w, h, cls, style,
+        f: [[ms, html]], s: [{ t0, t1 }] (canvas videos), i: [[ms, kind, …]] (input), a: { t0, t1, cam, mic } (av) }. */
     load(id) {
       const meta = App.clips.get(id);
       if (!meta) return Promise.resolve(null);
       return Promise.resolve(saving[id]).then(() => DB().get('clips', id)).then((rec) => {
         if (!rec) return null;
-        return unpack(rec).then((text) => ({ meta: App.clips.get(id) || meta, body: JSON.parse(text), videos: (rec.videos || []).map((v, k) => (v ? new Blob([v], { type: (rec.types || [])[k] || 'video/webm' }) : null)) }));
+        return unpack(rec).then((text) => ({
+          meta: App.clips.get(id) || meta, body: JSON.parse(text),
+          videos: (rec.videos || []).map((v, k) => (v ? new Blob([v], { type: (rec.types || [])[k] || 'video/webm' }) : null)),
+          av: rec.av ? new Blob([rec.av], { type: rec.avType || 'audio/webm' }) : null,
+        }));
       }).catch((e) => { console.warn('[Playdeck] clip could not be read', e); return null; });
     },
     remove(id) {

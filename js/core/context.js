@@ -101,6 +101,9 @@
     // Live score for ghost duels: the clock starts at the first tap or key (or the first score), pauses while the app
     // is hidden, and every score change is a sample [seconds, score]. See js/shell/ghost.js.
     const live = { t0: null, acc: 0, hidden: false, score: null, samples: [] };
+    // held: the game stands still while the player looks back (ctx.hold, the referee in js/shell/replay.js)
+    let held = false, referee = null;
+    const holders = []; // timers that stop and start with it
     const elapsed = () => (live.t0 == null ? live.acc : live.acc + (live.hidden ? 0 : (performance.now() - live.t0) / 1000));
     const startClock = () => { if (live.t0 == null && !finished) live.t0 = performance.now(); };
     const pointsGame = !!(game.score && game.score.unit === 'points');
@@ -149,11 +152,12 @@
       css: App.cssVar,
       cleanup(fn) { cleanups.push(fn); },
       on(target, ev, fn, o) { target.addEventListener(ev, fn, o); cleanups.push(() => target.removeEventListener(ev, fn, o)); },
-      interval(fn, ms) { const id = setInterval(fn, ms); cleanups.push(() => clearInterval(id)); return id; },
+      interval(fn, ms) { const id = setInterval(() => { if (!held) fn(); }, ms); cleanups.push(() => clearInterval(id)); return id; }, // skipped while held
       timeout(fn, ms) { const id = setTimeout(fn, ms); cleanups.push(() => clearTimeout(id)); return id; },
       loop(fn) {
         let id, last = performance.now(), alive = true;
-        const step = (t) => { if (!alive) return; const dt = Math.min(0.05, (t - last) / 1000); last = t; fn(dt, t); id = requestAnimationFrame(step); };
+        // while held (the referee looks back, js/shell/replay.js) the loop waits, and carries on without a jump
+        const step = (t) => { if (!alive) return; const dt = Math.min(0.05, (t - last) / 1000); last = t; if (!held) fn(dt, t); id = requestAnimationFrame(step); };
         id = requestAnimationFrame(step);
         const stop = () => { alive = false; cancelAnimationFrame(id); };
         cleanups.push(stop);
@@ -200,6 +204,19 @@
       stat(k, d) { return App.store.get(key('stat:' + k), d); },
       setStat(k, v) { if (!sandbox) App.store.set(key('stat:' + k), v); },
       restart() { hooks.restart(); },
+      /** Holds the game while the player looks back at what just happened (the referee, js/shell/replay.js): every
+          ctx.loop waits, every ctx.interval skips, every ctx.timer stops and the play clock too; hold(false) carries on. A game with its own
+          requestAnimationFrame or setInterval can read ctx.held. */
+      hold(on) {
+        if (held === !!on) return;
+        held = !!on;
+        holders.slice().forEach((f) => f());
+      },
+      get held() { return held; },
+      /** Board games (js/core/turnbased.js): fn() → the round so far as a replay ({ g, s, o, p, m }), for the referee.
+          A method, not a field: games often pass on Object.create(ctx). */
+      onReferee(fn) { referee = fn; },
+      get referee() { return referee; },
       /** Undo/Hint in the top bar (game fields undo / hints): fn runs on the button, Ctrl/Cmd+Z or H.
           A hint fn that returns false did not give a hint (nothing to reveal) and is not counted. */
       onUndo(fn) { assist.undo = fn; assistChanged(); },
@@ -359,8 +376,10 @@
           get running() { return running; },
         };
         cleanups.push(() => t.stop());
-        const vis = () => { if (document.hidden && running) { t.stop(); t._paused = true; } else if (!document.hidden && t._paused) { t._paused = false; t.start(); } };
+        const vis = () => { if ((document.hidden || held) && running) { t.stop(); t._paused = true; } else if (!document.hidden && !held && t._paused) { t._paused = false; t.start(); } };
         ctx.on(document, 'visibilitychange', vis);
+        holders.push(vis);
+        cleanups.push(() => holders.splice(holders.indexOf(vis), 1));
         return t;
       },
       /** Finish a round. score: number in the unit of game.score (time in seconds, points, moves).
@@ -416,11 +435,14 @@
     const first = () => startClock();
     ctx.on(root, 'pointerdown', first, true);
     ctx.on(window, 'keydown', first, true);
-    ctx.on(document, 'visibilitychange', () => {
+    const liveVis = () => {
       if (live.t0 == null) return;
-      if (document.hidden && !live.hidden) { live.acc += (performance.now() - live.t0) / 1000; live.hidden = true; }
-      else if (!document.hidden && live.hidden) { live.t0 = performance.now(); live.hidden = false; }
-    });
+      const away = document.hidden || held;
+      if (away && !live.hidden) { live.acc += (performance.now() - live.t0) / 1000; live.hidden = true; }
+      else if (!away && live.hidden) { live.t0 = performance.now(); live.hidden = false; }
+    };
+    ctx.on(document, 'visibilitychange', liveVis);
+    holders.push(liveVis);
     /** Keyboard and game controller as actions, a focus grid and arcade buttons (js/core/input.js). */
     ctx.input = App.input ? App.input.attach(ctx) : null;
     ctx._cleanup = () => { while (cleanups.length) { try { cleanups.pop()(); } catch (e) { console.error(e); } } };
