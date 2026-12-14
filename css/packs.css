@@ -45,13 +45,40 @@
 .pack-consent h2, .pack-end h2 { margin: 0; }
 .pack-consent-head { display: flex; gap: 14px; align-items: center; padding-right: 28px; }
 .pack-consent-head p { margin: 4px 0 0; color: var(--muted); }
-.pack-dl { margin: 0; display: grid; gap: 6px; }
-.pack-dl-row { display: grid; grid-template-columns: minmax(84px, auto) 1fr; gap: 10px; }
-.pack-dl dt { color: var(--muted); }
-.pack-dl dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
-.pack-safety { list-style: none; margin: 0; padding: 12px; display: flex; flex-direction: column; gap: 8px; border-radius: var(--r-md); background: var(--surface-2, var(--accent-soft)); }
-.pack-safety li { display: flex; gap: 10px; align-items: flex-start; }
-.pack-safety svg { width: 18px; height: 18px; flex: none; margin-top: 2px; }
+/* the install dialog: the game up front, then the facts, then what it can't do */
+.pack-gi.xl { width: 84px; height: 84px; border-radius: 22px; flex: none; box-shadow: var(--toy, none); }
+.pack-gi.xl .pack-glyph { font-size: 42px; }
+/* clear the close button's float, or the whole dialog narrows beside it; the icon then rises back next to it */
+.pack-install { clear: both; gap: 14px; }
+.pack-hero { margin-top: -18px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 0 8px; }
+.pack-hero .pack-gi { margin-bottom: 8px; }
+.pack-install .pack-hero h2 { margin: 0; font: 900 26px/1.15 var(--round, var(--font)); letter-spacing: -.01em; text-wrap: balance; overflow-wrap: anywhere; }
+.pack-by { margin: 0; color: var(--muted); font-weight: 650; overflow-wrap: anywhere; }
+.pack-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 6px 0 2px; }
+.pack-cat { background: color-mix(in srgb, var(--c) 20%, var(--surface)); color: var(--ink); border-color: var(--edge, transparent); }
+.pack-desc { margin: 6px 0 0; color: var(--ink-2, var(--ink)); line-height: 1.45; text-wrap: pretty; }
+.pack-stats { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 2px solid var(--edge, var(--line)); border-radius: var(--r); background: var(--surface-2, var(--surface)); overflow: hidden; }
+.pack-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; text-align: center; min-width: 0; }
+.pack-stat + .pack-stat { border-left: 2px solid var(--line-2, var(--line)); }
+.pack-stat dt { color: var(--muted); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.pack-stat dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pack-links { display: flex; flex-direction: column; gap: 8px; }
+.pack-link { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.pack-link > svg { width: 18px; height: 18px; flex: none; color: var(--muted); }
+.pack-link > span { display: flex; flex-direction: column; min-width: 0; }
+.pack-link small { color: var(--muted); font-size: 12px; font-weight: 700; }
+.pack-link-v { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pack-link-v a { color: inherit; text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1.5px; }
+.pack-safety { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.pack-safety li { display: flex; gap: 10px; align-items: center; color: var(--ink-2, var(--ink)); font-size: 14.5px; line-height: 1.4; }
+.pack-safe-ic { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 10px; background: var(--surface-2, var(--accent-soft)); color: var(--ink); }
+.pack-safe-ic svg { width: 17px; height: 17px; margin: 0; }
+.pack-safety li.ok { color: var(--ink); font-weight: 650; }
+.pack-safety li.ok .pack-safe-ic { background: var(--ok-soft, var(--accent-soft)); color: var(--ok); }
+.pack-safety li.bad { color: var(--ink); font-weight: 650; }
+.pack-safety li.bad .pack-safe-ic { background: var(--bad-soft, var(--accent-soft)); color: var(--bad); }
+.pack-install .pack-actions { display: grid; grid-template-columns: 1fr 1fr; margin-top: 4px; }
+.pack-install .pack-actions .btn { width: 100%; }
 .pack-warn { margin: 0; padding: 8px 10px; border-radius: var(--r-sm); background: var(--accent-soft); font-weight: 700; }
 .pack-errors { margin: 0; padding-left: 20px; color: var(--bad); }
 .pack-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }

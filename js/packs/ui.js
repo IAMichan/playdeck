@@ -31,28 +31,39 @@
     const m = pack.manifest;
     return new Promise((resolve) => {
       let answer = false;
-      const row = (label, value) => (value ? h('div', { class: 'pack-dl-row' }, h('dt', null, label), h('dd', null, value)) : null);
+      const stat = (label, value) => h('div', { class: 'pack-stat' }, h('dt', null, label), h('dd', null, value));
       const starter = source.kind === 'starter';
       const srcText = starter ? T('Playdeck starter collection', 'Startcollectie van Playdeck') : source.kind === 'url' ? source.url : T('File: ', 'Bestand: ') + source.name;
-      App.modal((close) => h('div', { class: 'pack-consent' },
-        h('div', { class: 'pack-consent-head' }, packIcon(m, 'lg'),
-          h('div', null, h('h2', null, nameOf(m)), h('p', null, descOf(m)))),
+      // the homepage as a short host/path; the full address stays in the link and its title
+      let home = null;
+      if (m.homepage) {
+        let shown = m.homepage;
+        try { const u = new URL(m.homepage); shown = (u.host + u.pathname).replace(/\/$/, ''); } catch { /* shown as given */ }
+        home = h('a', { href: m.homepage, target: '_blank', rel: 'noopener noreferrer', title: m.homepage }, shown);
+      }
+      const link = (ic, label, value) => h('div', { class: 'pack-link' }, icon(ic), h('span', null, h('small', null, label), h('span', { class: 'pack-link-v' }, value)));
+      const safe = (ic, text, cls) => h('li', { class: cls || null }, h('span', { class: 'pack-safe-ic' }, icon(ic)), h('span', null, text));
+      App.modal((close) => h('div', { class: 'pack-consent pack-install' },
+        h('div', { class: 'pack-hero' }, packIcon(m, 'xl'),
+          h('h2', null, nameOf(m)),
+          h('p', { class: 'pack-by' }, T('by ', 'door ') + m.author),
+          h('div', { class: 'pack-chips' }, badge(), h('span', { class: 'badge pack-cat', style: { '--c': App.CATS[m.cat] ? App.CATS[m.cat].color : 'var(--accent)' } }, App.catLabel(m.cat))),
+          h('p', { class: 'pack-desc' }, descOf(m))),
         existing ? h('p', { class: 'pack-warn' }, T(`Replaces version ${existing.manifest.version}. Its saved data stays.`, `Vervangt versie ${existing.manifest.version}. De opgeslagen gegevens blijven.`)) : null,
-        h('dl', { class: 'pack-dl' },
-          row(T('Made by', 'Gemaakt door'), m.author),
-          row(T('Version', 'Versie'), m.version),
-          row(T('License', 'Licentie'), m.license),
-          row(T('Category', 'Categorie'), App.catLabel(m.cat)),
-          row(T('Source', 'Bron'), srcText),
-          row(T('Homepage', 'Website'), m.homepage ? h('a', { href: m.homepage, target: '_blank', rel: 'noopener noreferrer' }, m.homepage) : null),
-          row(T('Size', 'Grootte'), kb(sizeOf(pack)))),
+        h('dl', { class: 'pack-stats' },
+          stat(T('Version', 'Versie'), m.version),
+          stat(T('License', 'Licentie'), m.license),
+          stat(T('Size', 'Grootte'), kb(sizeOf(pack)))),
+        h('div', { class: 'pack-links' },
+          link(source.kind === 'file' ? 'copy' : 'download', T('Source', 'Bron'), srcText),
+          home ? link('globe', T('Homepage', 'Website'), home) : null),
         h('ul', { class: 'pack-safety' },
-          h('li', null, icon('lock'), T('Runs isolated: it cannot see your progress, profiles, account or other games.', 'Draait afgeschermd: het ziet je voortgang, profielen, account en andere spellen niet.')),
-          h('li', null, icon('wifi'), T('It gets no internet access.', 'Het krijgt geen toegang tot internet.')),
-          h('li', null, icon('star'), T('Gives a little XP, but no records, leaderboards, daily challenge or duels.', 'Geeft een beetje XP, maar geen records, ranglijsten, dagelijkse uitdaging of duels.')),
-          h('li', null, icon('help'), starter
-            ? T('Made by the Playdeck team to get the community games started.', 'Gemaakt door het Playdeck-team om de communityspellen op gang te helpen.')
-            : T('Not made or checked by Playdeck. Only install games from people you trust.', 'Niet gemaakt of gecontroleerd door Playdeck. Installeer alleen spellen van mensen die je vertrouwt.'))),
+          safe('lock', T('Runs isolated: it cannot see your progress, profiles, account or other games.', 'Draait afgeschermd: het ziet je voortgang, profielen, account en andere spellen niet.')),
+          safe('wifi', T('It gets no internet access.', 'Het krijgt geen toegang tot internet.')),
+          safe('star', T('Gives a little XP, but no records, leaderboards, daily challenge or duels.', 'Geeft een beetje XP, maar geen records, ranglijsten, dagelijkse uitdaging of duels.')),
+          starter
+            ? safe('check', T('Made by the Playdeck team to get the community games started.', 'Gemaakt door het Playdeck-team om de communityspellen op gang te helpen.'), 'ok')
+            : safe('help', T('Not made or checked by Playdeck. Only install games from people you trust.', 'Niet gemaakt of gecontroleerd door Playdeck. Installeer alleen spellen van mensen die je vertrouwt.'), 'bad')),
         h('div', { class: 'row pack-actions' },
           h('button', { class: 'btn', onclick: close }, T('Cancel', 'Annuleren')),
           h('button', { class: 'btn primary', onclick: () => { answer = true; close(); } }, existing ? T('Update', 'Bijwerken') : T('Install', 'Installeren')))),
