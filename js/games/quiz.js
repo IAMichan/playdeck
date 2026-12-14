@@ -1281,7 +1281,7 @@ D|What is a female pig called?|Sow|Ewe|Mare|Hind`;
   .qz-opts { display: grid; gap: 9px; }
   .qz-opts button { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 9px 14px 9px 9px; border-radius: 11px; border: 2px solid var(--ill-ink); background: var(--p-paper); box-shadow: 0 3px 0 var(--ill-shadow); text-align: left; font-size: 15.5px; font-weight: 620; cursor: pointer; color: #231F2A; transition: background .15s, transform .08s, box-shadow .08s, opacity .2s; }
   [data-theme="dark"] .qz-opts button { box-shadow: 0 3px 0 rgba(0,0,0,.55); }
-  .qz-opts button:hover { transform: translateY(-1px); background: #fff; }
+  @media (hover: hover) { .qz-opts button:hover { transform: translateY(-1px); background: #fff; } }
   .qz-opts button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ill-shadow); }
   .qz-opts button kbd { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--oc); border: 2px solid var(--ill-ink); font: 800 13px var(--font); color: #fff; text-shadow: 0 1px 0 rgba(35,31,42,.4); }
   .qz-opts button:nth-child(3) kbd { color: #231F2A; text-shadow: none; }

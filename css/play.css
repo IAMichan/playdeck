@@ -5,7 +5,7 @@
 :is(.ev-card, .stk-card) { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px 10px 10px; border-radius: var(--r-md); border: 2px solid var(--edge);
   background: color-mix(in srgb, var(--m) 14%, var(--surface)); box-shadow: var(--toy); color: var(--ink); text-align: left; cursor: pointer; font: inherit;
   transition: transform .14s var(--ease), box-shadow .14s var(--ease); }
-:is(.ev-card, .stk-card):hover { transform: translateY(-1px); box-shadow: var(--toy-lg, 0 5px 0 var(--edge)); }
+@media (hover: hover) { :is(.ev-card, .stk-card):hover { transform: translateY(-1px); box-shadow: var(--toy-lg, 0 5px 0 var(--edge)); } }
 :is(.ev-card, .stk-card):active { transform: translateY(3px); box-shadow: none; }
 :is(.ev-card, .stk-card) .ev-art { width: 44px; height: 44px; flex: none; }
 .ev-txt { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }

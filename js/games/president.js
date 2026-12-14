@@ -564,8 +564,8 @@
     .pr-hand .pr-card[aria-pressed="true"] { transform: translateY(-18px); box-shadow: 0 0 0 3px var(--p-yellow), 0 0 0 5px var(--ill-ink), 0 6px 0 3px rgba(35,31,42,.22); }
     .pr-hand .pr-card.got { box-shadow: 0 0 0 3px var(--p-green), 0 0 0 5px var(--ill-ink); }
     .pr-hand .pr-card.got[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--p-yellow), 0 0 0 5px var(--ill-ink); }
-    .pr-hand .pr-card:not(:disabled):hover { transform: translateY(-8px); }
-    .pr-hand .pr-card[aria-pressed="true"]:hover { transform: translateY(-20px); }
+    @media (hover: hover) { .pr-hand .pr-card:not(:disabled):hover { transform: translateY(-8px); } }
+    @media (hover: hover) { .pr-hand .pr-card[aria-pressed="true"]:hover { transform: translateY(-20px); } }
     .pr-panel { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 72%, transparent); backdrop-filter: blur(3px); border-radius: 20px; z-index: 6; animation: fade .15s; padding: 8px; }
     .pr-panel > div { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow-lg); padding: 16px; display: flex; flex-direction: column; gap: 10px; align-items: center; max-width: 440px; width: 100%; max-height: 100%; overflow: auto; animation: sheet .25s var(--ease); }
     .pr-panel h3 { margin: 0; font-size: 17px; text-align: center; }

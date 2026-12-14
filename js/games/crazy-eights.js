@@ -395,7 +395,7 @@
     .ce-slot:last-child { flex: none; }
     .ce-hand .ce-card { cursor: default; transition: transform .18s var(--ease), box-shadow .18s, filter .18s; }
     .ce-hand .ce-card.ok { cursor: pointer; transform: translateY(-12px); box-shadow: 0 0 0 3px var(--p-yellow), 0 0 0 5px var(--ill-ink), 0 6px 0 3px rgba(35,31,42,.22); }
-    .ce-hand .ce-card.ok:hover { transform: translateY(-18px) rotate(-1.5deg); }
+    @media (hover: hover) { .ce-hand .ce-card.ok:hover { transform: translateY(-18px) rotate(-1.5deg); } }
     .ce-hand.mine .ce-card:not(.ok) { filter: brightness(.9) saturate(.75); }
     .ce-hand .ce-card.new { animation: ce-deal .4s var(--ease) both; }
     .ce-hand.backs .ce-slot { flex-basis: 26px; }
@@ -411,7 +411,7 @@
     .ce-suits .row button small { font-size: 11px; color: #5B5560; }
     .ce-suits .row button { color: var(--ill-ink); }
     .ce-suits .row button.red { color: var(--p-red); }
-    .ce-suits .row button:hover { transform: translateY(-2px); }
+    @media (hover: hover) { .ce-suits .row button:hover { transform: translateY(-2px); } }
     .ce-suits .row button:active { transform: scale(.95); }
     .ce-cover { width: 100%; max-width: 420px; padding: 22px; border-radius: 18px; border: 1px dashed var(--line-2); display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; animation: fade .25s; }
     .ce-cover .av { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; background: color-mix(in srgb, var(--pc) 18%, var(--surface-2)); box-shadow: 0 0 0 3px var(--pc); }

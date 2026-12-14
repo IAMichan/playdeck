@@ -20,7 +20,7 @@
   .ck-fb i.w { background: var(--p-paper); box-shadow: 0 0 0 1.5px var(--ill-ink); animation: pop .2s var(--ease); }
   .ck-palette { --ck-sh: var(--ill-shadow); display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; padding: 10px 14px 12px; border: 2px solid var(--ill-ink); border-radius: 30px; background: var(--p-felt); box-shadow: inset 0 3px 0 var(--p-felt-d), 0 4px 0 var(--ck-sh); }
   .ck-palette button { position: relative; width: 40px; height: 40px; border-radius: 50%; border: 0; cursor: pointer; box-shadow: inset 0 0 0 2px var(--ill-ink), inset 0 -4px 0 rgba(0, 0, 0, .22), 0 3px 0 var(--ill-ink); transition: transform .1s, box-shadow .1s; }
-  .ck-palette button:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 2px var(--ill-ink), inset 0 -4px 0 rgba(0, 0, 0, .22), 0 5px 0 var(--ill-ink); }
+  @media (hover: hover) { .ck-palette button:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 2px var(--ill-ink), inset 0 -4px 0 rgba(0, 0, 0, .22), 0 5px 0 var(--ill-ink); } }
   .ck-palette button:active { transform: translateY(2px); box-shadow: inset 0 0 0 2px var(--ill-ink), inset 0 -4px 0 rgba(0, 0, 0, .22), 0 1px 0 var(--ill-ink); }
   .ck-secret { display: flex; justify-content: center; margin: 4px 0 2px; padding: 8px 12px; border-radius: 9px; border: 2px solid var(--ill-ink); background: var(--p-navy); box-shadow: inset 0 3px 0 rgba(0, 0, 0, .3); }
   .ck-secret .ck-peg:not(.f) { transform: none; background: var(--p-navy); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--p-cream) 45%, var(--p-navy)); display: grid; place-items: center; color: color-mix(in srgb, var(--p-cream) 70%, var(--p-navy)); font-weight: 750; font-size: 15px; }
