@@ -16,7 +16,8 @@ test('a DOM game is recorded and plays back from the end screen', async ({ page 
   const errors = watchErrors(page);
   await skipIntros(page);
   await page.goto('./#/lights-out');
-  const cells = page.locator('.stage button:enabled');
+  // the board's own lights: the free play banner above it (with its 'To level 1' button) can drop in a moment later
+  const cells = page.locator('.stage .lo button:enabled');
   await cells.first().waitFor();
   for (let k = 0; k < 4; k++) { await cells.nth(k * 3).click(); await page.waitForTimeout(150); }
   await finishRound(page);
@@ -59,7 +60,7 @@ test('taps, keys and typing are recorded and shown in the replay', async ({ page
   const errors = watchErrors(page);
   await skipIntros(page);
   await page.goto('./#/lights-out');
-  const cells = page.locator('.stage button:enabled');
+  const cells = page.locator('.stage .lo button:enabled');
   await cells.first().waitFor();
   await page.waitForFunction(() => !!window.App.clips);
   await cells.nth(0).click();
@@ -95,7 +96,7 @@ test('the referee: during a round, look back with the game paused, then play on'
   const errors = watchErrors(page);
   await skipIntros(page);
   await page.goto('./#/lights-out');
-  const cells = page.locator('.stage button:enabled');
+  const cells = page.locator('.stage .lo button:enabled');
   await cells.first().waitFor();
   await page.waitForFunction(() => !!window.App.clips);
   for (let k = 0; k < 3; k++) { await cells.nth(k * 2).click(); await page.waitForTimeout(250); }

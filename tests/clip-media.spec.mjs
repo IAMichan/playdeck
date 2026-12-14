@@ -19,7 +19,7 @@ test('only when switched on: a badge while recording, a camera bubble with sound
   const errors = watchErrors(page);
   await skipIntros(page);
   await page.goto('./#/lights-out');
-  await page.locator('.stage button:enabled').first().waitFor();
+  await page.locator('.stage .lo button:enabled').first().waitFor();
   await page.waitForFunction(() => !!window.App.clips);
   // off by default: nothing records the player
   await page.waitForTimeout(500);
@@ -31,7 +31,7 @@ test('only when switched on: a badge while recording, a camera bubble with sound
   await expect.poll(() => page.evaluate(() => App.clips.want.cam() && App.clips.want.mic())).toBe(true);
 
   await page.goto('./#/lights-out');
-  const cells = page.locator('.stage button:enabled');
+  const cells = page.locator('.stage .lo button:enabled');
   await cells.first().waitFor();
   await expect(page.locator('.clip-rec')).toBeVisible();
   await expect(page.locator('.clip-rec video')).toHaveCount(1);
@@ -72,7 +72,7 @@ test('per game: camera off for one game only, while it stays on for the others @
   const errors = watchErrors(page);
   await skipIntros(page);
   await page.goto('./#/lights-out');
-  await page.locator('.stage button:enabled').first().waitFor();
+  await page.locator('.stage .lo button:enabled').first().waitFor();
   await page.waitForFunction(() => !!window.App.clips);
   await page.evaluate(() => App.store.set('clip:cam', true));
   await page.getByRole('button', { name: 'Game settings' }).click();
