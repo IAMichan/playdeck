@@ -209,13 +209,18 @@ test('a whole round against the computer at the table, to the end screen', async
   await page.evaluate(() => {
     const R = App.turnbased.def('cheat').rules, setup = R.setup;
     R.setup = (rng, o, n) => { const s = setup(rng, o, n); s.hands = s.hands.map((x) => x.slice(0, 4)); return s; };
+    App.store.set('aiPace', 'fast'); // the computer takes its time over each move: the fast pace keeps the round short
   });
   await page.locator('.tb-mode').first().click();
   await expect(page.locator('.ch-table')).toBeVisible();
   await expect(page.locator('.tb-player')).toHaveCount(2);
   const end = page.locator('.modal-bg', { hasText: /You won|You lost/ });
   let played = 0, called = 0;
-  for (let i = 0; i < 200 && !(await end.count()); i++) {
+  // a round lasts as long as the cards keep coming back: a caught liar takes the whole pile. Counted in loops, the
+  // waits for the computer used up the limit on a slow browser (WebKit in CI) before a long round was over; a time
+  // limit gives every browser the same room
+  const until = Date.now() + 80_000;
+  while (Date.now() < until && !(await end.count())) {
     if (await page.locator('.ch-play').isVisible().catch(() => false)) {
       await expect(page.locator('.ch-play')).toBeDisabled();
       await page.locator('.ch-hand button.ch-card').first().click({ position: { x: 10, y: 30 } });
