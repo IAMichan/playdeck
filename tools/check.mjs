@@ -164,9 +164,10 @@ try {
    and the 'Surprise me' slot machine (js/shell/nav.js, js/shell/home.js, css/toy.css); 1164 kB leaves room again. About 1166 kB after replays for every
    game (js/shell/replay.js, js/shell/view.js) and the community starter collection (js/shell/packs.js, css/packs.css);
    1172 kB leaves room again. About 1171 kB after updates that load by themselves at a calm moment (js/shell/main.js,
-   js/shell/settings.js); 1180 kB leaves room again.
+   js/shell/settings.js); 1180 kB leaves room again. About 1184 kB after smoother replays with the camera and the
+   microphone and looking back during a round (js/core/clip.js, js/shell/replay.js); 1192 kB leaves room again.
    To win room back: load the level map (js/shell/levels.js) on demand. */
-const BUDGET = { startup: 1180 * 1024, gameFile: 300 * 1024, gameMeta: 8 * 1024 };
+const BUDGET = { startup: 1192 * 1024, gameFile: 300 * 1024, gameMeta: 8 * 1024 };
 const kb = (n) => (n / 1024).toFixed(0) + ' kB';
 const startup = refs.filter((r) => /\.(js|css)$/.test(r) && r !== META_FILE).reduce((n, r) => { try { return n + statSync(join(root, r)).size; } catch { return n; } }, 0);
 if (startup > BUDGET.startup) errors.push(`budget: index.html loads ${kb(startup)} of scripts and CSS before the first screen (budget ${kb(BUDGET.startup)})`);

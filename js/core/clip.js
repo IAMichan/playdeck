@@ -473,13 +473,13 @@
   function rows(game) {
     const S = App.shell, T = App.T;
     if (!can(game) || !S.gsRow) return null;
-    const list = [['cam', 'camera', T('Camera', 'Camera')], ['mic', 'mic', T('Microphone', 'Microfoon')], ['sound', 'volume', T('Game sounds', 'Spelgeluiden')]].map(([k, ic, label]) => {
+    const list = [['cam', 'camera', T('Camera', 'Camera'), want.cam], ['mic', 'mic', T('Microphone', 'Microfoon'), want.mic], ['sound', 'volume', T('Game sounds', 'Spelgeluiden'), want.sound]].map(([k, ic, label, get]) => {
       const sub = () => (want.own(k, game) ? T('Only for this game', 'Alleen bij dit spel') : T('As for all games', 'Zoals bij alle spellen'));
-      const row = S.gsRow({ icon: ic, cls: 'gs-rec-' + k, label, sub: sub(), pressed: want[k](game), onclick: () => {
-        const on = !want[k](game);
+      const row = S.gsRow({ icon: ic, cls: 'gs-rec-' + k, label, sub: sub(), pressed: get(game), onclick: () => {
+        const on = !get(game);
         const set = () => {
           want.set(k, game, on);
-          row.setAttribute('aria-pressed', String(want[k](game)));
+          row.setAttribute('aria-pressed', String(get(game)));
           row.querySelector('.gs-rl small').textContent = sub();
         };
         if (on && k !== 'sound') ask(k).then((ok) => ok && set());
