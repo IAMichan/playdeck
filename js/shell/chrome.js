@@ -129,10 +129,19 @@
     if (session && session.mode === 'solo') return T('New round', 'Nieuw potje');
     return T('Restart', 'Opnieuw');
   }
+  /** Where a daily game was opened from: Play (the Today path) or the challenge screen. Going from one daily game to
+      the next keeps it; a link straight into a daily game has none, and goes back to the challenge screen. */
+  let dailyFrom = '#/daily';
+  window.addEventListener('hashchange', (e) => {
+    if (!location.hash.startsWith('#/daily/')) return;
+    const old = new URL(e.oldURL).hash;
+    if (old.startsWith('#/daily/')) return;
+    dailyFrom = old === '' || old === '#' || old === '#/' ? '#/' : '#/daily';
+  });
   /** Where 'back' goes: to the screen the game was opened from. */
   function backTarget() {
     const hs = location.hash;
-    if (hs.startsWith('#/daily/')) return '#/daily';
+    if (hs.startsWith('#/daily/')) return dailyFrom;
     if (hs === '#/party' || hs === '#/tournament') return hs;
     if (hs.startsWith('#/replay/')) return '#/replay';
     const lv = /^#\/([a-z0-9-]+)\/level\//.exec(hs);
