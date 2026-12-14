@@ -261,7 +261,7 @@
     const n = ctx.session.level;
     const res = { win: o.win === undefined && game.score && o.score != null ? true : !!o.win, score: o.score, hints: o.hints || 0, draw: o.winner === -1, data: o.data };
     const g = L.grade(game, n, res);
-    const prog = App.progress.record({ game: game.id, mode: 'level', win: g.pass, score: res.score, hints: res.hints, options: o.options, level: n, levelStars: g.stars, newStars: g.newStars, players: o.players, data: o.data });
+    const prog = App.progress.record({ game: game.id, mode: 'level', win: g.pass, score: res.score, hints: res.hints, options: o.options, level: n, levelStars: g.stars, newStars: g.newStars, firstClear: g.pass && !g.prev, players: o.players, data: o.data });
     hooks.played(g.pass);
     if (g.pass && g.next) { // the way on stays once the end screen is closed, where a game often only has 'Play again'
       const bar = bars.get(ctx.session), a = ctx.again;

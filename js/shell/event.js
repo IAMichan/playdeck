@@ -65,9 +65,15 @@
     const e = E().state();
     const badge = App.progress.allAchievements().find((a) => a.id === 'event:' + e.theme.id);
     const got = App.progress.unlocked();
+    /** Where a goal starts: levels in a row start at your next level (or the map when all are passed), the rest the game. */
+    const target = (q, g) => {
+      if (q.kind !== 'wins' || !E().hasLevels(q.game)) return '#/' + q.game;
+      const lt = App.levels.totals(g);
+      return '#/' + q.game + (!lt.endless && lt.passed >= lt.count ? '/levels' : '/level/' + App.levels.unlocked(g));
+    };
     const row = (q) => {
       const g = App.byId[q.game];
-      return h('button', { class: 'daily-row ev-row' + (q.done ? ' done' : ''), onclick: () => S.go('#/' + q.game) },
+      return h('button', { class: 'daily-row ev-row' + (q.done ? ' done' : ''), onclick: () => S.go(target(q, g)) },
         S.gameIcon(g),
         h('div', { class: 'dr-main' }, h('b', null, g.name), h('small', { class: 'dr-sub' }, q.label + ' · ' + q.count + '/' + q.n),
           h('div', { class: 'progress' }, h('i', { style: { width: (q.count / q.n) * 100 + '%' } }))),

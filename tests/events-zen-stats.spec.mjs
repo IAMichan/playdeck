@@ -53,14 +53,16 @@ test('weekly event: finishing rounds completes goals, gives XP and the theme bad
     const e = App.events.state();
     const q = e.goals[0];
     const xp0 = App.progress.stats().xp;
-    // clean wins count for every kind of goal (play, win, wins in a row, win without hints)
+    // clean wins count for every kind of goal (play, win, wins in a row, win without hints);
+    // in a game with levels only new levels count for "in a row", so clear new levels there
+    const lvl = (id) => (App.events.hasLevels(id) ? { mode: 'level', firstClear: true } : { mode: 'solo' });
     let first = null;
     for (let i = 0; i < 3; i++) {
-      const r = App.progress.record({ game: q.game, mode: 'solo', win: true, score: 10, hints: 0, options: {} });
+      const r = App.progress.record({ game: q.game, ...lvl(q.game), win: true, score: 10, hints: 0, options: {} });
       if (r.event && r.event.done.length && !first) first = r.event;
     }
     const mid = App.events.state();
-    e.goals.slice(1).forEach((g) => { for (let i = 0; i < 3; i++) App.progress.record({ game: g.game, mode: 'solo', win: true, score: 10, hints: 0, options: {} }); });
+    e.goals.slice(1).forEach((g) => { for (let i = 0; i < 3; i++) App.progress.record({ game: g.game, ...lvl(g.game), win: true, score: 10, hints: 0, options: {} }); });
     const end = App.events.state();
     const ach = App.progress.unlocked();
     return { first, midDone: mid.done, endDone: end.done, complete: end.complete, theme: e.theme.id, gained: App.progress.stats().xp - xp0, badge: !!ach['event:' + e.theme.id], goalXp: App.events.GOAL_XP };
@@ -76,6 +78,58 @@ test('weekly event: finishing rounds completes goals, gives XP and the theme bad
   expect(await page.evaluate(() => App.events.seasonState().points)).toBeGreaterThan(0);
   await page.goto('./#/event');
   await expect(page.locator('.ev-row.done')).toHaveCount(5);
+  expect(errors).toEqual([]);
+});
+
+test('weekly event: "in a row" in a game with levels means new levels in a row, and the goal opens the next level', async ({ page }) => {
+  const errors = watchErrors(page);
+  await skipIntros(page);
+  await page.clock.setFixedTime(WED);
+  await page.goto('./#/');
+  const res = await page.evaluate(() => {
+    const K = App.events.KINDS.wins;
+    const lv = App.games.find((g) => App.levels.has(g) && !App.levels.endless(g)), plain = App.games.find((g) => !App.levels.has(g) && g.score);
+    const q = { game: lv.id, kind: 'wins', n: 2 }, p = { game: plain.id, kind: 'wins', n: 2 };
+    const out = {
+      label: K.label(q, lv.name), plainLabel: K.label(p, plain.name),
+      free: K.inc({ mode: 'solo', win: true }, {}, q),
+      fresh: K.inc({ mode: 'level', win: true, firstClear: true, levelStars: 1 }, {}, q),
+      replay: K.inc({ mode: 'level', win: true, levelStars: 3 }, {}, q),
+      failed: K.inc({ mode: 'level', win: false }, {}, q),
+      plainWin: K.inc({ mode: 'solo', win: true }, {}, p),
+    };
+    // every level passed already: then levels with 3 stars count
+    const d = {}; for (let n = 1; n <= lv.levels.count; n++) d[n] = 1;
+    App.profile.set('lv:' + lv.id, d);
+    Object.assign(out, { doneLabel: K.label(q, lv.name), three: K.inc({ mode: 'level', win: true, levelStars: 3 }, {}, q), two: K.inc({ mode: 'level', win: true, levelStars: 2 }, {}, q) });
+    App.profile.set('lv:' + lv.id, {});
+    return out;
+  });
+  expect(res.label).toMatch(/new levels/);
+  expect(res.plainLabel).not.toMatch(/levels/);
+  expect(res.free).toBe(0); // free play leaves the run alone
+  expect(res.fresh).toBe(1); // a level you had never passed
+  expect(res.replay).toBe(0); // replaying an easy old level does not count
+  expect(res.failed).toBe(-1);
+  expect(res.plainWin).toBe(1);
+  expect(res.doneLabel).toMatch(/3 stars/);
+  expect(res.three).toBe(1);
+  expect(res.two).toBe(0);
+
+  // a week whose event has such a goal: its row goes to the next level, not to free play
+  const found = await page.evaluate(() => {
+    for (let i = 0; i < 200; i++) {
+      const d = new Date(Date.parse('2026-12-09T12:00:00') + i * 7 * 864e5);
+      const q = App.events.forWeek(d).goals.find((x) => x.kind === 'wins' && App.events.hasLevels(x.game));
+      if (q) return { at: d.getTime(), game: q.game, label: App.events.KINDS.wins.label(q, App.byId[q.game].name) };
+    }
+    return null;
+  });
+  expect(found).not.toBeNull();
+  await page.clock.setFixedTime(new Date(found.at));
+  await page.goto('./#/event');
+  await page.locator('.ev-row').filter({ hasText: found.label }).click();
+  await expect(page).toHaveURL(new RegExp('#/' + found.game + '/level/1$'));
   expect(errors).toEqual([]);
 });
 

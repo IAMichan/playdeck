@@ -376,6 +376,8 @@
   "Play {g} {q.n} times": "Speel {q.n} keer {g}",
   "Win a round of {g}": "Win een potje {g}",
   "Win {g} twice in a row": "Win {g} twee keer op rij",
+  "Clear {q.n} levels of {g} in a row with 3 stars": "Haal {q.n} levels van {g} op rij met 3 sterren",
+  "Clear {q.n} new levels of {g} in a row": "Haal {q.n} nieuwe levels van {g} op rij",
   "Win {g} without hints": "Win {g} zonder hints",
   "Event champion": "Evenementkampioen",
   "Finish every goal of a weekly event.": "Haal alle doelen van een weekevenement.",
