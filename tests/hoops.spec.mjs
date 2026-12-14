@@ -66,6 +66,9 @@ test('race: an opponent on an older version (no handshake) does not block the st
 });
 
 test('solo against the computer: its score shows in the bar and decides the win', async ({ page }) => {
+  // the computer only shoots while the game runs frame by frame: a whole round of 61 s takes a slow browser
+  // (Playwright's WebKit on Windows) almost two minutes of frames
+  test.slow();
   const errors = watchErrors(page);
   await skipIntros(page);
   await page.clock.install();

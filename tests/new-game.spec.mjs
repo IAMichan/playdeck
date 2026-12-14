@@ -40,9 +40,14 @@ test.describe('new-game templates @local @chromium-only', () => {
     throw new Error('tools/serve.mjs did not start in the copy');
   });
 
-  test.afterAll(() => {
-    if (server) server.kill();
-    if (dir) rmSync(dir, { recursive: true, force: true });
+  test.afterAll(async () => {
+    // Windows keeps the folder locked while the server process still runs in it (EBUSY): wait until it has gone
+    if (server && server.exitCode === null && server.signalCode === null) {
+      const gone = new Promise((resolve) => server.once('exit', resolve));
+      server.kill();
+      await gone;
+    }
+    if (dir) rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   });
 
   test('the generated games pass tools/check.mjs and are in README.md', () => {

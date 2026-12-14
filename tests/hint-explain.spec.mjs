@@ -74,7 +74,8 @@ test('Sudoku: a wrong digit comes first, and a move closes an open hint', async 
   await expect(panel(page)).toBeVisible();
   const open = await page.evaluate(() => App.profile.get('g:sudoku:save', null).grid.findIndex((x) => !x));
   await page.locator('.sd.board > div').nth(open).click();
-  await page.locator('body').press('Backspace');
+  // Delete erases like Backspace; Playwright's WebKit on Windows takes Backspace as "go back" and leaves the page
+  await page.locator('body').press('Delete');
   const sol = await page.evaluate((i) => App.profile.get('g:sudoku:save', null).solution[i], open);
   await page.locator('body').press(String(sol));
   await expect(panel(page)).toBeHidden();
