@@ -18,7 +18,14 @@ async function install(page, hash) {
   await page.evaluate(() => { window.__oldPage = true; });
 }
 const oldPage = (page) => page.evaluate(() => !!window.__oldPage).catch(() => true);
-const release = (page) => page.evaluate(() => navigator.serviceWorker.register('sw.js?next', { updateViaCache: 'none' }).then(() => {}));
+async function release(page) {
+  // pages opened after this register sw.js?next too: the same script, as in production, and not one more update
+  await page.addInitScript(() => {
+    const register = ServiceWorkerContainer.prototype.register;
+    ServiceWorkerContainer.prototype.register = function (url, opts) { return register.call(this, url === 'sw.js' ? 'sw.js?next' : url, opts); };
+  });
+  await page.evaluate(() => navigator.serviceWorker.register('sw.js?next', { updateViaCache: 'none' }).then(() => {}));
+}
 
 test('a new version found before the first tap loads by itself', async ({ page }) => {
   await install(page);
@@ -26,12 +33,12 @@ test('a new version found before the first tap loads by itself', async ({ page }
   await expect.poll(() => oldPage(page), { timeout: 30_000 }).toBe(false);
   await expect(page.locator('#app .topbar')).toBeVisible();
   // the new page says it was updated, with a link to the changelog
-  const done = page.locator('.toast.has-action');
+  const done = page.locator('.toast.has-action', { hasText: 'has been updated' });
   await expect(done).toBeVisible();
   await done.locator('.toast-btn').click();
   await expect(page).toHaveURL(/#\/changelog$/);
   await page.reload();
-  await expect(page.locator('.toast.has-action')).toHaveCount(0); // once, not on every start
+  await expect(done).toHaveCount(0); // once, not on every start
 });
 
 test('during a game the update waits, and loads on the way to the home screen', async ({ page }) => {

@@ -317,10 +317,12 @@
     App.toast(T('A new version is ready.', 'Er staat een nieuwe versie klaar.'), Infinity, { label: T('Update', 'Bijwerken'), run: apply });
     S.render();
   };
-  /** A new worker: announce it once it is installed (sw.js activates it right after). Not the first install. */
+  /** A new worker: announce it once it is active (sw.js activates it right after installing). Not on 'installed': a
+      reload then still gets its page from the old worker, so it opens the old version, says it was updated and
+      finds the same new version again. Not the first install. */
   const track = (nw) => {
     if (!nw || !navigator.serviceWorker.controller) return;
-    const done = () => { if (nw.state === 'installed' || nw.state === 'activated') announce(); };
+    const done = () => { if (nw.state === 'activated') announce(); };
     nw.addEventListener('statechange', done);
     done();
   };
