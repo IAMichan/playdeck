@@ -179,7 +179,8 @@
     const rows = [];
     const fav = games.filter((g) => favs.includes(g.id));
     if (fav.length) rows.push(['favs', T('Favourites', 'Favorieten'), 'var(--hi)', fav]);
-    Object.keys(App.CATS).forEach((c) => { const list = games.filter((g) => g.cat === c); if (list.length) rows.push([c, App.catLabel(c), App.CATS[c].color, list]); });
+    const order = shelfOrder(games);
+    Object.keys(App.CATS).forEach((c) => { const list = games.filter((g) => g.cat === c).sort((a, b) => order[a.id] - order[b.id]); if (list.length) rows.push([c, App.catLabel(c), App.CATS[c].color, list]); });
     return h('div', { class: 'shelves' }, rows.map(([key, label, color, list]) => {
       const row = h('div', { class: 'shelf-row' }, list.slice(0, SHELF_MAX).map((g) => tile(g)));
       return h('section', { class: 'shelf', 'aria-label': label },
@@ -188,6 +189,38 @@
         row);
     }));
   }
+  /** The order of the games on the category shelves. A shelf shows only its first SHELF_MAX games, so in the fixed
+      registry order the same twelve always showed and the rest never came up. Now the order changes every day
+      (seeded with the date and the player, so it is the same all day and differs per player). Weighted shuffle:
+      key = r^(1/w), the highest keys first, where w grows with
+      - how well the game fits what you play: your taste from js/shell/suggest.js (plays, favourites, thumbs up,
+        and what players like you liked), from half as often for a game unlike yours to three times for the best fit;
+        a thumbs down puts a game far back;
+      - not played yet: twice as often, so the shelves show you something new and not only more of the same;
+      - played in the last week (already under 'Continue playing'): steps back.
+      Worked out once per day and session: a round played today does not reshuffle the shelves, so back from a
+      game the tile you tapped still stands where it stood. Only once more when the taste comes in (suggest.js loads
+      while idle, right after the start). */
+  let shelfMemo = null;
+  function shelfOrder(games, other) {
+    const day = other || App.today(), who = App.profile.active().id, taste = !!(S.suggest && S.suggest.affinity);
+    if (!other && shelfMemo && shelfMemo.day === day && shelfMemo.who === who && shelfMemo.n === games.length && shelfMemo.taste === taste) return shelfMemo.order;
+    const meta = S.meta.all(), rng = App.makeRng(App.hash('shelves:' + day + ':' + who));
+    const fit = taste ? safe(() => S.suggest.affinity(games, meta)) : null;
+    const week = Date.now() - 7 * 864e5;
+    const keyed = games.map((g) => {
+      const m = meta[g.id], a = fit ? fit[g.id] || 0 : null;
+      let w = !m || !m.plays ? 2 : (m.last || 0) > week ? 0.35 : 1;
+      if (a != null) w *= a < 0 ? 0.1 : 0.5 + 2.5 * a;
+      return [g.id, Math.pow(rng.next() || 1e-9, 1 / w)];
+    }).sort((a, b) => b[1] - a[1]);
+    const order = {};
+    keyed.forEach(([id], i) => (order[id] = i));
+    if (!other) shelfMemo = { day, who, n: games.length, taste, order };
+    return order;
+  }
+  /** For the tests: the shelf order for a given day (YYYY-MM-DD), worked out afresh; without a day today's. */
+  S.shelfOrder = (day) => shelfOrder(App.games, day);
   /** How many can play: players on one device, or phones for a game where everyone uses their own. */
   const partySub = (g) => {
     const p = g.players || g.multiplayer;

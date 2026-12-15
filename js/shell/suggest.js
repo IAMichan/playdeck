@@ -168,8 +168,35 @@
     }).sort((a, b) => b.score - a.score);
   }
 
+  /** How well every game fits what you play, for the order of the home shelves (js/shell/home.js): the taste and
+      players-like-you signals of rank(), in the same mix, for all games (played ones too), scaled so the best fit is 1
+      and anything that doesn't fit is 0. A thumbs down is -1 for that game only: unlike in rank(), it does not pull
+      the taste away from its kind, or one thumbs down on a board game would sink every board game you play.
+      Null without anything to go on yet. */
+  function affinity(games, meta) {
+    const V = vectors(games), sig = signals(games, meta), rel = related();
+    const likes = Object.entries(sig).filter(([, s]) => s > 0);
+    if (!likes.length) return null;
+    const taste = {};
+    for (const [id, s] of likes) for (const [k, x] of Object.entries(V[id] || {})) taste[k] = (taste[k] || 0) + s * x;
+    const tn = Math.sqrt(Object.values(taste).reduce((a, x) => a + x * x, 0)) || 1;
+    const likeSum = likes.reduce((a, [, s]) => a + s, 0) || 1;
+    const w = log().w, raw = {};
+    let max = 0;
+    for (const g of games) {
+      let co = 0;
+      for (const [id, s] of likes) co += s * ((rel[id] && rel[id][g.id]) || 0);
+      raw[g.id] = Math.max(0, w[0] * (dot(taste, V[g.id] || {}) / tn) + w[1] * (co / likeSum));
+      if (raw[g.id] > max) max = raw[g.id];
+    }
+    const out = {};
+    for (const g of games) out[g.id] = myVote(g.id) === -1 ? -1 : max ? raw[g.id] / max : 0;
+    return out;
+  }
+
   let cached = null;
   S.suggest = {
+    affinity: (games, meta) => affinity(games || App.games, meta || S.meta.all()),
     /** Today's suggestion: { game, because } (because = the game you play that it is most like, or null). */
     pick(games, meta) {
       games = games || App.games; meta = meta || S.meta.all();
