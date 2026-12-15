@@ -30,7 +30,7 @@ Then:
 4. **Apply the headers.** `dist/_headers` holds the security headers in the format of Cloudflare static assets and
    Netlify. On another server (nginx, Apache, Caddy) set the same headers yourself; `tools/headers.mjs` lists them.
    The Content-Security-Policy is also in a `<meta>` tag in `index.html`, so the app is protected even without them.
-   `sandbox.html`, `pack.html` and `pack-fetch.html` get their own, stricter policies (in `_headers` and in their own
+   `sandbox.html`, `pack.html`, `pack-fetch.html` and `clip-view.html` get their own, stricter policies (in `_headers` and in their own
    `<meta>` tags).
 5. **Match the host behaviour** that `tools/serve.mjs` mimics: a folder serves its `index.html`, `/index.html`
    redirects to `/`, an unknown path gets `404.html`, and `sw.js` must not be cached for long (send

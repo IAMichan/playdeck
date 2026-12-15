@@ -3,9 +3,10 @@ import { readFileSync } from 'node:fs';
 import { buildPack } from '../tools/pack.mjs';
 import { stubVotes, watchErrors } from './helpers.mjs';
 
-/* Camera and microphone in replays of games that run in a sandboxed frame: a community game (js/packs/ui.js) and a
-   game made with AI (js/builder/studio.js). js/core/clip.js can't look into the frame, so these clips have the camera
-   and microphone and no screen. Chromium's fake camera and microphone stand in for real ones (@chromium-only). */
+/* Replays of games that run in a sandboxed frame: a community game (js/packs/ui.js) and a game made with AI
+   (js/builder/studio.js). The app sends the frame a recorder (js/core/clip.js, frameRecorder) that posts its page back;
+   the replay shows it in clip-view.html, another sandboxed frame, cleaned. With the camera and microphone on, those
+   are in it too. Chromium's fake camera and microphone stand in for real ones (@chromium-only). */
 
 test.use({ serviceWorkers: 'block', launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }, permissions: ['camera', 'microphone'] });
 
@@ -13,33 +14,30 @@ const built = buildPack('example-dice');
 if (!built.pack) throw new Error('packs/example-dice does not build: ' + built.errors.join('; '));
 const PACK = { name: 'example-dice.pack.json', mimeType: 'application/json', buffer: Buffer.from(built.text) };
 
-/** Not skipIntros(): its init script would also run inside the sandboxed frame, where localStorage throws. A
-    returning player with the camera and microphone on in Settings, and the Realtime stub. */
-test.beforeEach(async ({ page }) => {
+/** Not skipIntros(): its init script would also run inside the sandboxed frames, where localStorage throws. A
+    returning player, by default with the camera and microphone on in Settings, and the Realtime stub. */
+async function setup(page, media = true) {
   await page.context().routeWebSocket(/\/realtime\/v1\/websocket/, () => {});
   await stubVotes(page);
-  await page.addInitScript(() => {
+  await page.addInitScript((on) => {
     try {
       localStorage.setItem('playdeck:filter', '"all"');
-      localStorage.setItem('playdeck:clip:cam', 'true');
-      localStorage.setItem('playdeck:clip:mic', 'true');
-    } catch { /* the sandboxed frame */ }
-  });
-});
-
-test('a community game: the camera records its round, and the replay shows the camera without a screen @chromium-only', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'a fake camera is available in Chromium');
-  const errors = watchErrors(page);
+      localStorage.setItem('playdeck:clip:cam', String(on));
+      localStorage.setItem('playdeck:clip:mic', String(on));
+    } catch { /* a sandboxed frame */ }
+  }, media);
+}
+async function installPack(page) {
   await page.goto('/#/packs');
-  await page.waitForFunction(() => App.store.get('clip:cam', false) === true);
+  await page.waitForFunction(() => !!(window.App && App.store));
   await page.locator('input.pack-file').setInputFiles(PACK);
   await page.locator('.pack-consent').getByRole('button', { name: 'Install' }).click();
+}
+async function playPig(page) {
   const frame = page.frameLocator('iframe.pack-frame');
   const roll = frame.getByRole('button', { name: 'Roll' }), hold = frame.getByRole('button', { name: 'Hold' });
   await expect(roll).toBeVisible();
-  await expect(page.locator('.clip-rec')).toBeVisible();
-  await expect(page.locator('.clip-rec video')).toHaveCount(1);
-  await page.waitForTimeout(1200);
+  await page.waitForTimeout(600);
   const end = page.locator('.pack-end');
   for (let i = 0, rolls = 0; i < 120 && !(await end.isVisible()); i++) {
     if (await roll.isDisabled()) { await page.waitForTimeout(50); continue; }
@@ -48,18 +46,43 @@ test('a community game: the camera records its round, and the replay shows the c
   }
   await expect(end).toBeVisible();
   await page.waitForFunction(() => App.clips.list().some((c) => c.size > 0), null, { timeout: 10000 });
+  return end;
+}
+const loadBody = (page, id) => page.evaluate((x) => App.clips.load(x).then((c) => ({ body: c.body, av: c.av ? c.av.size : 0, videos: c.videos.map((v) => (v ? v.size : 0)) })), id);
+
+test('a community game: its screen, taps, camera and microphone in the replay, shown in a sandboxed frame @chromium-only', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'a fake camera is available in Chromium');
+  await setup(page);
+  const errors = watchErrors(page);
+  await installPack(page);
+  await expect(page.locator('.clip-rec')).toBeVisible();
+  await expect(page.locator('.clip-rec video')).toHaveCount(1);
+  const end = await playPig(page);
   const meta = await page.evaluate(() => App.clips.list()[0]);
   expect(meta).toMatchObject({ g: 'pack:example-dice', x: 1, n: 'Pig Dice', go: '#/pack/example-dice', cam: true });
-  const body = await page.evaluate((id) => App.clips.load(id).then((c) => ({ ns: c.body.ns, a: c.body.a, av: c.av ? c.av.size : 0 })), meta.id);
-  expect(body.ns).toBe(1);
+  const { body, av } = await loadBody(page, meta.id);
+  expect(body.ns).toBeUndefined();
+  expect(body.fr).toBe(1);
+  expect(body.f.length).toBeGreaterThan(3);
+  expect(body.f.some((f) => f[1].includes('Roll'))).toBe(true);
+  expect(body.f.every((f) => !/<script/i.test(f[1]))).toBe(true); // the pack's own script is left out
+  expect(body.c.length).toBeGreaterThan(0);
+  expect(body.c.some((c) => c[1].includes('.pig'))).toBe(true); // the styles the pack added
+  expect(body.w).toBeGreaterThan(100);
+  expect(body.i.filter((e) => e[1] === 'd').length).toBeGreaterThan(2); // the taps on Roll, inside the frame
   expect(body.a).toMatchObject({ cam: true, mic: true });
-  expect(body.av).toBeGreaterThan(1000);
+  expect(av).toBeGreaterThan(1000);
 
   await end.getByRole('button', { name: 'Watch replay' }).click();
   await expect(page).toHaveURL(new RegExp('#/replay/clip/' + meta.id));
-  await expect(page.locator('.rp-wrap')).toHaveAttribute('data-view', 'only');
+  // the screen plays in its own sandboxed frame, never in the app's page
+  const view = page.frameLocator('iframe.rp-fview');
+  await expect(page.locator('iframe.rp-fview')).toHaveAttribute('sandbox', 'allow-scripts');
+  await expect(view.getByText('Roll')).toBeVisible();
+  await expect(page.locator('.rp-clip')).toHaveCount(0);
+  await expect(page.locator('.rp-wrap')).toHaveAttribute('data-view', 'both');
+  await expect(page.locator('.rp-view')).toHaveCount(3);
   await expect(page.locator('.rp-wrap video.rp-cam')).toBeVisible();
-  await expect(page.locator('.rp-view')).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => +document.querySelector('.rp-player').dataset.time || 0), { timeout: 8000 }).toBeGreaterThan(300);
   await expect(page.getByRole('button', { name: 'Play Pig Dice' })).toBeVisible();
   // in the list, with its own name
@@ -71,13 +94,80 @@ test('a community game: the camera records its round, and the replay shows the c
   expect(errors).toEqual([]);
 });
 
-const CONFIG = readFileSync(new URL('../js/config.js', import.meta.url), 'utf8') + "\nApp.config.builder = { url: '/__ai' };\n";
-const GAME = `<!DOCTYPE html><html><head><title>Tapper</title></head><body><button id="tap">Tap</button><button id="end">End</button>
-<script>let n = 0; tap.onclick = () => { n++; playdeck.score(n); }; end.onclick = () => playdeck.gameOver({ score: n, win: true });</script></body></html>`;
-
-test('a game made with AI: each round to its end is recorded, with a toast to its replay @chromium-only', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'a fake camera is available in Chromium');
+test('a community game without camera or microphone: its screen is recorded all the same @chromium-only', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'the same in every browser; once is enough');
+  await setup(page, false);
   const errors = watchErrors(page);
+  await installPack(page);
+  const end = await playPig(page);
+  await expect(page.locator('.clip-rec')).toHaveCount(0); // nothing records the player
+  const meta = await page.evaluate(() => App.clips.list()[0]);
+  expect(meta.cam).toBeUndefined();
+  const { body } = await loadBody(page, meta.id);
+  expect(body.fr).toBe(1);
+  expect(body.f.length).toBeGreaterThan(3);
+  await end.getByRole('button', { name: 'Watch replay' }).click();
+  await expect(page.frameLocator('iframe.rp-fview').getByText('Roll')).toBeVisible();
+  await expect(page.locator('.rp-wrap')).toHaveAttribute('data-view', 'screen');
+  expect(errors).toEqual([]);
+});
+
+test('what a game in a frame posts is checked: bad messages are dropped, a flood closes the port @chromium-only', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'the same in every browser; once is enough');
+  await setup(page, false);
+  const errors = watchErrors(page);
+  await page.goto('/#/');
+  await page.waitForFunction(() => !!window.App);
+  await page.evaluate(() => App.loadScript('js/core/clip.js'));
+  const r = await page.evaluate(async () => {
+    let port = null;
+    const f = App.clips.framed({ id: 'ai:test', name: 'Test', href: '#/' });
+    f.begin((m) => { port = m.port; });
+    const html = '<p>ok</p>';
+    port.postMessage({ k: 'f', html, w: 300, h: 400, root: { c: '', s: '' }, body: { c: '', s: '' }, at: performance.now() });
+    await new Promise((ok) => setTimeout(ok, 80));
+    port.postMessage({ k: 'f', html: html + '<p>2</p>', w: 300, h: 400, at: performance.now() });
+    // wrong in every way: none of these is kept
+    const bad = [null, 'x', { k: 'f', html: 1, w: 300, h: 400 }, { k: 'f', html: 'a', w: -1, h: 400 }, { k: 'f', html: 'x'.repeat(2e6 + 1), w: 300, h: 400 },
+      { k: 'css', css: 5 }, { k: 'i', e: 'no', at: 1 }, { k: 'i', e: [[1, 'z', 1, 1]], at: 1 }, { k: 'vs', n: -1, type: 'video/webm' }, { k: 'vs', n: 1, type: 'text/html' },
+      { k: 'vd', n: 7, data: new Blob(['x']) }, { k: 'nope' }];
+    bad.forEach((m) => port.postMessage(m));
+    await new Promise((ok) => setTimeout(ok, 150));
+    const id = f.finish({ win: true });
+    // a flood of junk afterwards closes the port: nothing more comes in
+    for (let k = 0; k < 100; k++) port.postMessage({ k: 'junk' + k });
+    await new Promise((ok) => setTimeout(ok, 1500));
+    f.close();
+    await new Promise((ok) => setTimeout(ok, 300));
+    const c = await App.clips.load(id);
+    return { frames: c.body.f.map((x) => x[1]), fr: c.body.fr, c: c.body.c, i: c.body.i, s: c.body.s };
+  });
+  expect(r.fr).toBe(1);
+  expect(r.frames).toEqual(['<p>ok</p>', '<p>ok</p><p>2</p>']);
+  expect(r.c).toEqual([]);
+  expect(r.i).toEqual([]);
+  expect(r.s).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+const CONFIG = readFileSync(new URL('../js/config.js', import.meta.url), 'utf8') + "\nApp.config.builder = { url: '/__ai' };\n";
+/* A game with a moving canvas (recorded as a video) and things a replay must never run or load: an event handler, a
+   javascript: link, a script and a frame in its page. */
+const GAME = `<!DOCTYPE html><html><head><title>Tapper</title><style>.big{font-size:28px;color:rgb(10, 120, 30)}</style></head><body>
+<h1 class="big">Tapper</h1><button id="tap">Tap</button><button id="end">End</button>
+<canvas id="cv" width="300" height="200" style="width:300px;height:200px"></canvas>
+<img id="bad" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="parent.postMessage('pwned','*')" onload="parent.postMessage('pwned','*')">
+<a id="js" href="javascript:parent.postMessage('pwned','*')">link</a><iframe id="ifr" srcdoc="<p>inner</p>"></iframe>
+<script>let n = 0; tap.onclick = () => { n++; playdeck.score(n); }; end.onclick = () => playdeck.gameOver({ score: n, win: true });
+const x = cv.getContext('2d'); let t = 0; (function loop() { t++; x.fillStyle = '#fff'; x.fillRect(0, 0, 300, 200); x.fillStyle = '#c33'; x.fillRect((t * 3) % 300, 80, 30, 30); requestAnimationFrame(loop); })();
+document.body.insertAdjacentHTML('beforeend', '<script>parent.postMessage("pwned","*")<\\/script>');</script></body></html>`;
+
+test('a game made with AI: each round to its end is recorded with its canvas video, and the replay runs none of it @chromium-only', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'a fake camera is available in Chromium');
+  await setup(page);
+  const errors = watchErrors(page);
+  // anything the recorded page manages to post to the app while it is replayed
+  await page.addInitScript(() => { window.__pwned = 0; addEventListener('message', (e) => { if (e.data === 'pwned' && !/\/sandbox$/.test(location.pathname)) window.__pwned++; }); });
   await page.route('**/js/config.js', (route) => route.fulfill({ body: CONFIG, contentType: 'text/javascript' }));
   const reply = [{ t: 'quota', left: 7, limit: 8 }, { t: 'tool', name: 'write_game' }, { t: 'game', html: GAME, title: 'Tapper', kind: 'write', edits: 0 }, { t: 'text', d: 'Here it is.' }, { t: 'done', stop: 'end_turn' }];
   await page.route('**/__ai', (route) => {
@@ -102,18 +192,34 @@ test('a game made with AI: each round to its end is recorded, with a toast to it
   await expect(frame.getByRole('button', { name: 'Tap' })).toBeVisible();
   await expect(page.locator('.clip-rec')).toBeVisible();
   await frame.getByRole('button', { name: 'Tap' }).click();
-  await page.waitForTimeout(1000);
+  await page.waitForTimeout(2500); // the canvas video gets a few pieces
   await frame.getByRole('button', { name: 'End' }).click();
   const toast = page.locator('.toast').filter({ has: page.getByRole('button', { name: 'Watch replay' }) });
   await expect(toast).toBeVisible();
   await page.waitForFunction(() => App.clips.list().some((c) => c.size > 0), null, { timeout: 10000 });
   const meta = await page.evaluate(() => App.clips.list()[0]);
   expect(meta).toMatchObject({ g: 'ai:' + id, x: 1, n: 'Tapper', go: '#/build/' + id + '/play', win: true, score: 1, cam: true });
+  const { body, videos } = await loadBody(page, meta.id);
+  expect(body.fr).toBe(1);
+  expect(body.s.length).toBeGreaterThan(0);
+  expect(videos[0]).toBeGreaterThan(500); // the canvas, as a video
+  expect(body.f.some((f) => /data-clip-v="0"/.test(f[1]))).toBe(true);
   // the game's own next round is recorded too, a moment later
   await expect(page.locator('.clip-rec')).toBeVisible();
   await toast.getByRole('button', { name: 'Watch replay' }).click();
   await expect(page).toHaveURL(new RegExp('#/replay/clip/' + meta.id));
+  await page.evaluate(() => { window.__pwned = 0; }); // the game itself posted while it was played; from here only the replay counts
   await expect(page.locator('.rp-wrap video.rp-cam')).toBeVisible();
   await expect(page.locator('.clip-rec')).toHaveCount(0);
+  // the replay's screen: the page as it was, with its styles, cleaned, and the canvas video over its spot
+  const view = page.frameLocator('iframe.rp-fview');
+  await expect(view.locator('h1.big')).toHaveText('Tapper');
+  await expect(view.locator('h1.big')).toHaveCSS('color', 'rgb(10, 120, 30)');
+  await expect(view.locator('#pd-videos video')).toHaveCount(1);
+  await expect(view.locator('#pd-videos video')).toBeVisible();
+  await expect(view.locator('#bad')).toHaveCount(1);
+  await expect(view.locator('[onerror], [onload], script:not([nonce]), iframe, a[href]')).toHaveCount(0);
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => window.__pwned)).toBe(0);
   expect(errors).toEqual([]);
 });

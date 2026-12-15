@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<!-- The screen of a replay of a game that ran in a sandboxed frame: a community game (pack.html) or a game made with AI
+     (sandbox.html). That game's recorder (js/core/clip.js, frameRecorder) ran next to the game's own code, so what it
+     recorded is the game's to decide: HTML, styles and videos that may try anything. js/shell/replay.js never puts it
+     in the app's page: it loads this page in an <iframe sandbox="allow-scripts"> without allow-same-origin and posts it
+     the recording, frame by frame.
+       - An opaque origin: no access to the app, its storage or its page.
+       - The policy below (and the same header from tools/headers.mjs) runs only this page's own script (its nonce):
+         no script of the recording, no inline event handler, no javascript: address. No network at all.
+       - Every frame is cleaned before it is shown: no scripts, frames, objects, links, forms that go anywhere, event
+         handler attributes or addresses other than pictures in data: and blob:.
+     Messages count only from the page that embeds this one. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-pdclipview'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Playdeck replay</title>
+<style>html,body{margin:0}#pd-videos{position:absolute;left:0;top:0;width:0;height:0;overflow:visible;pointer-events:none;z-index:2147483647}#pd-videos video{position:absolute;display:block;background:#000;object-fit:fill}</style>
+<style id="pd-css"></style>
+</head>
+<body>
+<script nonce="pdclipview">
+(function () {
+  'use strict';
+  var parentWin = window.parent;
+  var css = document.getElementById('pd-css');
+  var layer = document.createElement('div');
+  layer.id = 'pd-videos';
+  document.documentElement.appendChild(layer);
+  var videos = [], segs = [], urls = [], state = { rt: 0, playing: false, speed: 1, dragging: false };
+
+  /* ---- cleaning a frame ---- */
+  // (styles come separately, as one sheet: a <style> in the page is dropped here)
+  var DROP = 'script,noscript,template,iframe,frame,frameset,object,embed,applet,portal,link,meta,base,title,style,'
+    + 'animate,animateMotion,animateTransform,set,foreignObject,audio,video,source,track';
+  var URLISH = /^(href|src|srcset|xlink:href|action|formaction|poster|background|data|ping|lowsrc|dynsrc|codebase|cite|longdesc|usemap|manifest|imagesrcset)$/;
+  var SAFE_IMG = /^\s*(data:image\/(png|jpeg|gif|webp|bmp|x-icon|avif)[;,]|blob:)/i;
+  function clean(root) {
+    root.querySelectorAll(DROP).forEach(function (n) { n.remove(); });
+    root.querySelectorAll('*').forEach(function (el) {
+      for (var i = el.attributes.length - 1; i >= 0; i--) {
+        var a = el.attributes[i], n = a.name.toLowerCase();
+        if (n.slice(0, 2) === 'on') { el.removeAttribute(a.name); continue; }
+        if (n === 'src' && el.tagName === 'IMG' && SAFE_IMG.test(a.value)) continue;
+        if (URLISH.test(n) || n === 'contenteditable' || n === 'autofocus' || n === 'tabindex') { el.removeAttribute(a.name); continue; }
+        if (n === 'style' && /expression\s*\(|javascript:/i.test(a.value)) el.removeAttribute(a.name);
+      }
+      // nothing in a replay can be focused (the app shows it without pointer events)
+      if (/^(A|BUTTON|INPUT|SELECT|TEXTAREA|SUMMARY)$/.test(el.tagName)) el.setAttribute('tabindex', '-1');
+    });
+  }
+  function setLook(el, a) {
+    if (!a || typeof a !== 'object') return;
+    if (typeof a.c === 'string') { if (a.c) el.setAttribute('class', a.c); else el.removeAttribute('class'); }
+    if (typeof a.s === 'string') { if (a.s && !/expression\s*\(|javascript:/i.test(a.s)) el.setAttribute('style', a.s); else el.removeAttribute('style'); }
+  }
+
+  /* ---- a frame: the page as it was, with the canvas video placed over its spot ---- */
+  var spots = [];
+  function frame(m) {
+    if (typeof m.html !== 'string') return;
+    var t = document.createElement('template');
+    t.innerHTML = m.html;
+    clean(t.content);
+    spots = [];
+    t.content.querySelectorAll('canvas[data-clip-v]').forEach(function (c) {
+      var n = Number(c.getAttribute('data-clip-v'));
+      var box = document.createElement('div');
+      for (var i = 0; i < c.attributes.length; i++) { var a = c.attributes[i]; if (a.name === 'class' || a.name === 'style' || a.name === 'id') box.setAttribute(a.name, a.value); }
+      box.style.width = (Number(c.getAttribute('data-clip-w')) || 0) + 'px';
+      box.style.height = (Number(c.getAttribute('data-clip-h')) || 0) + 'px';
+      box.style.display = box.style.display || 'block';
+      c.replaceWith(box);
+      spots.push({ n: n, el: box });
+    });
+    setLook(document.documentElement, m.root);
+    setLook(document.body, m.body);
+    document.body.replaceChildren(t.content);
+    place();
+  }
+  /** Every canvas video over its spot in this frame; the others hidden. */
+  function place() {
+    var shown = {};
+    spots.forEach(function (s) {
+      var v = videos[s.n];
+      if (!v) return;
+      var r = s.el.getBoundingClientRect();
+      v.style.left = (r.left + scrollX) + 'px';
+      v.style.top = (r.top + scrollY) + 'px';
+      v.style.width = r.width + 'px';
+      v.style.height = r.height + 'px';
+      v.hidden = false;
+      shown[s.n] = true;
+    });
+    videos.forEach(function (v, n) { if (v && !shown[n]) v.hidden = true; });
+    follow();
+  }
+  /** The videos at the replay's time: playing along, or still at the right picture. */
+  function follow() {
+    videos.forEach(function (v, n) {
+      if (!v || !segs[n]) return;
+      var s = segs[n], on = !v.hidden && state.rt >= s.t0 && state.rt < (s.t1 == null ? Infinity : s.t1), want = Math.max(0, (state.rt - s.t0) / 1000);
+      try {
+        if (on && state.playing && !state.dragging) {
+          if (Math.abs(want - v.currentTime) > 0.35 && !v.seeking) v.currentTime = want;
+          if (Math.abs(v.playbackRate - state.speed) > 0.01) v.playbackRate = state.speed;
+          if (v.paused && !v.ended) v.play().catch(function () { /* not yet */ });
+        } else {
+          if (!v.paused) v.pause();
+          if (on && Math.abs(v.currentTime - want) > 0.04 && !v.seeking) v.currentTime = want;
+        }
+      } catch (e) { /* not loaded yet */ }
+    });
+  }
+
+  window.addEventListener('message', function (e) {
+    if (e.source !== parentWin || !e.data || e.data.pdv !== 1) return;
+    var m = e.data;
+    if (m.k === 'css') css.textContent = typeof m.css === 'string' ? m.css : '';
+    else if (m.k === 'frame') frame(m);
+    else if (m.k === 'videos') {
+      urls.forEach(function (u) { URL.revokeObjectURL(u); });
+      urls = [];
+      layer.replaceChildren();
+      segs = Array.isArray(m.segs) ? m.segs : [];
+      videos = (Array.isArray(m.list) ? m.list : []).map(function (b) {
+        if (!(b instanceof Blob)) return null;
+        var u = URL.createObjectURL(b);
+        urls.push(u);
+        var v = document.createElement('video');
+        v.muted = true;
+        v.playsInline = true;
+        v.preload = 'auto';
+        v.hidden = true;
+        v.src = u;
+        layer.appendChild(v);
+        return v;
+      });
+      place();
+    } else if (m.k === 'time') {
+      state = { rt: Number(m.rt) || 0, playing: !!m.playing, speed: Number(m.speed) || 1, dragging: !!m.dragging };
+      follow();
+    }
+  });
+  window.addEventListener('resize', place);
+  parentWin.postMessage({ pdv: 1, t: 'boot' }, '*');
+})();
+</script>
+</body>
+</html>

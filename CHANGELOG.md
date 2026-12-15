@@ -316,8 +316,13 @@ places to see what changed:
   round is recorded as a clip too (`js/core/clip.js`), *Watch replay* opens that clip, and *Replays* lists the round
   once (the moves stay saved for share links). A board game's own settings now have the *Replay* rows as well.
 - Camera and microphone in replays of community games and games made with AI too (`App.clips.framed`,
-  `S.frameClip`): a round records the camera and microphone without the game's screen (the app can't look into
-  their sandboxed frame); *Watch replay* on their end screen or in a toast, and *Replays* lists them by name.
+  `S.frameClip`); *Watch replay* on their end screen or in a toast, and *Replays* lists them by name.
+- Replays of community games and games made with AI show their screen too: the app sends their sandboxed frame a
+  recorder (`frameRecorder` in `js/core/clip.js`, run by `pack.html` and `sandbox.html`) that posts the page,
+  styles, taps, keys and canvas video through its own `MessageChannel`; the app checks and caps every message, and
+  the replay shows that screen in the new `clip-view.html`, a sandboxed frame with its own policy
+  (`script-src 'nonce-pdclipview'`, no network; `tools/headers.mjs`, checked by `tools/check.mjs`) that runs nothing
+  of the recording and cleans it. Self-hosters: serve `clip-view.html` like `pack.html` (also without `.html`).
 - Escape closes only the dialog on top: an invite opened from a result screen leaves the result open. A new group
   opens its page with the invite on top.
 - The profile page is calmer: one header with your level and a one-tap switch between players on this device, and

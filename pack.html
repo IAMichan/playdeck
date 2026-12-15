@@ -12,7 +12,9 @@
      The app posts { pdp: 'init', … } with the pack's code; this page builds the small `ctx` a pack gets and runs the code.
      Everything going back to the app is a { pdp: 1, t, … } message that the app checks field by field
      (js/packs/rules.js, checkMessage) and rate-limits. The pack runs in the same frame as this script, so nothing here
-     is trusted by the app: this is convenience, the frame boundary is the security. -->
+     is trusted by the app: this is convenience, the frame boundary is the security. For a replay the app also sends
+     { pdp: 'rec', src, port }: a recorder (js/core/clip.js) that posts this page through its own port, checked there
+     just as strictly. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -149,7 +151,20 @@ input,textarea,select,[contenteditable=""],[contenteditable="true"],[contentedit
     up({ t: 'ready' });
   }
 
+  /* The replay (js/core/clip.js): the app sends a recorder, as source text, with a port to post the page to. It runs
+     here like the pack does (an inline script, which this page's policy allows), once per round. */
+  function record(d) {
+    var s = document.createElement('script');
+    s.textContent = 'window.__pdRecord = ' + d.src + ';';
+    document.head.appendChild(s);
+    s.remove();
+    var fn = window.__pdRecord;
+    try { delete window.__pdRecord; } catch (e) { window.__pdRecord = undefined; }
+    if (typeof fn === 'function') try { fn(d.port); } catch (e) { /* no replay of the screen */ }
+  }
+
   window.addEventListener('message', function (e) {
+    if (e.source === parentWin && e.data && e.data.pdp === 'rec' && typeof e.data.src === 'string' && e.data.port) { record(e.data); return; }
     // only the app that embeds this frame starts a game, and only once
     if (started || e.source !== parentWin || !e.data || e.data.pdp !== 'init' || typeof e.data.code !== 'string') return;
     started = true;
