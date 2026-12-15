@@ -156,14 +156,21 @@ test('team names without players: countdown cancel, the clock runs out, end earl
   await first.locator('input').fill('Aces');
   await first.locator('input').press('Enter');
   // change the team icon: pick one from the grid, then type an own emoji
-  await first.getByRole('button', { name: 'Change the icon of team 1' }).click();
+  await first.getByRole('button', { name: 'Change the icon and colour of team 1' }).click();
   await first.locator('.expl-egrid button', { hasText: '🚀' }).click();
   await expect(first.locator('.expl-emoji')).toHaveText('🚀');
   await expect(first.locator('.expl-pick')).toHaveCount(0);
-  await first.getByRole('button', { name: 'Change the icon of team 1' }).click();
+  await first.getByRole('button', { name: 'Change the icon and colour of team 1' }).click();
   await first.getByRole('textbox', { name: 'Your own emoji' }).fill('abc🦩');
   await first.getByRole('textbox', { name: 'Your own emoji' }).press('Enter');
   await expect(first.locator('.expl-emoji')).toHaveText('🦩');
+  // and the colour: it stays open, colours the team, and the game uses it
+  await first.getByRole('button', { name: 'Change the icon and colour of team 1' }).click();
+  await first.getByRole('button', { name: 'Purple', exact: true }).click();
+  await expect(first.getByRole('button', { name: 'Purple', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(first).toHaveAttribute('style', /--tc: var\(--p-purple\)/);
+  await first.getByRole('button', { name: 'Change the icon and colour of team 1' }).click();
+  await expect(first.locator('.expl-pick')).toHaveCount(0);
   await first.getByRole('button', { name: 'One player more' }).click();
   await expect(first.locator('.expl-count b')).toHaveText('3');
   await page.getByRole('button', { name: 'Next', exact: true }).click();
@@ -176,6 +183,7 @@ test('team names without players: countdown cancel, the clock runs out, end earl
   await page.getByRole('button', { name: 'Start the game' }).click();
   await expect(page.locator('.expl-banner b')).toHaveText('Aces');
   await expect(page.locator('.expl-banner .em')).toHaveText('🦩');
+  await expect(page.locator('.expl-banner')).toHaveAttribute('style', /--tc: var\(--p-purple\)/);
   await expect(page.locator('.expl-who b')).toHaveText('Player 1 of 3');
 
   // × during 3-2-1 cancels: the same team again
