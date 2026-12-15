@@ -98,12 +98,12 @@
   /** What a clip records besides the screen: the camera and the microphone (off by default) and the game's sounds (on).
       Set for all games in Settings (js/shell/settings.js) and, where a player wants it otherwise, per game in the game's
       settings (js/shell/view.js): 'clip:cam' and 'clip:cam:<game id>'. */
-  const DEF = { cam: false, mic: false, sound: true };
+  const DEF = { cam: false, mic: false, sound: true, badgeShow: true };
   const pick = (k) => (game) => {
     const own = game ? App.store.get('clip:' + k + ':' + (game.id || game), null) : null;
     return typeof own === 'boolean' ? own : App.store.get('clip:' + k, DEF[k]);
   };
-  const want = { cam: pick('cam'), mic: pick('mic'), sound: pick('sound'),
+  const want = { cam: pick('cam'), mic: pick('mic'), sound: pick('sound'), badgeShow: pick('badgeShow'),
     /** Sets the value for one game; the same value as for all games removes the exception. */
     set(k, game, v) { const id = 'clip:' + k + ':' + (game.id || game); if (v === App.store.get('clip:' + k, DEF[k])) App.store.del(id); else App.store.set(id, !!v); },
     /** Whether one game differs from all games. */
@@ -328,8 +328,8 @@
           if (hiddenAt != null) rec.pause();
           av = x;
           wake(); // runs straight away where the player already tapped the page before
-          // the badge, unless the player chose not to see it (Settings: 'clip:badgeShow'); it records all the same
-          if ((x.cam || x.mic) && App.store.get('clip:badgeShow', true)) x.badge = badge(x);
+          // the badge, unless the player chose not to see it (Settings, or the game's settings: 'clip:badgeShow'); it records all the same
+          if ((x.cam || x.mic) && want.badgeShow(game)) x.badge = badge(x);
         } catch (e) {
           console.warn('[Playdeck] clip: sound not recorded', e);
           releaseMedia(user);
@@ -579,11 +579,12 @@
   }
 
   /** In a game's settings (S.openGameOptions, js/shell/view.js): what its replays record besides the screen, the camera,
-      the microphone and the game sounds, each as for all games (Settings) or otherwise for this game only. */
+      the microphone and the game sounds, and whether the REC badge shows, each as for all games (Settings) or otherwise
+      for this game only. */
   function rows(game) {
     const S = App.shell, T = App.T;
     if (!can(game) || !S.gsRow) return null;
-    const list = [['cam', 'camera', T('Camera', 'Camera'), want.cam], ['mic', 'mic', T('Microphone', 'Microfoon'), want.mic], ['sound', 'volume', T('Game sounds', 'Spelgeluiden'), want.sound]].map(([k, ic, label, get]) => {
+    const list = [['cam', 'camera', T('Camera', 'Camera'), want.cam], ['mic', 'mic', T('Microphone', 'Microfoon'), want.mic], ['sound', 'volume', T('Game sounds', 'Spelgeluiden'), want.sound], ['badgeShow', 'eye', T('REC badge', 'REC-knopje'), want.badgeShow]].map(([k, ic, label, get]) => {
       const sub = () => (want.own(k, game) ? T('Only for this game', 'Alleen bij dit spel') : T('As for all games', 'Zoals bij alle spellen'));
       const row = S.gsRow({ icon: ic, cls: 'gs-rec-' + k, label, sub: sub(), pressed: get(game), onclick: () => {
         const on = !get(game);
@@ -592,7 +593,7 @@
           row.setAttribute('aria-pressed', String(get(game)));
           row.querySelector('.gs-rl small').textContent = sub();
         };
-        if (on && k !== 'sound') ask(k).then((ok) => ok && set());
+        if (on && (k === 'cam' || k === 'mic')) ask(k).then((ok) => ok && set());
         else set();
       } });
       return row;

@@ -198,3 +198,30 @@ test('the badge: dragged anywhere, and a tap hides it without stopping anything 
   expect(Math.abs((await badge.boundingBox()).y - moved.y)).toBeLessThan(30);
   expect(errors).toEqual([]);
 });
+
+test('the REC badge per game: hidden for one game only, under the gear @chromium-only', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'a fake camera is available in Chromium');
+  const errors = watchErrors(page);
+  await skipIntros(page);
+  await page.addInitScript(() => { localStorage.setItem('playdeck:clip:cam', 'true'); });
+  await page.goto('./#/lights-out');
+  await page.locator('.stage .lo button:enabled').first().waitFor();
+  await expect(page.locator('.clip-rec')).toBeVisible();
+  await page.getByRole('button', { name: 'Game settings' }).click();
+  const row = page.locator('.gs-rec-badgeShow');
+  await expect(row).toHaveAttribute('aria-pressed', 'true');
+  await row.click();
+  await expect(row).toHaveAttribute('aria-pressed', 'false');
+  await expect(row).toContainText('Only for this game');
+  expect(await page.evaluate(() => [App.clips.want.badgeShow({ id: 'lights-out' }), App.clips.want.badgeShow({ id: 'snake' })])).toEqual([false, true]);
+  await page.keyboard.press('Escape');
+  // from the next round: no badge in this game, and the camera records all the same
+  await page.goto('./#/');
+  await page.goto('./#/lights-out');
+  await page.locator('.stage .lo button:enabled').first().waitFor();
+  await page.waitForTimeout(1500);
+  await expect(page.locator('.clip-rec')).toHaveCount(0);
+  await page.goto('./#/snake');
+  await expect(page.locator('.clip-rec')).toBeVisible();
+  expect(errors).toEqual([]);
+});
