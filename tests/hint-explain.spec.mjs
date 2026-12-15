@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { skipIntros, watchErrors } from './helpers.mjs';
+import { skipIntros, watchErrors, gameButton } from './helpers.mjs';
 
 /* Explained hints (App.hintCoach, js/shell/assist.js): the first tap marks where to look with a nudge, the second
    explains why with the cells that prove it, the third fills it in. Only the first tap counts as a hint. */
@@ -84,7 +84,7 @@ test('Sudoku: a wrong digit comes first, and a move closes an open hint', async 
 test('Explain hints can be switched off in the game settings: a hint then fills in at once', async ({ page }) => {
   await skipIntros(page);
   await page.goto('./#/sudoku');
-  await page.locator('.game-top .icon-btn[aria-label="Game settings"]').click();
+  await gameButton(page, 'Game settings');
   const row = page.getByRole('button', { name: /Explain hints/ });
   await expect(row).toHaveAttribute('aria-pressed', 'true');
   await row.click();

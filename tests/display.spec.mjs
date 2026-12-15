@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { watchErrors, skipIntros } from './helpers.mjs';
+import { watchErrors, skipIntros, gameButton } from './helpers.mjs';
 
 /* Accessibility and display (js/core/display.js, js/shell/display-settings.js, css/a11y.css, docs/accessibility.md). */
 
@@ -190,9 +190,8 @@ test('without the Fullscreen API (Safari on iPhone) full screen still gives the 
   await skipIntros(page);
   await page.addInitScript(() => ['fullscreenEnabled', 'webkitFullscreenEnabled'].forEach((k) => Object.defineProperty(Document.prototype, k, { configurable: true, get: () => false })));
   await page.goto('./#/sudoku');
-  const btn = page.locator('.game-top .fs-btn');
-  await expect(btn).toBeVisible();
-  await btn.click();
+  const fullScreen = () => gameButton(page, 'Full screen');
+  await fullScreen();
   // the top bar and the score tiles step aside; the button in the corner brings them back over the game
   await expect(page.locator('html')).toHaveAttribute('data-fs', '');
   await expect(page.locator('.game-top')).toBeHidden();
@@ -208,16 +207,16 @@ test('without the Fullscreen API (Safari on iPhone) full screen still gives the 
   await expect(page.locator('.game-top')).toBeHidden();
   await page.mouse.click(4, 700);
   await expect(page.locator('.game-top')).toBeVisible();
-  // the full screen button in the bar leaves full screen
-  await page.locator('.game-top .fs-btn').click();
+  // the full screen button in the bar (on a phone in the menu behind More) leaves full screen
+  await gameButton(page, 'Exit full screen', 'Full screen');
   await expect(page.locator('html')).not.toHaveAttribute('data-fs', '');
   await expect(page.locator('.game-top')).toBeVisible();
   await expect(page.locator('.game-main .g-bar')).toBeVisible();
   // Esc leaves it too, and so does leaving the game
-  await btn.click();
+  await fullScreen();
   await page.keyboard.press('Escape');
   await expect(page.locator('html')).not.toHaveAttribute('data-fs', '');
-  await btn.click();
+  await fullScreen();
   await page.goto('./#/');
   await expect(page.locator('html')).not.toHaveAttribute('data-fs', '');
   await expect(page.locator('.fs-reveal')).toBeHidden();
@@ -297,11 +296,37 @@ test('the keep-screen-on button in a game toggles the setting and the lock', asy
   expect(errors).toEqual([]);
 });
 
+test('on a phone the top bar of a game keeps the playing buttons and puts the rest behind More', async ({ page }) => {
+  const errors = watchErrors(page);
+  await skipIntros(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./#/sudoku');
+  const bar = page.locator('.game-top');
+  const restart = bar.locator('.tb-restart');
+  await expect(restart).toBeVisible();
+  expect((await restart.boundingBox()).width).toBeGreaterThanOrEqual(42); // a full tap target
+  for (const name of ['How to play', 'Game settings', 'Full screen']) await expect(bar.getByRole('button', { name, exact: true })).toBeHidden();
+  await bar.locator('.tb-more').click();
+  const menu = page.locator('.modal.game-menu');
+  await expect(menu.locator('.gm-help')).toBeVisible();
+  await expect(menu.locator('.gm-settings')).toBeVisible();
+  await expect(menu.locator('.gd-fs')).toBeVisible();
+  await menu.locator('.gm-help').click();
+  await expect(menu).toHaveCount(0);
+  await expect(page.locator('.modal h2', { hasText: 'Sudoku' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  // a wide screen shows them all, and no More
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await expect(bar.locator('.tb-more')).toBeHidden();
+  await expect(bar.getByRole('button', { name: 'How to play', exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('no keep-screen-on button where the browser has no wake lock', async ({ page }) => {
   await skipIntros(page);
   await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'wakeLock', { configurable: true, get: () => undefined }));
   await page.goto('./#/sudoku');
-  await expect(page.locator('.game-top .icon-btn[aria-label="How to play"]')).toBeVisible();
+  await expect(page.locator('.game-top .icon-btn[aria-label="Back"]')).toBeVisible();
   await expect(page.locator('.wake-btn')).toHaveCount(0);
   await page.evaluate(() => App.shell.openSettings());
   await expect(page.locator('.page [data-display="cb"]')).toBeVisible();
@@ -338,7 +363,7 @@ test('in full screen Spiral Bounce fills the whole screen, in the shape of the s
   await expect(cv).toBeVisible();
   const ratio = () => cv.evaluate((c) => c.width / c.height);
   expect(await ratio()).toBeCloseTo(360 / 560, 2);
-  await page.locator('.game-top .fs-btn').click();
+  await gameButton(page, 'Full screen');
   await expect(page.locator('html')).toHaveAttribute('data-fs', '');
   // edge to edge, no room above or below, and the scene drawn for that shape (not stretched)
   await expect.poll(() => cv.evaluate((c) => { const r = c.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(); })).toBe('0,0,393,852');
@@ -347,7 +372,7 @@ test('in full screen Spiral Bounce fills the whole screen, in the shape of the s
   if (process.env.SB_SHOT) await page.screenshot({ path: process.env.SB_SHOT });
   // and out of full screen (through the controls) the card as before
   await page.locator('.fs-reveal').click();
-  await page.locator('.game-top .fs-btn').click();
+  await gameButton(page, 'Exit full screen', 'Full screen');
   await expect(page.locator('html')).not.toHaveAttribute('data-fs', '');
   await expect.poll(ratio).toBeCloseTo(360 / 560, 2);
   expect(errors).toEqual([]);
@@ -362,7 +387,7 @@ test('in full screen a canvas game fills the screen, its background carried on t
   await expect(cv).toBeVisible();
   const box = (l) => l.evaluate((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(); });
   const card = await box(cv);
-  await page.locator('.game-top .fs-btn').click();
+  await gameButton(page, 'Full screen');
   await expect(page.locator('html')).toHaveAttribute('data-fs', '');
   // the whole screen (on a phone, above its tilt switch), the scene as large as fits in the middle of it, in its own
   // shape (360 × 560); no hint below it
@@ -384,7 +409,7 @@ test('in full screen a canvas game fills the screen, its background carried on t
   })).toBe(true);
   // and out of full screen the card as before
   await page.locator('.fs-reveal').click();
-  await page.locator('.game-top .fs-btn').click();
+  await gameButton(page, 'Exit full screen', 'Full screen');
   await expect(page.locator('html')).not.toHaveAttribute('data-fs', '');
   await expect(edge).toHaveCount(0);
   await expect.poll(() => box(cv)).toBe(card);

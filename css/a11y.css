@@ -101,14 +101,6 @@
 .ts-seg button { min-width: 38px; padding: 0 9px; font-weight: 750; }
 .ts-seg .ts-1 { font-size: 15px; } .ts-seg .ts-2 { font-size: 17px; } .ts-seg .ts-3 { font-size: 19px; }
 .ts-seg .ts-0 { font-size: 13px; }
-/* the fullscreen button in the top bar of a game (js/shell/display-settings.js): with it, the buttons get a little
-   narrower on phones, so the game's name keeps its room */
-@media (max-width: 420px) {
-  .game-top:has(.fs-btn) .wrap { gap: 4px; }
-  .game-top:has(.fs-btn) :is(.icon-btn, .sync-chip.compact) { width: 33px; }
-  /* no room for one more: on a phone, Keep screen on sits in the game's Settings dialog (.gs-display) */
-  .game-top .wake-btn { display: none; }
-}
 /* Keep screen on in the top bar: off is a plain button with a moon; on is a filled (inverted) button with a sun and
    a small dot, so the state reads from the shape as well as the colour */
 .wake-btn { position: relative; }

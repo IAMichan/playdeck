@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { watchErrors, skipIntros } from './helpers.mjs';
+import { watchErrors, skipIntros, gameButton } from './helpers.mjs';
 
 // Camera and microphone in replays (js/core/clip.js), only after the player switched them on in Settings. Chromium's
 // fake camera and microphone stand in for real ones; every test here is @chromium-only (the launch flags are Chromium's).
@@ -75,7 +75,7 @@ test('per game: camera off for one game only, while it stays on for the others @
   await page.locator('.stage .lo button:enabled').first().waitFor();
   await page.waitForFunction(() => !!window.App.clips);
   await page.evaluate(() => App.store.set('clip:cam', true));
-  await page.getByRole('button', { name: 'Game settings' }).click();
+  await gameButton(page, 'Game settings');
   const row = page.locator('.gs-rec-cam');
   await expect(row).toHaveAttribute('aria-pressed', 'true');
   await expect(row).toContainText('As for all games');
@@ -207,7 +207,7 @@ test('the REC badge per game: hidden for one game only, under the gear @chromium
   await page.goto('./#/lights-out');
   await page.locator('.stage .lo button:enabled').first().waitFor();
   await expect(page.locator('.clip-rec')).toBeVisible();
-  await page.getByRole('button', { name: 'Game settings' }).click();
+  await gameButton(page, 'Game settings');
   const row = page.locator('.gs-rec-badgeShow');
   await expect(row).toHaveAttribute('aria-pressed', 'true');
   await row.click();

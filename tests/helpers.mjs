@@ -49,3 +49,16 @@ export function autoLoad(page, ids) {
     page[m] = async (...a) => { const r = await f(...a); await loadGames(page, ids); return r; };
   }
 }
+
+/** Presses a button of a game's top bar by its name. On a phone (below 720 px) the bar keeps only Back, Undo, Hint and
+    Restart; the others sit in the menu behind More (⋯, js/shell/chrome.js), where the row can have a shorter name
+    (menuName). */
+export async function gameButton(page, name, menuName = name) {
+  await page.locator('.game-top').waitFor();
+  const more = page.locator('.game-top .tb-more');
+  if (await more.isVisible()) {
+    await more.click();
+    return page.locator('.modal.game-menu').getByRole('button', { name: menuName }).first().click();
+  }
+  return page.locator('.game-top').getByRole('button', { name, exact: true }).click();
+}

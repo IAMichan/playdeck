@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { skipIntros, watchErrors, gameIds } from './helpers.mjs';
+import { skipIntros, watchErrors, gameIds, gameButton } from './helpers.mjs';
 
 /* What players think (js/shell/votes.js) with a simulated Infaris Auth and Data API: thumbs up or down per game
    (also offline, queued until there is a connection), stars and quick tags for gallery creations, and the level of
@@ -71,7 +71,7 @@ test('thumbs up or down per game: percentages on the home screen and in the game
   await expect(page.locator('.home .wrap > .grid > .card').nth(1).locator('.gv-mini')).toHaveAttribute('aria-label', "87% like it, 13% don't"); // sudoku: 87 of 100
 
   await page.goto('./#/sudoku');
-  await page.getByRole('button', { name: 'Game settings' }).click();
+  await gameButton(page, 'Game settings');
   const gv = page.locator('.modal .gv');
   await expect(gv).toContainText('Did you like Sudoku?');
   const up = gv.getByRole('button', { name: 'I like it' }), down = gv.getByRole('button', { name: "I don't like it" });
@@ -97,7 +97,7 @@ test('a vote cast offline waits on the device and goes out when the connection i
   await page.goto('./#/sudoku');
   await page.waitForFunction(() => window.App && App.votes);
   await context.setOffline(true);
-  await page.getByRole('button', { name: 'Game settings' }).click();
+  await gameButton(page, 'Game settings');
   const down = page.locator('.modal .gv').getByRole('button', { name: "I don't like it" });
   await down.click();
   await expect(down).toHaveAttribute('aria-pressed', 'true');
@@ -118,7 +118,7 @@ test('an older server without the vote functions: the buttons stay hidden, nothi
   await page.waitForFunction(() => window.App && App.votes);
   await page.evaluate(() => App.votes.refresh(true));
   expect(await page.evaluate(() => App.votes.available())).toBe(false);
-  await page.getByRole('button', { name: 'Game settings' }).click();
+  await gameButton(page, 'Game settings');
   await expect(page.locator('.modal .gs-head h2')).toHaveText('Sudoku');
   await expect(page.locator('.modal .gv')).toHaveCount(0);
   expect(errors.filter((e) => !/404/.test(e))).toEqual([]);
