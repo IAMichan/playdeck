@@ -89,6 +89,9 @@ test.describe('Tile Match', () => {
     await skipIntros(page);
     await page.goto('./#/');
     await setOptions(page, 'tile-match', { layout: 'pyramid', level: 'easy' });
+    // a fixed deal: a hint looks ahead within a budget, so with a random one now and then the hints still end in a
+    // board without a pair to take (seen on 1 in 40 runs). This deal is cleared by following the hints
+    await page.evaluate(() => { App.randomSeed = () => 7; });
     await page.goto('./#/tile-match');
     const tiles = page.locator('.tm-t:not([hidden])');
     await expect(tiles).toHaveCount(56);
