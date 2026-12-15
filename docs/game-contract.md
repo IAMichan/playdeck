@@ -384,7 +384,7 @@ the viewer (`js/shell/replay.js`, `#/replay`) rebuilds every position with `setu
 `api.move()` does nothing and `info.replay` is true. A board game needs to do nothing, as long as its view draws a
 position from `render(state, info)` alone (it should, for At your pace). A game whose replays would give away hidden
 information or that cannot be replayed from its moves passes `replay: false` to `App.registerBoardGame`. Share links
-carry the moves, so they use the same rules as At your pace: deterministic `setup`/`apply`, small JSON moves.
+carry the moves, so they use the same rules as At your pace: deterministic `setup`/`apply`, small JSON moves. With the camera or microphone switched on, a board game round is recorded as a clip as well (below), so its replay shows the player too; the end screen then opens that clip, the moves stay saved, and *Replays* lists the round once.
 
 Every **other game** gets replays too, without any code: the shell records the round as it was on screen
 ([`js/core/clip.js`](../js/core/clip.js), started by `js/shell/view.js`). The stage is saved as HTML every time it
@@ -398,6 +398,12 @@ is thrown away. The end screen and the level screen offer *Watch replay* (`#/rep
 recording back read-only with the game's own CSS. Clips can't be shared as a link. To make this work well, keep what
 the player sees in the stage (`root`) and draw a playing field on one canvas. A game whose replay would give
 something away passes `replay: false` to `App.register`.
+
+Games that run in a sandboxed frame, community games ([game-packs.md](game-packs.md)) and games made with AI, are
+recorded through `App.clips.framed()` (or `S.frameClip()`, which loads js/core/clip.js first): with the camera or
+microphone on, a round (from the game being ready to its finish or game over) keeps the camera and microphone, with
+no screen, as the app can't look into the frame. Their clips carry the game's name and route (`meta.x`, `n`, `go`).
+The studio of Build with AI, where a game is made, records nothing.
 
 During a round the player can **look back** (the referee button in the top bar): the shell shows the round so far and
 holds the game meanwhile with `ctx.hold(true)`, which makes every `ctx.loop` wait, skips every `ctx.interval` and stops every `ctx.timer` and

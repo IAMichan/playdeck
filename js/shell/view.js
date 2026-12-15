@@ -44,14 +44,16 @@
       restart: S.remount,
       home: () => S.go('#/'),
       played: (win) => S.meta.played(game.id, win),
-      // a replay of this round (js/core/clip.js): the end screen links to it
-      finish: (o) => S.finish(game, ctx, clip && o && !o.replay ? Object.assign({}, o, { replayClip: clip.finish(o) }) : o, hooks),
+      // a replay of this round (js/core/clip.js): the end screen links to it, also for a board game with the camera or
+      // microphone on (its moves are kept as well, App.replays)
+      finish: (o) => S.finish(game, ctx, clip && o ? Object.assign({}, o, { replayClip: clip.finish(o) }) : o, hooks),
       assist: () => S.assistSync && S.assistSync(), // Undo/Hint buttons in the top bar (js/shell/assist.js)
       // daily: remember the clock of the attempt, so leaving and resuming never gives back time
       onTime: session.ranked && session.mode === 'daily' ? trackTime(game, session) : null,
     };
     const ctx = App.makeContext(game, stage, hooks);
-    // every game but a board game (those replay from their moves) is recorded as a clip, see js/core/clip.js
+    // every game is recorded as a clip, a board game (it replays from its moves) only with the camera or microphone on,
+    // see js/core/clip.js
     // (loaded with the first game or while idle; a round that starts before it is in is recorded from then on)
     let clip = null, gone = false;
     const record = () => {
@@ -135,6 +137,23 @@
       if (att && !PR.dailyResult(game.id, session.date)) PR.setDailyAttempt(game.id, Object.assign({}, att, { time: sec }), session.date);
     };
   }
+
+  /** The replay of a game in a sandboxed frame (a community game, a game made with AI): App.clips.framed(game)
+      (js/core/clip.js), usable straight away while that file still loads. finish() gives the clip's id, or null. */
+  S.frameClip = function (game) {
+    let real = null, began = false, closed = false;
+    const ready = () => (App.clips && App.clips.framed ? Promise.resolve() : App.loadScript('js/core/clip.js'));
+    ready().then(() => {
+      if (closed || !App.clips || !App.clips.framed) return;
+      real = App.clips.framed(game);
+      if (began) real.begin();
+    }, () => {});
+    return {
+      begin() { began = true; if (real) real.begin(); },
+      finish(o) { began = false; return real ? real.finish(o) : null; },
+      close() { closed = true; if (real) real.close(); },
+    };
+  };
 
   /* ---------- the referee: look back during a round (js/shell/replay.js, loaded on first use) ---------- */
   /** Whether a round has the referee button: everywhere something is recorded (clips, or a board game's moves). */

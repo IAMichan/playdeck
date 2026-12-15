@@ -1,6 +1,6 @@
-/* Clips: a replay of every game that is not a board game. Board games replay from their seed and moves
-   (js/core/turnbased.js, App.replays); every other game is free-form code in mount(), so the shell records what the
-   player saw instead:
+/* Clips: a replay of every game as the player saw it. Board games also replay from their seed and moves
+   (js/core/turnbased.js, App.replays), so they get a clip only when the camera or microphone records (the moves can't
+   hold those); every other game is free-form code in mount(), so the shell records what the player saw instead:
    - the game's stage as HTML, every time it changes (a MutationObserver, at most CLIP_FPS times a second), with the
      values of fields filled in and small canvases as pictures;
    - the largest canvas (the playing field of an arcade game) as a video (canvas.captureStream + MediaRecorder); where
@@ -13,6 +13,9 @@
      nothing (they are switched off in Settings or the game's settings only); dragged, it stays where the player put
      it; in Settings it can be hidden for good.
    Started by js/shell/view.js for every round, kept when the round ends with ctx.finish(), thrown away otherwise.
+   A game that runs in a sandboxed frame (a community game, js/packs/ui.js; a game made with AI, js/builder/studio.js)
+   can't be looked into from here: App.clips.framed() records its rounds with the camera and microphone (and the
+   sounds the app plays for it) while the player switched those on, and no screen.
    The HTML (gzipped where the browser can) and the videos go to IndexedDB (store 'clips', js/core/idb.js); the list
    (App.clips.list(), the last CLIP_GAME per game and CLIP_ALL in total, per profile) stays on this device and is not
    synced (js/core/cloud.js). js/shell/replay.js plays a clip back (#/replay/clip/<id>).
@@ -53,6 +56,7 @@
      Settings, any other page: idle), when the player switches the camera or microphone off in Settings (trim), or
      when the browser ends it. The next game then asks once more where the browser does not remember the permission. */
   const shared = { stream: null, users: 0, trim: null }; // trim: kinds to stop once the round that uses them ends
+  let framedOpen = 0; // games in a frame that are open (framed below): the camera stays ready between their rounds
   const live = (stream, kind) => !!stream && stream.getTracks().some((t) => t.kind === kind && t.readyState === 'live');
   /** The camera and/or microphone for a round: the stream already there when it has them, otherwise asked anew. */
   function userMedia(cam, mic) {
@@ -86,7 +90,7 @@
   }
   /** No game open and no round using it: the camera and microphone stop for real, so the camera light goes out. */
   function idle() {
-    if (!shared.stream || shared.users || (App.shell && App.shell.current && App.shell.current())) return;
+    if (!shared.stream || shared.users || framedOpen || (App.shell && App.shell.current && App.shell.current())) return;
     stopTracks(shared.stream);
     shared.stream = null;
   }
@@ -130,11 +134,14 @@
     own: (k, game) => typeof App.store.get('clip:' + k + ':' + (game.id || game), null) === 'boolean',
   };
 
+  /** Whether a game can be recorded as a clip at all. */
+  const can = (game) => !!game && game.replay !== false;
+  /** A board game replays from its moves (js/core/turnbased.js): a clip only adds the camera and microphone to it. */
+  const board = (game) => !!(App.turnbased && App.turnbased.def && App.turnbased.def(game.id));
   /** Whether this round is recorded. */
-  /** Whether a game is recorded as a clip at all (a board game replays from its moves instead). */
-  const can = (game) => !!game && game.replay !== false && !(App.turnbased && App.turnbased.def && App.turnbased.def(game.id));
   function wanted(game, session) {
     if (!can(game)) return false;
+    if ((board(game) || game.frame) && !want.cam(game) && !want.mic(game)) return false;
     if (!session || session.sandbox || session.tutorial || session.probe || /^(replay|tv)$/.test(session.mode)) return false;
     return !!(self.PlaydeckDB && typeof MutationObserver !== 'undefined' && typeof indexedDB !== 'undefined');
   }
@@ -143,6 +150,7 @@
   function start(game, stage, session) {
     if (!wanted(game, session)) return null;
     const t0 = performance.now();
+    const screen = !game.frame; // a game in a frame: the camera and microphone only
     let hiddenAt = document.hidden ? t0 : null, hiddenFor = 0;
     const now = () => Math.round((hiddenAt != null ? hiddenAt : performance.now()) - t0 - hiddenFor);
     const frames = []; // [ms, html]
@@ -252,7 +260,7 @@
 
     function snap() {
       timer = null;
-      if (done || hiddenAt != null) return;
+      if (done || hiddenAt != null || !screen) return;
       const at = now();
       if (at > MAX_TIME || chars > MAX_HTML) { cut = true; stopRecording(); return; }
       lastAt = at;
@@ -268,9 +276,9 @@
       timer = setTimeout(snap, Math.max(0, GAP - (now() - lastAt)));
     }
     const obs = new MutationObserver(soon);
-    obs.observe(stage, { subtree: true, childList: true, attributes: true, characterData: true });
+    if (screen) obs.observe(stage, { subtree: true, childList: true, attributes: true, characterData: true });
     // canvases don't change the DOM: look at them a few times a second (their pictures, or a new playing field)
-    const tick = setInterval(() => { if (stage.querySelector('canvas')) soon(); }, PIC_GAP);
+    const tick = screen ? setInterval(() => { if (stage.querySelector('canvas')) soon(); }, PIC_GAP) : null;
     // typing in a field changes its value, not the DOM: snapshot it as it happens (and where the focus goes)
     stage.addEventListener('input', soon, true);
     stage.addEventListener('change', soon, true);
@@ -286,7 +294,7 @@
     const wake = () => { const x = av && av.a; if (x && x.ctx.state === 'suspended') x.ctx.resume().catch(() => {}); };
     function onPointer(e) {
       if (e.type === 'pointerdown') wake();
-      if (done || hiddenAt != null || inputs.length >= MAX_INPUT || e.isPrimary === false) return;
+      if (!screen || done || hiddenAt != null || inputs.length >= MAX_INPUT || e.isPrimary === false) return;
       const kind = e.type === 'pointerdown' ? 'd' : e.type === 'pointermove' ? 'm' : 'u';
       if (kind === 'd' && !inStage(e.target)) return;
       if (kind !== 'd' && !pressed && (kind === 'u' || !inStage(e.target))) return; // hovering elsewhere, or a release that started outside
@@ -298,7 +306,7 @@
     }
     function onKey(e) {
       wake();
-      if (done || hiddenAt != null || inputs.length >= MAX_INPUT || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      if (!screen || done || hiddenAt != null || inputs.length >= MAX_INPUT || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
       const t = e.target;
       if (t && t !== document.body && t !== document.documentElement && !inStage(t)) return; // a dialog of the app, not the game
       if (t && t.type === 'password') return;
@@ -321,7 +329,10 @@
         if (vt) tracks.push(vt);
         // the game's sounds (when sound is on and they are wanted), mixed with the microphone; without WebAudio the microphone alone
         const sound = App.store.get('sound', true) && want.sound(game);
-        const a = sound || mt ? App.audio && App.audio() : null;
+        let a = sound || mt ? App.audio && App.audio() : null;
+        // a game in a frame gets the taps, not this page: a sound context that is still asleep would record nothing,
+        // so the microphone goes straight in and the app's sounds are left out
+        if (a && !screen && a.ctx.state !== 'running') { a.ctx.resume().catch(() => {}); if (a.ctx.state !== 'running') a = null; }
         let src = null, dest = null;
         if (a && a.ctx.createMediaStreamDestination) {
           try {
@@ -437,9 +448,12 @@
       if (frames.length < 2 && !segs.some((s) => s.bytes) && !(x && x.bytes)) return;
       const rect = stage.getBoundingClientRect();
       const meta = { id: info.id, g: game.id, t: Date.now(), d: Math.round(end / 1000), mode: session.mode, win: info.win, score: info.score, cut };
+      if (game.frame) Object.assign(meta, { x: 1, n: String(game.name || ''), go: game.href || null }); // not in App.byId: its name and where to play it
       if (x && x.cam) meta.cam = true;
+      if (info.replay) meta.r = info.replay; // the same round's board game replay (App.replays): listed once, as this clip
       const body = { v: 2, w: Math.round(rect.width), h: Math.round(rect.height), cls: stage.className, style: stage.getAttribute('style') || '', f: frames, s: segs.map((s) => ({ t0: s.t0, t1: s.t1 })), i: inputs };
       if (x) body.a = { t0: x.t0, t1: x.t1, cam: x.cam, mic: x.mic };
+      if (!screen) body.ns = 1; // no screen recorded
       const p = Promise.all(segs.map((s) => s.stopped).concat(x ? [x.stopped] : [])).then(() => pack(JSON.stringify(body))).then((html) => {
         // stored as ArrayBuffers: not every WebKit keeps Blobs in IndexedDB
         const blobs = [html.data, x && x.bytes ? new Blob(x.chunks) : null].concat(segs.map((s) => (s.bytes ? new Blob(s.chunks) : null)));
@@ -494,7 +508,7 @@
       finish(o) {
         if (finished) return finished.id;
         if (done && !cut) return null;
-        finished = { id: newId(), win: o && o.win !== undefined ? !!o.win : null, score: o && Number.isFinite(o.score) ? o.score : null };
+        finished = { id: newId(), win: o && o.win !== undefined ? !!o.win : null, score: o && Number.isFinite(o.score) ? o.score : null, replay: (o && o.replay) || null };
         if (done) save(finished); // a long round: the recording already stopped at MAX_TIME
         else after = setTimeout(stopRecording, AFTER);
         return finished.id;
@@ -505,6 +519,42 @@
         if (done) return;
         done = true;
         unhook();
+      },
+    };
+  }
+
+  /** A game in a sandboxed frame (game: { id, name, href, frame: true }; ids like 'pack:<id>' and 'ai:<id>' stay apart
+      from the app's games). One per open game screen, so the camera stays ready from round to round:
+      begin() as a round starts (a round that was still running is thrown away, a finished one saved now),
+      finish(o) → the clip's id or null as it ends, close() when the player leaves the game. */
+  function framed(game) {
+    const g = Object.assign({}, game, { frame: true });
+    let rec = null, last = null, closed = false;
+    framedOpen++;
+    return {
+      begin() {
+        if (closed) return;
+        if (last) { last.stop(); last = null; }
+        if (rec) rec.stop();
+        rec = null;
+        try { rec = start(g, document.createElement('div'), { mode: 'solo' }); } catch (e) { console.warn('[Playdeck] clip', e); }
+      },
+      finish(o) {
+        if (!rec) return null;
+        const id = rec.finish(o);
+        last = rec;
+        rec = null;
+        return id;
+      },
+      get recording() { return !!rec; },
+      close() {
+        if (closed) return;
+        closed = true;
+        if (rec) rec.stop();
+        if (last) last.stop();
+        rec = last = null;
+        framedOpen = Math.max(0, framedOpen - 1);
+        setTimeout(idle, 0);
       },
     };
   }
@@ -625,6 +675,7 @@
 
   App.clips = {
     start,
+    framed,
     want,
     can,
     ask,

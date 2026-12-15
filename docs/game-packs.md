@@ -25,6 +25,10 @@ Contents: [For players](#for-players) · [Making a pack](#making-a-pack) · [The
   for your own level, but is kept apart (`stats.packXp`) and left out of the family leaderboard and the XP you share
   online (top players). Community games never count for records, leaderboards, the daily challenge, duels, weekly
   tasks, play counts or any other achievement.
+- **Replays**: with *Camera in replays* or *Microphone in replays* on in Settings, a round is recorded like in any
+  other game (`js/core/clip.js`), with the REC badge while it records. Playdeck can't look into the pack's frame, so
+  the replay has your camera and voice and the sounds the app plays for the pack, without the game's screen. The end
+  screen offers *Watch replay*. A pack needs no code for this and gets no access to the camera or microphone.
 
 ## Making a pack
 

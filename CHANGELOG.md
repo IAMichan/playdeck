@@ -316,6 +316,12 @@ places to see what changed:
 
 ### Changed
 
+- Camera and microphone in replays work in every game, board games included: with either switched on, a board game
+  round is recorded as a clip too (`js/core/clip.js`), *Watch replay* opens that clip, and *Replays* lists the round
+  once (the moves stay saved for share links). A board game's own settings now have the *Replay* rows as well.
+- Camera and microphone in replays of community games and games made with AI too (`App.clips.framed`,
+  `S.frameClip`): a round records the camera and microphone without the game's screen (the app can't look into
+  their sandboxed frame); *Watch replay* on their end screen or in a toast, and *Replays* lists them by name.
 - Escape closes only the dialog on top: an invite opened from a result screen leaves the result open. A new group
   opens its page with the invite on top.
 - The profile page is calmer: one header with your level and a one-tap switch between players on this device, and

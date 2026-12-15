@@ -250,3 +250,42 @@ test('the camera is on only while a game is open: switched off between rounds, s
   await expect.poll(cam).toBe('ended');
   expect(errors).toEqual([]);
 });
+
+test('a board game records the camera too: its replay is a clip, listed once, and its moves are kept @chromium-only', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'a fake camera is available in Chromium');
+  const errors = watchErrors(page);
+  await skipIntros(page);
+  await page.goto('./#/');
+  await page.waitForFunction(() => !!window.App.store);
+  await page.evaluate(() => { App.store.set('clip:cam', true); App.store.set('clip:mic', true); });
+  await page.goto('./#/tic-tac-toe');
+  await page.waitForFunction(() => !!window.App.clips);
+  // the camera rows are in a board game's settings too
+  await page.getByRole('button', { name: 'Game settings' }).click();
+  await expect(page.locator('.gs-rec-cam')).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /Against the computer/ }).click();
+  await expect(page.locator('.clip-rec')).toBeVisible();
+  const end = page.locator('.modal-bg');
+  for (let k = 0; k < 20 && !(await end.isVisible()); k++) {
+    const cell = page.locator('.ttt button:enabled').first();
+    await Promise.race([cell.waitFor({ timeout: 6000 }), end.waitFor({ timeout: 6000 })]).catch(() => {});
+    if (await end.isVisible()) break;
+    await cell.click({ timeout: 2000 }).catch(() => {});
+  }
+  await expect(page.locator('.modal').getByRole('button', { name: 'Watch replay' })).toBeVisible();
+  await page.waitForFunction(() => App.clips.list().some((c) => c.size > 0), null, { timeout: 10000 });
+  const saved = await page.evaluate(() => ({ moves: App.replays.list(), clips: App.clips.list() }));
+  expect(saved.moves.length).toBe(1);
+  expect(saved.clips.length).toBe(1);
+  expect(saved.clips[0].g).toBe('tic-tac-toe');
+  expect(saved.clips[0].cam).toBe(true);
+  expect(saved.clips[0].r).toBe(saved.moves[0].id);
+
+  await page.locator('.modal').getByRole('button', { name: 'Watch replay' }).click();
+  await expect(page).toHaveURL(new RegExp('#/replay/clip/' + saved.clips[0].id));
+  await expect(page.locator('.rp-wrap video.rp-cam')).toHaveCount(1);
+  await page.goto('./#/replay');
+  await expect(page.locator('.rp-item')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});

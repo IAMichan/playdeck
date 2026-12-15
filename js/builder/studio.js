@@ -99,8 +99,9 @@
       let open = false;
       const stage = h('div', { class: 'bd-stage' });
       const pl = makePlayer(stage, { id: 'c:' + c.code, title: c.title }, {
+        clip: S.frameClip({ id: 'ai:c:' + c.code, name: c.title, href: '#/play/' + code }),
         ready: () => pl.focus(),
-        over: (d) => {
+        over: (d, clipId) => {
           if (open) return;
           const hasScore = typeof d.score === 'number' && isFinite(d.score);
           const win = d.win !== false;
@@ -112,6 +113,7 @@
             h('h2', null, win ? T('Well played!', 'Goed gespeeld!') : T('Game over', 'Afgelopen')),
             h('p', { class: 'sub' }, '"' + c.title + '"' + (c.author ? T(' by ', ' van ') + c.author : '')),
             hasScore ? h('div', { class: 'stats' }, h('div', null, h('span', null, T('Score', 'Score')), h('b', null, String(d.score)))) : null,
+            clipId && S.screens.replay ? h('button', { class: 'btn block', onclick: () => { close(); S.go('#/replay/clip/' + clipId); } }, icon('play'), T('Watch replay', 'Kijk de herhaling')) : null,
             h('div', { class: 'actions' },
               h('button', { class: 'btn', onclick: () => { close(); pl.restart(); } }, icon('restart'), T('Again', 'Opnieuw')),
               h('button', { class: 'btn primary', onclick: () => { close(); leave(); } }, T('Like or share', 'Liken of delen'))),
@@ -275,9 +277,12 @@
   }
 
   /* ---------- the game in a sandboxed frame ---------- */
-  /** hooks: { ready(), error({ msg, line }), score(n), over({ score, win }), fail() } */
+  /** hooks: { ready(), error({ msg, line }), score(n), over({ score, win }, clipId), fail() }. With hooks.clip (a
+      replay, S.frameClip in js/shell/view.js) a round is recorded from 'ready' to 'over'; a game that starts its next
+      round itself (its own "Play again") is recorded again a moment after. */
   function makePlayer(stage, p, hooks) {
-    let frame = null, booted = false, timer = null, htmlText = '';
+    let frame = null, booted = false, timer = null, htmlText = '', next = null;
+    const clip = hooks.clip || null;
     const mine = new WeakSet(); // every frame this player made: a replaced frame still sends its last storage
     const onMsg = (e) => {
       if (!e.data || e.data.pd !== 1 || !e.source || !mine.has(e.source)) return;
@@ -286,10 +291,15 @@
       if (!frame || e.source !== frame.contentWindow) return;
       switch (d.t) {
         case 'boot': booted = true; clearTimeout(timer); frame.contentWindow.postMessage({ pd: 'run', html: htmlText, store: B.gameStore(p.id) }, '*'); break;
-        case 'ready': hooks.ready && hooks.ready(); break;
+        case 'ready': clearTimeout(next); if (clip) clip.begin(); hooks.ready && hooks.ready(); break;
         case 'error': hooks.error && hooks.error({ msg: String(d.msg || ''), line: d.line | 0 }); break;
         case 'score': hooks.score && hooks.score(d.score); break;
-        case 'over': hooks.over && hooks.over(d); break;
+        case 'over': {
+          const id = clip ? clip.finish({ win: d.win === true ? true : d.win === false ? false : undefined, score: Number.isFinite(d.score) ? d.score : undefined }) : null;
+          if (clip) { const f = frame; clearTimeout(next); next = setTimeout(() => { if (frame === f) clip.begin(); }, 1500); }
+          hooks.over && hooks.over(d, id);
+          break;
+        }
         case 'alert': if (d.msg) App.toast(d.msg, 2600); break;
       }
     };
@@ -307,9 +317,11 @@
       restart() { if (htmlText) this.run(htmlText); },
       focus() { if (frame) try { frame.focus(); } catch (e) { /* ignore */ } },
       get frame() { return frame; },
-      destroy() { clearTimeout(timer); window.removeEventListener('message', onMsg); if (frame) frame.remove(); frame = null; },
+      destroy() { clearTimeout(timer); clearTimeout(next); window.removeEventListener('message', onMsg); if (frame) frame.remove(); frame = null; if (clip) clip.close(); },
     };
   }
+  /** A toast's button to the replay of the round that just ended (js/core/clip.js). */
+  const replayAction = (clipId) => (clipId && S.screens.replay ? { label: T('Watch replay', 'Kijk de herhaling'), run: () => S.go('#/replay/clip/' + clipId) } : undefined);
   const failNote = () => S.placeholder({ big: true, alert: true, cls: 'bd-empty', art: App.link.up() ? 'x' : 'wifi',
     title: T("The game player didn't start", 'De speler voor het spel startte niet'),
     text: App.link.up() ? T('Reload the page and try again.', 'Laad de pagina opnieuw en probeer het nog eens.') : T('Connect to the internet once to open games made with AI.', 'Maak één keer verbinding met internet om spellen die met AI zijn gemaakt te openen.') });
@@ -363,8 +375,14 @@
     const stage = h('div', { class: 'bd-stage' });
     const best = h('span', { class: 'bd-best', hidden: p.best == null }, T('Best ', 'Record ') + (p.best ?? ''));
     const pl = makePlayer(stage, p, {
+      clip: S.frameClip({ id: 'ai:' + p.id, name: p.title, href: '#/build/' + p.id + '/play' }),
       ready: () => pl.focus(),
-      over: (d) => { B.markPlayed(p, v.n); if (B.recordScore(p, d.score)) { best.hidden = false; best.textContent = T('Best ', 'Record ') + d.score; App.toast(T('New best: ', 'Nieuw record: ') + d.score); App.sfx.win(); } },
+      over: (d, clipId) => {
+        B.markPlayed(p, v.n);
+        const better = B.recordScore(p, d.score);
+        if (better) { best.hidden = false; best.textContent = T('Best ', 'Record ') + d.score; App.sfx.win(); }
+        if (better || clipId) App.toast(better ? T('New best: ', 'Nieuw record: ') + d.score : T('Round recorded', 'Potje opgenomen'), clipId ? 4000 : 1800, replayAction(clipId));
+      },
       fail: () => stage.replaceChildren(failNote()),
     });
     const leave = () => S.go('#/build/' + p.id);
@@ -400,15 +418,16 @@
     const best = h('span', { class: 'bd-best', hidden: p.best == null }, T('Best ', 'Record ') + (p.best ?? ''));
     let roundAt = Date.now(), toldCap = false;
     const pl = makePlayer(stage, p, {
+      clip: S.frameClip({ id: 'ai:' + p.id, name: p.title, href: '#/my/' + p.id }),
       ready: () => { roundAt = Date.now(); pl.focus(); },
-      over: (d) => {
+      over: (d, clipId) => {
         const now = Date.now();
         const res = B.awardRound(d.win === true, now - roundAt);
         roundAt = now; // "Play again" in the game starts the next round without a new page
         const better = B.recordScore(p, d.score);
         if (better) { best.hidden = false; best.textContent = T('Best ', 'Record ') + d.score; App.sfx.win(); }
         const said = [res.xp ? '+' + res.xp + ' XP' : null, better ? T('New best: ', 'Nieuw record: ') + d.score : null].filter(Boolean).join(' · ');
-        if (said) App.toast(said, 2200);
+        if (said || clipId) App.toast(said || T('Round recorded', 'Potje opgenomen'), clipId ? 4000 : 2200, replayAction(clipId));
         else if (res.capped && !toldCap) { toldCap = true; App.toast(T("Today's XP for your own games is used up.", 'De XP van vandaag voor je eigen spellen is op.'), 2600); }
       },
       fail: () => stage.replaceChildren(failNote()),

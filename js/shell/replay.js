@@ -320,11 +320,13 @@
   }
   const clock = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
+  /** A game that isn't one of the app's (a community game, a game made with AI: meta.x), as far as a clip needs it. */
+  const outside = (meta) => ({ id: meta.g, name: meta.n || T('Game', 'Spel'), href: meta.go || null, cat: Object.keys(App.CATS)[0], icon: App.ICONS.camera, outside: true });
   function openClip(root, id) {
     const at = location.hash;
     const meta = App.clips && App.clips.get(id);
     if (!meta) return showError(root, T('This replay is no longer on this device.', 'Deze herhaling staat niet meer op dit toestel.'));
-    Promise.all([App.loadGame(meta.g), App.clips.load(id)]).then(([game, clip]) => {
+    Promise.all([meta.x ? outside(meta) : App.loadGame(meta.g), App.clips.load(id)]).then(([game, clip]) => {
       if (location.hash !== at) return;
       if (!game) return showError(root, App.link.up() ? T("This game couldn't be loaded.", 'Dit spel kon niet geladen worden.') : T("This game isn't on this device yet. Connect to the internet once to download it.", 'Dit spel staat nog niet op dit toestel. Maak één keer verbinding met internet om het te downloaden.'));
       if (!clip || !clip.body || !Array.isArray(clip.body.f)) return showError(root, T('This replay could not be read.', 'Deze herhaling kon niet worden gelezen.'));
@@ -427,11 +429,15 @@
     const screen = h('div', { class: 'rp-screen' }, fitBox);
     // a label on the frame: this is a recording, not the game itself
     const tag = h('span', { class: 'rp-tag', 'aria-hidden': 'true' }, App.icon('play'), T('Screen recording', 'Schermopname'));
-    const wrap = h('div', { class: 'rp-wrap' }, screen, tag, cam ? avEl : null);
+    // a game in a sandboxed frame (a community game, a game made with AI): the camera and microphone only, no screen
+    const noScreen = !!body.ns;
+    if (noScreen) screen.replaceChildren(h('div', { class: 'rp-nosc' }, App.icon(A && A.mic ? 'mic' : 'camera'),
+      h('span', null, T('Only your camera and microphone are recorded in this game.', 'In dit spel worden alleen je camera en microfoon opgenomen.'))));
+    const wrap = h('div', { class: 'rp-wrap' + (noScreen ? ' rp-noscreen' : '') }, screen, noScreen ? null : tag, cam ? avEl : null);
 
     // screen, both or camera: one tap to switch, remembered for the next replay
     let view = 'screen', fitNat = -1, fitTall = 0; // fitNat, fitTall: see fit()
-    const viewBtns = cam ? VIEWS.map(([v, label, path]) => h('button', { type: 'button', class: 'rp-view', 'data-v': v, 'aria-pressed': 'false', onclick: () => setView(v, true) }, App.icon(path), h('span', null, label()))) : [];
+    const viewBtns = cam && !noScreen ? VIEWS.map(([v, label, path]) => h('button', { type: 'button', class: 'rp-view', 'data-v': v, 'aria-pressed': 'false', onclick: () => setView(v, true) }, App.icon(path), h('span', null, label()))) : [];
     function setView(x, keep) {
       view = x;
       wrap.dataset.view = x;
@@ -439,7 +445,8 @@
       viewBtns.forEach((b) => { const on = b.dataset.v === x; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
       fitNat = -1;
     }
-    if (cam) {
+    if (cam && noScreen) wrap.dataset.view = 'only';
+    else if (cam) {
       const saved = App.store.get('replay:view', 'both');
       setView(VIEWS.some((x) => x[0] === saved) ? saved : 'both');
       avEl.addEventListener('click', () => { if (view === 'both') setView('cam', true); });
@@ -716,7 +723,7 @@
     const { meta } = clip;
     const player = clipPlayer(game, clip);
     const result = meta.win === true ? T('Won', 'Gewonnen') : meta.win === false ? T('Not completed', 'Niet gehaald') : '';
-    const score = meta.score != null && game.score ? App.progress.formatScore(game, meta.score) : '';
+    const score = meta.score == null ? '' : game.score ? App.progress.formatScore(game, meta.score) : game.outside ? T('Score ', 'Score ') + meta.score : '';
     root.replaceChildren(
       h('header', { class: 'topbar game-top' }, h('div', { class: 'wrap' },
         h('button', { class: 'icon-btn bordered', 'aria-label': T('Back', 'Terug'), onclick: () => S.go('#/replay') }, icon('back')),
@@ -728,7 +735,7 @@
         meta.cut ? h('p', { class: 'pg-note' }, T('Only the first 20 minutes of this round were recorded.', 'Alleen de eerste 20 minuten van dit potje zijn opgenomen.')) : null,
         h('div', { class: 'g-row rp-actions' },
           h('button', { class: 'btn', onclick: () => S.go('#/replay') }, T('All replays', 'Alle herhalingen')),
-          h('button', { class: 'btn primary', onclick: () => S.go('#/' + game.id) }, icon('play'), T('Play ', 'Speel ') + game.name))));
+          game.outside && !game.href ? null : h('button', { class: 'btn primary', onclick: () => S.go(game.outside ? game.href : '#/' + game.id) }, icon('play'), T('Play ', 'Speel ') + game.name))));
     window.scrollTo(0, 0);
   }
 
@@ -812,14 +819,16 @@
     const draw = () => {
       // board games (moves) and every other game (clips), newest first
       const clips = App.clips ? App.clips.list().map((c) => Object.assign({ clip: true }, c)) : [];
-      const all = App.replays.list().concat(clips).sort((a, b) => (b.t || 0) - (a.t || 0));
+      // a board game round filmed with the camera or microphone is a clip too: listed once, as the clip
+      const filmed = new Set(clips.map((c) => c.r).filter(Boolean));
+      const all = App.replays.list().filter((r) => !filmed.has(r.id)).concat(clips).sort((a, b) => (b.t || 0) - (a.t || 0));
       S.page(root, T('Replays', 'Herhalingen'), T('Your last games on this device', 'Je laatste potjes op dit toestel'), [
         all.length ? h('div', { class: 'rp-list' }, all.map((r) => {
-          const g = App.byId[r.g];
+          const g = r.clip && r.x ? outside(r) : App.byId[r.g];
           if (!g) return null;
           if (r.clip) {
             const res = r.win === true ? T('Won', 'Gewonnen') : r.win === false ? T('Not completed', 'Niet gehaald') : '';
-            const sc = r.score != null && g.score ? App.progress.formatScore(g, r.score) : '';
+            const sc = r.score == null ? '' : g.score ? App.progress.formatScore(g, r.score) : g.outside ? T('Score ', 'Score ') + r.score : '';
             return h('div', { class: 'rp-item' },
               S.gameIcon(g, 'sm'),
               h('button', { class: 'rp-open', onclick: () => S.go('#/replay/clip/' + r.id) }, h('b', null, g.name), h('small', null, [res, sc, clock((r.d || 0) * 1000), when(r.t)].filter(Boolean).join(' · '))),

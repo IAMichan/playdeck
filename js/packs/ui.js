@@ -273,7 +273,7 @@
     return { xp, capped: playedMs >= XP_MIN_MS && !xp, ach };
   }
 
-  function endScreen(rec, m, res, again) {
+  function endScreen(rec, m, res, again, clipId) {
     if (m.win) App.sfx.win();
     App.modal((close) => h('div', { class: 'pack-end' },
       h('h2', null, m.win === true ? T('You won!', 'Gewonnen!') : m.win === false ? T('Game over', 'Afgelopen') : T('Finished', 'Klaar')),
@@ -281,13 +281,15 @@
       h('p', { class: 'pack-xp' }, res.xp ? '+' + res.xp + ' XP' : res.capped ? T("Today's XP for community games is used up.", 'De XP van vandaag voor communityspellen is op.') : T('No XP for this round.', 'Geen XP voor deze ronde.')),
       res.ach ? h('p', { class: 'pack-ach' }, icon('trophy'), T('Achievement: ', 'Prestatie: ') + res.ach.name) : null,
       h('p', { class: 'pg-note' }, T("Community games don't count for records, leaderboards, the daily challenge or duels.", 'Communityspellen tellen niet mee voor records, ranglijsten, de dagelijkse uitdaging of duels.')),
+      // with the camera or microphone on, the round was recorded (js/core/clip.js)
+      clipId && S.screens.replay ? h('button', { class: 'btn block pack-replay', onclick: () => { close(); S.go('#/replay/clip/' + clipId); } }, icon('play'), T('Watch replay', 'Kijk de herhaling')) : null,
       h('div', { class: 'row pack-actions' },
         h('button', { class: 'btn', onclick: () => { close(); S.go('#/'); } }, T('Back to menu', 'Terug naar menu')),
         h('button', { class: 'btn primary', onclick: () => { close(); again(); } }, icon('restart'), T('Play again', 'Nog een keer')))));
   }
 
-  /** One run of a pack in a fresh frame. */
-  async function play(stage, rec, onEnd) {
+  /** One run of a pack in a fresh frame. clip: its replay (S.frameClip), a round from 'ready' to 'finish'. */
+  async function play(stage, rec, onEnd, clip) {
     const m = rec.manifest, id = m.id;
     let store = {};
     try { store = (await idb.get('data', id)) || {}; } catch { /* plays without saved values */ }
@@ -314,12 +316,13 @@
         case 'ready':
           if (!booted || ready) return drop();
           ready = true; t0 = performance.now();
+          if (clip) clip.begin();
           try { frame.focus(); } catch { /* ignore */ }
           return;
         case 'finish':
           if (!ready || finished) return drop();
           finished = true;
-          return onEnd(msg, award(rec, msg, performance.now() - t0));
+          return onEnd(msg, award(rec, msg, performance.now() - t0), clip ? clip.finish({ win: msg.win, score: msg.score }) : null);
         case 'sound': if (ready && App.sfx[msg.name]) App.sfx[msg.name](); return;
         case 'vibrate': if (ready) App.vibrate(msg.ms); return;
         case 'toast': {
@@ -387,10 +390,11 @@
       const m = rec.manifest;
       document.title = nameOf(m) + ' · Playdeck';
       const stage = h('div', { class: 'pack-stage' });
+      const clip = S.frameClip({ id: 'pack:' + id, name: nameOf(m), href: '#/pack/' + id });
       let run = null;
       const start = async () => {
         if (run) run.destroy();
-        run = await play(stage, rec, (msg, res) => endScreen(rec, msg, res, start));
+        run = await play(stage, rec, (msg, res, clipId) => endScreen(rec, msg, res, start, clipId), clip);
         if (location.hash !== hash) run.destroy();
       };
       const info = () => App.modal((close) => h('div', { class: 'pack-consent' },
@@ -408,7 +412,7 @@
           h('button', { class: 'icon-btn', title: T('Restart', 'Opnieuw'), 'aria-label': T('Restart', 'Opnieuw'), onclick: () => { App.sfx.soft(); start(); } }, icon('restart')))),
         h('main', { class: 'game-main pack-main' }, stage));
       window.scrollTo(0, 0);
-      session = { hash, destroy: () => run && run.destroy() };
+      session = { hash, destroy: () => { if (run) run.destroy(); clip.close(); } };
       start();
     });
   }
