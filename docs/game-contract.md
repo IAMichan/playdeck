@@ -384,7 +384,7 @@ the viewer (`js/shell/replay.js`, `#/replay`) rebuilds every position with `setu
 `api.move()` does nothing and `info.replay` is true. A board game needs to do nothing, as long as its view draws a
 position from `render(state, info)` alone (it should, for At your pace). A game whose replays would give away hidden
 information or that cannot be replayed from its moves passes `replay: false` to `App.registerBoardGame`. Share links
-carry the moves, so they use the same rules as At your pace: deterministic `setup`/`apply`, small JSON moves.
+carry the moves, so they use the same rules as At your pace: deterministic `setup`/`apply`, small JSON moves. With the camera or microphone switched on, a board game round is recorded as a clip as well (below), so its replay shows the player too; the end screen then opens that clip, the moves stay saved, and *Replays* lists the round once.
 
 Every **other game** gets replays too, without any code: the shell records the round as it was on screen
 ([`js/core/clip.js`](../js/core/clip.js), started by `js/shell/view.js`). The stage is saved as HTML every time it

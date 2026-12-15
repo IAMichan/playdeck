@@ -44,14 +44,16 @@
       restart: S.remount,
       home: () => S.go('#/'),
       played: (win) => S.meta.played(game.id, win),
-      // a replay of this round (js/core/clip.js): the end screen links to it
-      finish: (o) => S.finish(game, ctx, clip && o && !o.replay ? Object.assign({}, o, { replayClip: clip.finish(o) }) : o, hooks),
+      // a replay of this round (js/core/clip.js): the end screen links to it, also for a board game with the camera or
+      // microphone on (its moves are kept as well, App.replays)
+      finish: (o) => S.finish(game, ctx, clip && o ? Object.assign({}, o, { replayClip: clip.finish(o) }) : o, hooks),
       assist: () => S.assistSync && S.assistSync(), // Undo/Hint buttons in the top bar (js/shell/assist.js)
       // daily: remember the clock of the attempt, so leaving and resuming never gives back time
       onTime: session.ranked && session.mode === 'daily' ? trackTime(game, session) : null,
     };
     const ctx = App.makeContext(game, stage, hooks);
-    // every game but a board game (those replay from their moves) is recorded as a clip, see js/core/clip.js
+    // every game is recorded as a clip, a board game (it replays from its moves) only with the camera or microphone on,
+    // see js/core/clip.js
     // (loaded with the first game or while idle; a round that starts before it is in is recorded from then on)
     let clip = null, gone = false;
     const record = () => {

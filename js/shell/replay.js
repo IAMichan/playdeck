@@ -812,7 +812,9 @@
     const draw = () => {
       // board games (moves) and every other game (clips), newest first
       const clips = App.clips ? App.clips.list().map((c) => Object.assign({ clip: true }, c)) : [];
-      const all = App.replays.list().concat(clips).sort((a, b) => (b.t || 0) - (a.t || 0));
+      // a board game round filmed with the camera or microphone is a clip too: listed once, as the clip
+      const filmed = new Set(clips.map((c) => c.r).filter(Boolean));
+      const all = App.replays.list().filter((r) => !filmed.has(r.id)).concat(clips).sort((a, b) => (b.t || 0) - (a.t || 0));
       S.page(root, T('Replays', 'Herhalingen'), T('Your last games on this device', 'Je laatste potjes op dit toestel'), [
         all.length ? h('div', { class: 'rp-list' }, all.map((r) => {
           const g = App.byId[r.g];

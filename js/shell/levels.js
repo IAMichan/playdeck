@@ -285,7 +285,7 @@
         h('button', { class: 'btn', onclick: () => go('#/' + game.id + '/levels') }, T('All levels', 'Alle levels')),
       ];
       if (toNextLevel) actions.push(again);
-      if ((o.replay || o.replayClip) && S.screens.replay) actions.push(h('button', { class: 'btn lv-replay', onclick: () => go('#/replay/' + (o.replay ? 'local/' + o.replay : 'clip/' + o.replayClip)) }, icon('play'), T('Watch replay', 'Kijk de herhaling')));
+      if ((o.replay || o.replayClip) && S.screens.replay) actions.push(h('button', { class: 'btn lv-replay', onclick: () => go('#/replay/' + (o.replayClip ? 'clip/' + o.replayClip : 'local/' + o.replay)) }, icon('play'), T('Watch replay', 'Kijk de herhaling')));
       return [
         big,
         h('h2', { style: { textAlign: 'center' } }, g.pass ? T(`Level ${n} passed`, 'Level ' + n + ' gehaald') : T(`Level ${n} not passed`, 'Level ' + n + ' niet gehaald')),

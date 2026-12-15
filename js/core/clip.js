@@ -1,6 +1,6 @@
-/* Clips: a replay of every game that is not a board game. Board games replay from their seed and moves
-   (js/core/turnbased.js, App.replays); every other game is free-form code in mount(), so the shell records what the
-   player saw instead:
+/* Clips: a replay of every game as the player saw it. Board games also replay from their seed and moves
+   (js/core/turnbased.js, App.replays), so they get a clip only when the camera or microphone records (the moves can't
+   hold those); every other game is free-form code in mount(), so the shell records what the player saw instead:
    - the game's stage as HTML, every time it changes (a MutationObserver, at most CLIP_FPS times a second), with the
      values of fields filled in and small canvases as pictures;
    - the largest canvas (the playing field of an arcade game) as a video (canvas.captureStream + MediaRecorder); where
@@ -130,11 +130,14 @@
     own: (k, game) => typeof App.store.get('clip:' + k + ':' + (game.id || game), null) === 'boolean',
   };
 
+  /** Whether a game can be recorded as a clip at all. */
+  const can = (game) => !!game && game.replay !== false;
+  /** A board game replays from its moves (js/core/turnbased.js): a clip only adds the camera and microphone to it. */
+  const board = (game) => !!(App.turnbased && App.turnbased.def && App.turnbased.def(game.id));
   /** Whether this round is recorded. */
-  /** Whether a game is recorded as a clip at all (a board game replays from its moves instead). */
-  const can = (game) => !!game && game.replay !== false && !(App.turnbased && App.turnbased.def && App.turnbased.def(game.id));
   function wanted(game, session) {
     if (!can(game)) return false;
+    if (board(game) && !want.cam(game) && !want.mic(game)) return false;
     if (!session || session.sandbox || session.tutorial || session.probe || /^(replay|tv)$/.test(session.mode)) return false;
     return !!(self.PlaydeckDB && typeof MutationObserver !== 'undefined' && typeof indexedDB !== 'undefined');
   }
@@ -438,6 +441,7 @@
       const rect = stage.getBoundingClientRect();
       const meta = { id: info.id, g: game.id, t: Date.now(), d: Math.round(end / 1000), mode: session.mode, win: info.win, score: info.score, cut };
       if (x && x.cam) meta.cam = true;
+      if (info.replay) meta.r = info.replay; // the same round's board game replay (App.replays): listed once, as this clip
       const body = { v: 2, w: Math.round(rect.width), h: Math.round(rect.height), cls: stage.className, style: stage.getAttribute('style') || '', f: frames, s: segs.map((s) => ({ t0: s.t0, t1: s.t1 })), i: inputs };
       if (x) body.a = { t0: x.t0, t1: x.t1, cam: x.cam, mic: x.mic };
       const p = Promise.all(segs.map((s) => s.stopped).concat(x ? [x.stopped] : [])).then(() => pack(JSON.stringify(body))).then((html) => {
@@ -494,7 +498,7 @@
       finish(o) {
         if (finished) return finished.id;
         if (done && !cut) return null;
-        finished = { id: newId(), win: o && o.win !== undefined ? !!o.win : null, score: o && Number.isFinite(o.score) ? o.score : null };
+        finished = { id: newId(), win: o && o.win !== undefined ? !!o.win : null, score: o && Number.isFinite(o.score) ? o.score : null, replay: (o && o.replay) || null };
         if (done) save(finished); // a long round: the recording already stopped at MAX_TIME
         else after = setTimeout(stopRecording, AFTER);
         return finished.id;
