@@ -9,7 +9,9 @@
      show a finger or pointer and the typing; typing in a field also takes a snapshot straight away (it changes no DOM);
    - the sound: the game's own sounds (App.audio, js/core/feedback.js) and, only when the player switched it on in
      Settings and the browser allowed it, their microphone and front camera (getUserMedia), in one extra recording.
-     While the camera or microphone records, a badge on screen says so and stops it with one tap.
+     While the camera or microphone records, a badge on screen says so: a tap on its camera stops the camera, on its
+     microphone the microphone, on REC both. The player drags it anywhere on the screen, and it stays there. In
+     Settings they can hide it: then it records without the badge.
    Started by js/shell/view.js for every round, kept when the round ends with ctx.finish(), thrown away otherwise.
    The HTML (gzipped where the browser can) and the videos go to IndexedDB (store 'clips', js/core/idb.js); the list
    (App.clips.list(), the last CLIP_GAME per game and CLIP_ALL in total, per profile) stays on this device and is not
@@ -237,7 +239,7 @@
     window.addEventListener('keydown', onKey, true);
 
     /* ---- sound, microphone and camera: one recording next to the stage ---- */
-    let av = null; // { t0, t1, rec, chunks, bytes, type, cam, mic, stopped, user, badge, src }
+    let av = null; // { t0, t1, rec, chunks, bytes, type, cam, mic, sound, camEnd, micEnd, vt, mt, stopped, user, badge, src }
     function startAv() {
       if (typeof MediaRecorder === 'undefined') return;
       const cam = want.cam(game), mic = want.mic(game), md = navigator.mediaDevices;
@@ -269,7 +271,7 @@
         try {
           const type = avType(!!vt);
           const rec = new MediaRecorder(new MediaStream(tracks), Object.assign(type ? { mimeType: type } : {}, { audioBitsPerSecond: mt ? 64000 : 32000 }, vt ? { videoBitsPerSecond: 400000 } : {}));
-          const x = { t0: now(), t1: null, rec, chunks: [], bytes: 0, type: rec.mimeType || type || (vt ? 'video/webm' : 'audio/webm'), cam: !!vt, mic: !!mt, user, a, dest, src, badge: null, stopped: null };
+          const x = { t0: now(), t1: null, rec, chunks: [], bytes: 0, type: rec.mimeType || type || (vt ? 'video/webm' : 'audio/webm'), cam: !!vt, mic: !!mt, sound: !!(sound && dest), camEnd: null, micEnd: null, vt, mt, user, a, dest, src, badge: null, stopped: null };
           x.stopped = new Promise((resolve) => { rec.onstop = resolve; rec.onerror = resolve; });
           rec.ondataavailable = (e) => {
             if (!e.data || !e.data.size) return;
@@ -281,23 +283,59 @@
           if (hiddenAt != null) rec.pause();
           av = x;
           wake(); // runs straight away where the player already tapped the page before
-          if (x.cam || x.mic) x.badge = badge(x);
+          // the badge, unless the player chose not to see it (Settings: 'clip:badgeShow'); it records all the same
+          if ((x.cam || x.mic) && App.store.get('clip:badgeShow', true)) x.badge = badge(x);
         } catch (e) {
           console.warn('[Playdeck] clip: sound not recorded', e);
           stopTracks(user);
         }
       });
     }
-    /** Says on screen that the camera or microphone records; a tap stops it for this round. */
+    /** Says on screen what records besides the screen: the camera (its own picture) and the microphone, each a button
+        that stops only that one for this round, and REC, which stops both. Dragged, it goes where the player puts it,
+        for every round after this one too ('clip:badge'). */
     function badge(x) {
-      const h = App.h;
+      const h = App.h, T = App.T;
       const prev = x.cam ? h('video', { class: 'clip-rec-cam', muted: true, playsinline: true, autoplay: true, 'aria-hidden': 'true' }) : null;
       if (prev) { prev.muted = true; prev.srcObject = x.user; prev.play().catch(() => {}); }
-      const label = x.cam ? App.T('Camera records', 'Camera neemt op') : App.T('Microphone records', 'Microfoon neemt op');
-      const b = h('button', { type: 'button', class: 'clip-rec', title: App.T('Stop recording', 'Stop opname'), 'aria-label': label + ' · ' + App.T('tap to stop', 'tik om te stoppen'), onclick: () => endAv() },
-        prev, h('span', { class: 'clip-rec-dot', 'aria-hidden': 'true' }), h('span', { class: 'clip-rec-txt' }, App.T('REC', 'REC')));
+      const part = (cls, label, title, fn, ...kids) => h('button', { type: 'button', class: 'clip-rec-part ' + cls, title, 'aria-label': label, onclick: fn }, kids);
+      const camBtn = x.cam ? part('clip-rec-c', T('Camera records · tap to stop the camera', 'Camera neemt op · tik om de camera te stoppen'), T('Camera off', 'Camera uit'), () => stopCam(x), prev) : null;
+      const micBtn = x.mic ? part('clip-rec-m', T('Microphone records · tap to stop the microphone', 'Microfoon neemt op · tik om de microfoon te stoppen'), T('Microphone off', 'Microfoon uit'), () => stopMic(x), App.icon('mic')) : null;
+      const recBtn = part('clip-rec-r', T('Recording · tap to stop the camera and microphone', 'Neemt op · tik om camera en microfoon te stoppen'), T('Stop recording', 'Stop opname'), () => endAv(),
+        h('span', { class: 'clip-rec-dot', 'aria-hidden': 'true' }), h('span', { class: 'clip-rec-txt' }, T('REC', 'REC')));
+      const b = h('div', { class: 'clip-rec', role: 'group', 'aria-label': T('Recording', 'Opname') }, camBtn, micBtn, recBtn);
+      b._cam = camBtn;
+      b._mic = micBtn;
       document.body.appendChild(b);
+      drag(b);
       return b;
+    }
+    /** Stops only the camera: the rest records on (its sound, the microphone). The replay knows from when (camEnd). */
+    function stopCam(x) {
+      if (!x.vt || x.camEnd != null) return;
+      x.camEnd = now();
+      x.vt.enabled = false;
+      try { x.vt.stop(); } catch (_e) { /* already stopped */ }
+      if (x.badge && x.badge._cam) { x.badge._cam.remove(); x.badge._cam = null; }
+      afterPart(x);
+    }
+    /** Stops only the microphone: the game sounds and the camera record on. */
+    function stopMic(x) {
+      if (!x.mt || x.micEnd != null) return;
+      x.micEnd = now();
+      x.mt.enabled = false;
+      try { if (x.src) x.src.disconnect(); } catch (_e) { /* not connected */ }
+      // a microphone in the recording itself (no WebAudio mix) stays a silent track, so the recording goes on
+      if (x.dest) try { x.mt.stop(); } catch (_e) { /* already stopped */ }
+      if (x.badge && x.badge._mic) { x.badge._mic.remove(); x.badge._mic = null; }
+      afterPart(x);
+    }
+    /** Once neither the camera nor the microphone records, the badge goes; without game sounds the recording ends. */
+    function afterPart(x) {
+      const camOn = x.cam && x.camEnd == null, micOn = x.mic && x.micEnd == null;
+      if (camOn || micOn) return;
+      if (!x.sound) return endAv();
+      if (x.badge) { x.badge.remove(); x.badge = null; }
     }
     function endAv() {
       const x = av;
@@ -361,7 +399,7 @@
       const meta = { id: info.id, g: game.id, t: Date.now(), d: Math.round(end / 1000), mode: session.mode, win: info.win, score: info.score, cut };
       if (x && x.cam) meta.cam = true;
       const body = { v: 2, w: Math.round(rect.width), h: Math.round(rect.height), cls: stage.className, style: stage.getAttribute('style') || '', f: frames, s: segs.map((s) => ({ t0: s.t0, t1: s.t1 })), i: inputs };
-      if (x) body.a = { t0: x.t0, t1: x.t1, cam: x.cam, mic: x.mic };
+      if (x) body.a = { t0: x.t0, t1: x.t1, cam: x.cam, mic: x.mic, camEnd: x.camEnd, micEnd: x.micEnd };
       const p = Promise.all(segs.map((s) => s.stopped).concat(x ? [x.stopped] : [])).then(() => pack(JSON.stringify(body))).then((html) => {
         // stored as ArrayBuffers: not every WebKit keeps Blobs in IndexedDB
         const blobs = [html.data, x && x.bytes ? new Blob(x.chunks) : null].concat(segs.map((s) => (s.bytes ? new Blob(s.chunks) : null)));
@@ -398,7 +436,7 @@
         const rect = stage.getBoundingClientRect();
         const body = { v: 2, w: Math.round(rect.width), h: Math.round(rect.height), cls: stage.className, style: stage.getAttribute('style') || '',
           f: frames.slice(), s: segs.map((s) => ({ t0: s.t0, t1: s.t1 == null ? at : s.t1 })), i: inputs.slice() };
-        if (x && x.bytes) body.a = { t0: x.t0, t1: x.t1 == null ? at : x.t1, cam: x.cam, mic: x.mic };
+        if (x && x.bytes) body.a = { t0: x.t0, t1: x.t1 == null ? at : x.t1, cam: x.cam, mic: x.mic, camEnd: x.camEnd, micEnd: x.micEnd };
         return {
           meta: { id: null, g: game.id, t: Date.now(), d: Math.round(end / 1000), mode: session.mode, win: null, score: null, live: true },
           body,
@@ -466,6 +504,58 @@
       App.toast(T('No permission: allow it in your browser settings', 'Geen toestemming: sta het toe in de instellingen van je browser'), 3200);
       return false;
     });
+  }
+
+  /* ---- the badge: where the player put it ---- */
+  const SPOT = 'clip:badge';
+  /** Puts the badge at its saved spot (the middle of the badge, as a share of the screen), kept on the screen. */
+  function place(b) {
+    const at = App.store.get(SPOT, null);
+    if (!at || !Number.isFinite(at.x) || !Number.isFinite(at.y)) return;
+    const r = b.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight, m = 6;
+    const left = Math.max(m, Math.min(W - r.width - m, at.x * W - r.width / 2));
+    const top = Math.max(m, Math.min(H - r.height - m, at.y * H - r.height / 2));
+    Object.assign(b.style, { left: left + 'px', top: top + 'px', right: 'auto', bottom: 'auto' });
+  }
+  /** Drags the badge with a finger or the mouse. A drag of a few pixels moves it, and isn't a tap on the part under it. */
+  function drag(b) {
+    let start = null, moved = false;
+    place(b);
+    const onResize = () => { if (!b.isConnected) return window.removeEventListener('resize', onResize); place(b); };
+    window.addEventListener('resize', onResize);
+    // followed on the whole window while pressed: a quick drag leaves the badge before it has moved along
+    b.addEventListener('pointerdown', (e) => {
+      if (e.button) return;
+      const r = b.getBoundingClientRect();
+      start = { x: e.clientX, y: e.clientY, l: r.left, t: r.top, id: e.pointerId };
+      moved = false;
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', end);
+      window.addEventListener('pointercancel', end);
+    });
+    function move(e) {
+      if (!start || e.pointerId !== start.id) return;
+      const dx = e.clientX - start.x, dy = e.clientY - start.y;
+      if (!moved && Math.hypot(dx, dy) < 8) return;
+      if (!moved) { moved = true; b.classList.add('dragging'); try { b.setPointerCapture(e.pointerId); } catch (_e) { /* fine */ } }
+      const r = b.getBoundingClientRect(), m = 6;
+      const left = Math.max(m, Math.min(window.innerWidth - r.width - m, start.l + dx));
+      const top = Math.max(m, Math.min(window.innerHeight - r.height - m, start.t + dy));
+      Object.assign(b.style, { left: left + 'px', top: top + 'px', right: 'auto', bottom: 'auto' });
+    }
+    function end() {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+      if (!start) return;
+      start = null;
+      if (!moved) return;
+      b.classList.remove('dragging');
+      const r = b.getBoundingClientRect();
+      App.store.set(SPOT, { x: +((r.left + r.width / 2) / window.innerWidth).toFixed(4), y: +((r.top + r.height / 2) / window.innerHeight).toFixed(4) });
+    }
+    // the click that ends a drag doesn't stop anything
+    b.addEventListener('click', (e) => { if (moved) { moved = false; e.stopPropagation(); e.preventDefault(); } }, true);
   }
 
   /** In a game's settings (S.openGameOptions, js/shell/view.js): what its replays record besides the screen, the camera,

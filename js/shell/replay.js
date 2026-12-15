@@ -555,7 +555,8 @@
         if (!m.paused) m.pause();
         if (on && Math.abs(m.currentTime - want) > 0.04 && !m.seeking) seekEl(m, want);
       }
-      if (m === avEl && cam) wrap.classList.toggle('rp-camoff', !on);
+      // the camera that was switched off during the round (the badge, js/core/clip.js) shows as off from then
+      if (m === avEl && cam) wrap.classList.toggle('rp-camoff', !on || (A.camEnd != null && rt >= A.camEnd));
     }
 
     const frameAt = (rt) => lastAt(frames, rt);
@@ -741,8 +742,8 @@
     const rec = cur.clip ? cur.clip() : null;
     const moves = ctx.referee ? ctx.referee() : null;
     const def = moves && App.turnbased.def(game.id);
-    if (moves && !moves.m.length) return App.toast(T('No moves yet to look back at.', 'Nog geen zetten om terug te kijken.'));
-    if (!rec && !def) return App.toast(T('Nothing recorded yet to look back at.', 'Nog niets opgenomen om terug te kijken.'));
+    if (moves && !moves.m.length) return App.toast(T('No moves yet: the referee has nothing to judge.', 'Nog geen zetten: de scheidsrechter heeft niks te beoordelen.'));
+    if (!rec && !def) return App.toast(T("The referee hasn't seen anything yet. Play on a bit first!", 'De scheidsrechter heeft nog niks gezien. Speel eerst even verder!'));
     const holds = !/^(nearby|online|race)$/.test(session.mode);
     if (holds) ctx.hold(true);
     if (rec) rec.hold(true);
@@ -756,8 +757,8 @@
     };
     const box = h('div', { class: 'rf-body', 'aria-busy': 'true' }, h('p', { class: 'empty rf-wait' }, T('Loading…', 'Laden…')));
     App.modal((close) => [
-      h('div', { class: 'gs-head rf-head' }, h('span', { class: 'rf-ic', 'aria-hidden': 'true' }, icon('whistle')),
-        h('div', null, h('h2', null, T('Look back', 'Terugkijken')),
+      h('div', { class: 'gs-head rf-head' }, h('span', { class: 'rf-ic', 'aria-hidden': 'true' }, icon('referee')),
+        h('div', null, h('h2', null, T('Referee', 'Scheidsrechter')),
           h('small', null, game.name + ' · ' + (holds ? T('the game is paused', 'het spel staat stil') : T('the game goes on', 'het spel loopt door'))))),
       box,
       h('div', { class: 'actions' }, h('button', { class: 'btn primary rf-go', onclick: close }, icon('play'), T('Play on', 'Verder spelen'))),
@@ -774,7 +775,7 @@
     rec.peek().then((c) => {
       if (closed) return;
       box.removeAttribute('aria-busy');
-      if (!c) return box.replaceChildren(h('p', { class: 'empty' }, T('Nothing recorded yet to look back at.', 'Nog niets opgenomen om terug te kijken.')));
+      if (!c) return box.replaceChildren(h('p', { class: 'empty' }, T("The referee hasn't seen anything yet. Play on a bit first!", 'De scheidsrechter heeft nog niks gezien. Speel eerst even verder!')));
       player = clipPlayer(game, c, { back: REF_BACK, fit: true });
       box.replaceChildren(player.el);
     });
