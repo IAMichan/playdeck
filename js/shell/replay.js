@@ -555,7 +555,7 @@
         if (!m.paused) m.pause();
         if (on && Math.abs(m.currentTime - want) > 0.04 && !m.seeking) seekEl(m, want);
       }
-      // the camera that was switched off during the round (the badge, js/core/clip.js) shows as off from then
+      // a camera switched off during the round (clips of an earlier version could) shows as off from then
       if (m === avEl && cam) wrap.classList.toggle('rp-camoff', !on || (A.camEnd != null && rt >= A.camEnd));
     }
 
