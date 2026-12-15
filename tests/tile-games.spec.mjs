@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { watchErrors as watchAll, skipIntros, loadGames } from './helpers.mjs';
+import { watchErrors as watchAll, skipIntros, loadGames, gameButton } from './helpers.mjs';
 
 /** Page errors, ignoring registration problems of other games (they have their own tests). */
 function watchErrors(page) {
@@ -136,7 +136,7 @@ test.describe('Tile Match', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' }); // the stage fades in, and while it does it hides the bug
     await page.goto('./#/tile-match');
     await expect(page.locator('.tm-t:not([hidden])')).toHaveCount(144);
-    await page.getByRole('button', { name: 'How to play' }).click();
+    await gameButton(page, 'How to play');
     await expect(page.locator('.modal-bg')).toBeVisible();
     // tiles get a z-index of up to 144 for their draw order; none may poke through the dialog (z-index 100)
     const onTop = await page.locator('.tm-t:not([hidden])').evaluateAll((els) => els.filter((t) => {

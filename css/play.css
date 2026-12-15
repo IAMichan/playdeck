@@ -79,12 +79,22 @@
 .tb-hint { position: relative; }
 .tb-n { position: absolute; top: -7px; right: -7px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 99px; border: 2px solid var(--edge);
   background: var(--hi, #F2C641); color: #231F2A; font: 850 10.5px/14px var(--round); text-align: center; }
-@media (max-width: 480px) {
-  .game-top .wrap:has(.tb-assist .icon-btn:not([hidden])) { gap: 6px; }
-  .game-top .wrap:has(.tb-assist .icon-btn:not([hidden])) .icon-btn { width: 34px; height: 34px; }
-  .game-top .wrap:has(.tb-assist .icon-btn:not([hidden])) .game-title { min-width: 0; overflow: hidden; }
-  .game-top .wrap:has(.tb-assist .icon-btn:not([hidden])) .game-title small { display: none; }
-  .game-top .wrap:has(.tb-assist .icon-btn:not([hidden])) .sync-chip.compact:not(.wait):not(.error) { display: none; }
+
+/* ---------- the top bar of a game (js/shell/chrome.js): playing | screen and app, and More (⋯) on a phone ---------- */
+.game-bar .tb-sep { width: 1px; height: 22px; margin: 0 4px; background: var(--line); flex: none; }
+.game-bar .tb-more { display: none; position: relative; }
+/* a cloud state that asks for attention (changes waiting, offline, a failed sync), while the chip is in the menu */
+.tb-more-dot { position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 0 2px var(--surface); }
+/* a phone: Back, the name, Undo, Hint, Restart and More; the rest in the menu behind More, the buttons a full tap target */
+@media (max-width: 719px) {
+  .game-bar :is(.tb-extra, .sync-chip) { display: none; }
+  .game-bar .tb-more { display: inline-grid; }
+  .game-bar .wrap { gap: 8px; }
+  .game-bar .icon-btn { width: 42px; height: 42px; }
+  .game-bar .game-title { overflow: hidden; }
+}
+@media (max-width: 400px) {
+  .game-bar .wrap:has(.tb-assist .icon-btn:not([hidden])) .game-title small { display: none; }
 }
 
 /* ---------- Zen ---------- */

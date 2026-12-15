@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { gameIds, watchErrors, skipIntros, loadGames } from './helpers.mjs';
+import { gameIds, watchErrors, skipIntros, loadGames, gameButton } from './helpers.mjs';
 
 /* Tune (App.tune in js/core/context.js, docs/game-contract.md): every game is played in the Sandbox with all its values
    at the minimum, at the maximum and mixed, and with its feel settings at the extremes in the normal game. Nothing may
@@ -113,7 +113,7 @@ test('feel settings sit under the gear, the Sandbox has its own copy of every va
   await skipIntros(page);
   await page.goto('./#/scrap-climb');
   await page.evaluate(() => document.querySelectorAll('.modal-bg').forEach((m) => m.remove()));
-  await page.getByRole('button', { name: 'Game settings' }).click();
+  await gameButton(page, 'Game settings');
   const sens = page.locator('.modal .gs-feel input[type=range]');
   await expect(sens).toHaveCount(1);
   await sens.fill('1.5');

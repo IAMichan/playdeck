@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { watchErrors, skipIntros, loadGames } from './helpers.mjs';
+import { watchErrors, skipIntros, loadGames, gameButton } from './helpers.mjs';
 
 /* Keyboard and game controller (js/core/input.js, js/shell/controls.js): games played purely with keys, a simulated
    controller (navigator.getGamepads replaced in an init script) and the Controls section in the help. */
@@ -180,7 +180,7 @@ test('a controller moves the focus, presses buttons and plays a grid game', asyn
 test('the help shows the controls of a game with keys and controller buttons', async ({ page }) => {
   const errors = watchErrors(page);
   await open(page, '#/tic-tac-toe');
-  await page.getByRole('button', { name: 'How to play' }).click();
+  await gameButton(page, 'How to play');
   const ctl = page.locator('.modal .ctl-help');
   await expect(ctl).toContainText('Controls');
   // one tab per device; the help opens on the one in use (Touch on a phone), each shows only its own controls

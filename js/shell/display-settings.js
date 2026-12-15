@@ -188,11 +188,16 @@
   };
   D.on(() => document.querySelectorAll('.wake-btn').forEach(paintWake));
   /** Full screen and Keep screen on in a game's Settings dialog (js/shell/view.js): on a narrow phone the top bar
-      hides the keep-screen-on button (css/a11y.css), so both are always here too. */
-  S.gameDisplay = function () {
+      puts both behind More (⋯), so they are always here too. The menu behind More (S.openGameMenu in js/shell/chrome.js)
+      shows them as well and passes its close: full screen then closes the menu first, so the game has the screen. */
+  S.gameDisplay = function (close) {
     const wk = App.wake.supported();
     const fsBtn = S.gsRow({ icon: ICON_ENTER, cls: 'gd-fs', label: T('Full screen', 'Volledig scherm'), pressed: FS.active(),
-      onclick: () => { FS.toggle(); fsBtn.setAttribute('aria-pressed', String(FS.active())); } });
+      onclick: () => {
+        if (close) close();
+        FS.toggle();
+        fsBtn.setAttribute('aria-pressed', String(FS.active()));
+      } });
     // the row says which it is: a steaming or a cold cup, and the state under the name (as the button in the top bar)
     const wkState = (on) => (on ? T('Screen stays on', 'Scherm blijft aan') : T('Screen may dim', 'Scherm mag dimmen'));
     const wkBtn = wk ? S.gsRow({ icon: wakeIcon(D.get().wake), cls: 'gd-wake', label: T('Keep screen on', 'Scherm aan houden'), pressed: D.get().wake,

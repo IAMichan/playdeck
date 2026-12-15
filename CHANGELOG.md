@@ -16,6 +16,10 @@ places to see what changed:
 
 ### Added
 
+- A calmer top bar in a game (`js/shell/chrome.js`, `css/play.css`): on a phone (below 720 px) it keeps Back, the
+  game's name, Undo, Hint and Restart, at a full tap target, and puts the referee, the cloud status, Keep screen on,
+  Full screen, How to play and Game settings in a menu behind More (⋯, `S.openGameMenu`); a dot on More shows changes
+  waiting, offline or a failed sync. Wider screens show everything, in two groups: playing, then screen and app.
 - Better replays of games that are not board games (`js/core/clip.js`, `js/shell/replay.js`): the stage is recorded
   20 times a second and on every keystroke in a field, canvas video at 60 frames a second; taps, drags and keys are
   recorded and drawn over the replay (a finger or pointer, ripples, the keys pressed); the game's sounds are recorded

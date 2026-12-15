@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { gameIds, skipIntros, watchErrors } from './helpers.mjs';
+import { gameIds, skipIntros, watchErrors, gameButton } from './helpers.mjs';
 
 test('every game names its maker and the day it was added', async ({ page }) => {
   await page.goto('./#/');
@@ -37,7 +37,7 @@ test('Settings open the changelog and the credits; the help dialog leaves the cr
   await expect(page).toHaveURL(/#\/$/);
 
   await page.goto('./#/sudoku');
-  await page.getByRole('button', { name: 'How to play' }).click();
+  await gameButton(page, 'How to play');
   await expect(page.locator('.modal h2', { hasText: 'Sudoku' })).toBeVisible();
   await expect(page.locator('.modal')).not.toContainText('Made by');
   await expect(page.locator('.modal').getByRole('button', { name: 'All credits' })).toHaveCount(0);
@@ -62,7 +62,7 @@ test('the gear in a game shows its settings, its makers and every change', async
     App.games.forEach((g) => { if (g.id !== 'sudoku') delete g.changes; }); // only the changes below count here
     App.byId.sudoku.changes = Array.from({ length: 6 }, (_, i) => ({ by: i % 2 ? 'helper-one' : ['helper-two', 'IAMichan'], date: '2026-12-1' + i, what: 'Change ' + (i + 1) }));
   });
-  await page.getByRole('button', { name: 'Game settings' }).click();
+  await gameButton(page, 'Game settings');
   const dlg = page.locator('.modal');
   await expect(dlg.locator('.gs-head h2')).toHaveText('Sudoku');
   await expect(dlg.locator('.opt-pills button').first()).toBeVisible(); // the difficulty is there too
@@ -101,7 +101,7 @@ test('a long history stays short: people fold into +N, changes by day, ten more 
     // 40 changes on 20 days, two a day
     App.byId.sudoku.changes = Array.from({ length: 40 }, (_, i) => ({ by: names[i % 14], date: '2026-11-' + String(1 + Math.floor(i / 2)).padStart(2, '0'), what: 'Change ' + (i + 1) }));
   });
-  await page.getByRole('button', { name: 'Game settings' }).click();
+  await gameButton(page, 'Game settings');
   const dlg = page.locator('.modal');
   await expect(dlg.locator('.gc-count')).toHaveText('40 changes');
   // the maker and five helpers, then a +N chip that shows the rest
@@ -128,7 +128,7 @@ test('a long history stays short: people fold into +N, changes by day, ten more 
 test('a game without settings still has the gear, with its makers', async ({ page }) => {
   await skipIntros(page);
   await page.goto('./#/block-fit');
-  await page.getByRole('button', { name: 'Game settings' }).click();
+  await gameButton(page, 'Game settings');
   await expect(page.locator('.modal .opt-list')).toHaveCount(0);
   await expect(page.locator('.modal .gc-person')).toContainText('@IAMichan');
   await expect(page.locator('.modal .gc-birth')).toBeVisible();

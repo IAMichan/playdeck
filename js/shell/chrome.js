@@ -79,6 +79,7 @@
     /** Redraw the chips whose state changed; an unchanged chip stays the same element, so focus and a tap in progress survive the sync that runs every minute. */
     update() {
       const s = syncInfo(), key = chipKey(s);
+      document.querySelectorAll('.tb-more').forEach((b) => paintMore(b, s));
       document.querySelectorAll('.sync-chip').forEach((el) => {
         if (el.dataset.key === key) return;
         const focused = el === document.activeElement, next = syncChip(el.classList.contains('compact'), s);
@@ -105,19 +106,60 @@
         h('button', { class: 'icon-btn', title: T('Theme', 'Thema'), 'aria-label': T('Toggle theme', 'Thema wisselen'), onclick: () => { S.theme.toggle(); S.render(); } }, icon(S.theme.current() === 'dark' ? 'sun' : 'moon')),
         h('button', { class: 'icon-btn', title: T('Settings', 'Instellingen'), 'aria-label': T('Settings', 'Instellingen'), onclick: S.openSettings }, icon('settings'))));
     }
-    return h('header', { class: 'topbar game-top' }, h('div', { class: 'wrap' },
+    // In two groups: playing (Undo, Hint, Referee, Restart), then the screen and the app (cloud, keep screen on, full
+    // screen, help, settings). On a phone the second group and the Referee (.tb-extra, the cloud chip) step aside for
+    // More (⋯), which opens them as a menu (S.openGameMenu); css/play.css has the breakpoint (.game-bar: other screens
+    // reuse .game-top for their own bar).
+    const extra = (el) => { if (el) el.classList.add('tb-extra'); return el; };
+    return h('header', { class: 'topbar game-top game-bar' }, h('div', { class: 'wrap' },
       h('button', { class: 'icon-btn bordered', 'aria-label': T('Back', 'Terug'), onclick: () => S.go(backTarget()) }, icon('back')),
       h('div', { class: 'game-title' }, h('b', null, game.name), h('small', null, modeLabel(game, session))),
       h('div', { class: 'spacer' }),
-      S.syncChip(true),
       S.assistButtons ? S.assistButtons(game, session) : null, // Undo and Hint (js/shell/assist.js)
       // look back at what just happened, like a referee (S.openReferee in js/shell/view.js)
-      S.refereeFor && S.refereeFor(game, session) ? h('button', { class: 'icon-btn tb-referee', title: T('Referee', 'Scheidsrechter'), 'aria-label': T('Referee: look back at what just happened', 'Scheidsrechter: terugkijken wat er net gebeurde'), 'aria-haspopup': 'dialog', onclick: () => S.openReferee() }, icon('referee')) : null,
-      S.wakeBtn ? S.wakeBtn() : null,
-      S.fullscreenBtn ? S.fullscreenBtn() : null,
-      h('button', { class: 'icon-btn', title: T('How to play', 'Uitleg'), 'aria-label': T('How to play', 'Uitleg'), onclick: () => S.openHelp(game) }, icon('help')),
-      h('button', { class: 'icon-btn', title: T('Settings', 'Instellingen'), 'aria-label': T('Game settings', 'Spelinstellingen'), 'aria-haspopup': 'dialog', onclick: () => S.openGameOptions(game, document.querySelector('.game-main .stage')) }, icon('settings')),
-      noRestart(session) ? null : h('button', { class: 'icon-btn tb-restart', title: restartLabel(game, session), 'aria-label': restartLabel(game, session), onclick: () => { App.sfx.soft(); S.remount(); } }, icon('restart'))));
+      S.refereeFor && S.refereeFor(game, session) ? extra(h('button', { class: 'icon-btn tb-referee', title: T('Referee', 'Scheidsrechter'), 'aria-label': T('Referee: look back at what just happened', 'Scheidsrechter: terugkijken wat er net gebeurde'), 'aria-haspopup': 'dialog', onclick: () => S.openReferee() }, icon('referee'))) : null,
+      noRestart(session) ? null : h('button', { class: 'icon-btn tb-restart', title: restartLabel(game, session), 'aria-label': restartLabel(game, session), onclick: () => { App.sfx.soft(); S.remount(); } }, icon('restart')),
+      h('i', { class: 'tb-sep tb-extra', 'aria-hidden': 'true' }),
+      S.syncChip(true),
+      S.wakeBtn ? extra(S.wakeBtn()) : null,
+      S.fullscreenBtn ? extra(S.fullscreenBtn()) : null,
+      extra(h('button', { class: 'icon-btn', title: T('How to play', 'Uitleg'), 'aria-label': T('How to play', 'Uitleg'), onclick: () => S.openHelp(game) }, icon('help'))),
+      extra(h('button', { class: 'icon-btn', title: T('Settings', 'Instellingen'), 'aria-label': T('Game settings', 'Spelinstellingen'), 'aria-haspopup': 'dialog', onclick: () => S.openGameOptions(game, document.querySelector('.game-main .stage')) }, icon('settings'))),
+      moreBtn(game, session)));
+  };
+
+  /* ---------- More (⋯): the top bar of a game on a phone ---------- */
+  const ICON_MORE = '<circle cx="5.5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18.5" cy="12" r="1.4"/>';
+  /** The cloud states that ask for attention get a dot on More, so they still show while the chip is in the menu. */
+  const NOTICE = { wait: true, off: true, error: true };
+  function paintMore(b, s) {
+    const notice = !!(s && NOTICE[s.cls]);
+    b.querySelector('.tb-more-dot').hidden = !notice;
+    b.setAttribute('aria-label', T('More', 'Meer') + (notice ? ' · ' + s.label : ''));
+  }
+  function moreBtn(game, session) {
+    const b = h('button', { class: 'icon-btn tb-more', title: T('More', 'Meer'), 'aria-haspopup': 'dialog', onclick: () => S.openGameMenu(game, session) },
+      App.svg(ICON_MORE), h('i', { class: 'tb-more-dot', hidden: true }));
+    paintMore(b, syncInfo());
+    return b;
+  }
+  /** The menu behind More: the buttons the top bar has no room for on a phone, in the same groups as on a wide screen. */
+  S.openGameMenu = function (game, session) {
+    const s = syncInfo();
+    App.modal((close) => {
+      const then = (fn) => () => { close(); fn(); };
+      return [
+        h('div', { class: 'gs-head' }, S.gameIcon(game), h('div', null, h('h2', null, game.name), h('small', null, modeLabel(game, session)))),
+        S.gsGroup(T('Game', 'Spel'), [
+          S.refereeFor && S.refereeFor(game, session) ? S.gsRow({ icon: 'referee', cls: 'gm-referee', label: T('Referee', 'Scheidsrechter'), sub: T('Look back at what just happened', 'Terugkijken wat er net gebeurde'), onclick: then(() => S.openReferee()) }) : null,
+          S.gsRow({ icon: 'help', cls: 'gm-help', label: T('How to play', 'Uitleg'), onclick: then(() => S.openHelp(game)) }),
+          S.gsRow({ icon: 'settings', cls: 'gm-settings', label: T('Game settings', 'Spelinstellingen'), onclick: then(() => S.openGameOptions(game, document.querySelector('.game-main .stage'))) }),
+        ]),
+        S.gameDisplay ? S.gameDisplay(close) : null, // Full screen and Keep screen on (js/shell/display-settings.js)
+        s ? S.gsGroup('Cloud', [S.gsRow({ icon: App.svg(App.ICONS.cloud + (GLYPH[s.cls] || '')), cls: 'gm-cloud gm-' + s.cls, label: s.label, sub: s.title, onclick: then(() => tap(s)) })]) : null,
+        h('div', { class: 'actions' }, h('button', { class: 'btn primary', onclick: close }, T('Done', 'Klaar'))),
+      ];
+    }, { cls: 'game-menu' });
   };
   /** Under the game's name: in a game with levels, whether this round is a level or free play; otherwise the category. */
   function modeLabel(game, session) {

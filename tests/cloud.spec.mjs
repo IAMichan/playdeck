@@ -263,9 +263,16 @@ test('the top bar always shows whether you are connected to the cloud', async ({
   // the connection drops and comes back
   await ctx.setOffline(true);
   await expect(inGame).toHaveAttribute('data-state', 'off');
-  await expect(inGame).toHaveAccessibleName('Cloud: offline');
+  await expect(inGame).toHaveAttribute('aria-label', 'Cloud: offline');
+  // on a phone the chip sits in the menu behind More, which then carries a dot and says it
+  const more = page.locator('.game-top .tb-more');
+  if (await more.isVisible()) {
+    await expect(more).toHaveAccessibleName('More · Cloud: offline');
+    await expect(more.locator('.tb-more-dot')).toBeVisible();
+  } else await expect(inGame).toHaveAccessibleName('Cloud: offline');
   await ctx.setOffline(false);
   await expect(inGame).toHaveAttribute('data-state', 'on');
+  if (await more.isVisible()) await expect(more.locator('.tb-more-dot')).toBeHidden();
 
   // tapping "connected" opens Settings with your account
   await page.goto('./#/');

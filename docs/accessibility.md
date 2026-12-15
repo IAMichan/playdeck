@@ -12,7 +12,9 @@ clear your progress. Sound and Vibration (haptics) have their own switches highe
 | Reduce motion | System / On / Off | System follows the device (`prefers-reduced-motion`); On and Off override it |
 | Keep screen on | off / on | The screen doesn't dim or lock while a game is open (only where the browser has the Screen Wake Lock API) |
 
-Every game also has a **fullscreen** button in its top bar. It works in every browser: the page goes into a game-only
+Every game also has a **fullscreen** button in its top bar (on a phone in the menu behind More, ⋯, with Keep screen
+on, How to play, Game settings, the referee and the cloud status: the bar keeps Back, the name, Undo, Hint and
+Restart, each a full tap target). It works in every browser: the page goes into a game-only
 mode (`html[data-fs]`: no top bar, the stage gets the whole screen, a small button in the corner and Esc bring it back),
 and where the browser has the Fullscreen API (with the `webkit` names as a fallback) it also hides the browser's own
 bars. Safari on iPhone has no Fullscreen API for pages, so there only the game-only mode applies; adding Playdeck to
