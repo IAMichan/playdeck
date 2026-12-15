@@ -116,7 +116,7 @@ test('the badge switched off in Settings: nothing on screen, the camera records 
   expect(errors).toEqual([]);
 });
 
-test('the camera is asked for once a visit, not every round, and is off between rounds @chromium-only', async ({ page, browserName }) => {
+test('the camera is asked for once a game, not every round, and is off between rounds @chromium-only', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'a fake camera is available in Chromium');
   const errors = watchErrors(page);
   await skipIntros(page);
@@ -139,8 +139,8 @@ test('the camera is asked for once a visit, not every round, and is off between 
   // between rounds: the same stream, its tracks switched off
   await expect.poll(() => page.evaluate(() => window.__streams[0].getTracks().every((t) => t.readyState === 'live' && !t.enabled))).toBe(true);
 
-  // the next round (another game): the badge again, without asking the browser again
-  await page.goto('./#/snake');
+  // the next round of the same game: the badge again, without asking the browser again
+  await page.evaluate(() => App.shell.remount());
   await expect(page.locator('.clip-rec')).toBeVisible();
   expect(await page.evaluate(() => window.__asked)).toBe(1);
   expect(await page.evaluate(() => window.__streams[0].getTracks().every((t) => t.enabled))).toBe(true);
@@ -226,7 +226,7 @@ test('the REC badge per game: hidden for one game only, under the gear @chromium
   expect(errors).toEqual([]);
 });
 
-test('the camera stays ready for the whole visit, and stops for real when switched off in Settings @chromium-only', async ({ page, browserName }) => {
+test('the camera is on only while a game is open: switched off between rounds, stopped when leaving the game @chromium-only', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'a fake camera is available in Chromium');
   const errors = watchErrors(page);
   await skipIntros(page);
@@ -239,13 +239,14 @@ test('the camera stays ready for the whole visit, and stops for real when switch
   await page.goto('./#/lights-out');
   await page.locator('.stage .lo button:enabled').first().waitFor();
   await expect(page.locator('.clip-rec')).toBeVisible();
-  // away from the game, and in the background: switched off, still there
-  await page.goto('./#/');
-  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-  await expect.poll(() => page.evaluate(() => window.__streams[0].getVideoTracks()[0].readyState + ':' + window.__streams[0].getVideoTracks()[0].enabled)).toBe('live:false');
-  // switched off in Settings: stopped for real
-  await page.goto('./#/settings');
-  await page.locator('.settings-row', { hasText: 'Camera in replays' }).locator('label.toggle').click();
-  await expect.poll(() => page.evaluate(() => window.__streams[0].getVideoTracks()[0].readyState)).toBe('ended');
+  const cam = () => page.evaluate(() => window.__streams[0].getVideoTracks()[0].readyState);
+  // a restart of the same game keeps the same camera, without asking again
+  await page.evaluate(() => window.App.shell.remount());
+  await expect(page.locator('.clip-rec')).toBeVisible();
+  expect(await page.evaluate(() => window.__streams.length)).toBe(1);
+  expect(await cam()).toBe('live');
+  // away from the game: stopped for real, so the camera light goes out
+  await page.evaluate(() => { location.hash = '#/'; });
+  await expect.poll(cam).toBe('ended');
   expect(errors).toEqual([]);
 });

@@ -45,12 +45,13 @@
   };
   const stopTracks = (stream) => { if (stream) stream.getTracks().forEach((t) => t.stop()); };
 
-  /* ---- the camera and microphone: asked once for the whole visit, not every round ----
+  /* ---- the camera and microphone: on only while a game is open ----
      Safari (also as an app on the home screen) and Firefox ask again for every getUserMedia once the earlier tracks
-     have stopped. So one stream serves every round of the visit: between rounds its tracks are switched off (nothing
-     records; browsers turn the camera light off for a switched-off camera). It is stopped for real only when the player
-     switches the camera or microphone off in Settings (trim), or when the browser ends it (an app that was in the
-     background a long time): then the next round asks once more. */
+     have stopped. So one stream serves round after round of the same game (a restart, the next level): between rounds
+     its tracks are switched off (nothing records). But a phone shows its camera light for as long as a track lives,
+     switched off or not, so the stream is stopped for real as soon as no game is open any more (the home screen,
+     Settings, any other page: idle), when the player switches the camera or microphone off in Settings (trim), or
+     when the browser ends it. The next game then asks once more where the browser does not remember the permission. */
   const shared = { stream: null, users: 0, trim: null }; // trim: kinds to stop once the round that uses them ends
   const live = (stream, kind) => !!stream && stream.getTracks().some((t) => t.kind === kind && t.readyState === 'live');
   /** The camera and/or microphone for a round: the stream already there when it has them, otherwise asked anew. */
@@ -81,7 +82,21 @@
     const later = shared.trim || [];
     shared.trim = null;
     later.forEach((k) => trim(k === 'video' ? 'cam' : 'mic'));
+    idle();
   }
+  /** No game open and no round using it: the camera and microphone stop for real, so the camera light goes out. */
+  function idle() {
+    if (!shared.stream || shared.users || (App.shell && App.shell.current && App.shell.current())) return;
+    stopTracks(shared.stream);
+    shared.stream = null;
+  }
+  // leaving a game (js/shell/view.js S.unmount, or any other page): a restart or the next game mounts straight after,
+  // so wait a tick
+  if (App.shell && App.shell.unmount) {
+    const unmount = App.shell.unmount;
+    App.shell.unmount = function (...a) { const r = unmount.apply(this, a); setTimeout(idle, 0); return r; };
+  }
+  window.addEventListener('hashchange', () => setTimeout(idle, 0));
   /** Switched off for all games in Settings: the camera ('cam') or microphone ('mic') stops for real, once no round
       uses it (a round that is going on keeps recording, as a setting counts from the next round). */
   function trim(kind) {
@@ -91,7 +106,8 @@
     st.getTracks().forEach((t) => { if (t.kind === k) t.stop(); });
     if (!st.getTracks().some((t) => t.readyState === 'live')) shared.stream = null;
   }
-  /** A permission asked in Settings serves the first round too, instead of asking once more there. */
+  /** A permission asked in a game's settings serves its next round too, instead of asking once more there (asked in
+      Settings, away from any game, it stops straight away: idle). */
   function adopt(stream) {
     if (shared.users || (shared.stream && shared.stream.getTracks().length >= stream.getTracks().length)) return stopTracks(stream);
     if (shared.stream) stopTracks(shared.stream);
