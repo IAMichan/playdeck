@@ -75,7 +75,8 @@
     mute: '<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 5M22 9l-5 5"/>',
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
     rewind: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 3.5v4h4"/><path d="M10.5 9.3v5.4l4.3-2.7z"/>',
-    whistle: '<circle cx="9" cy="14.5" r="5.5"/><path d="M9 9h11.5v3.6h-6.2"/><circle cx="9" cy="14.5" r="1.4" fill="currentColor"/><path d="M5.4 10.3L3.2 5.2"/><path d="M15.5 5.5l1-2M19 6.2l1.6-1.6"/>',
+    // a referee who holds up a card and blows the whistle: the referee who looks back (js/shell/replay.js)
+    referee: '<circle cx="11.4" cy="7.8" r="2.6"/><rect x="2.6" y="2.3" width="3.4" height="4.4" rx=".8"/><path d="M4.3 6.7v5l4 1.3"/><path d="M8.3 13V21h7.5v-6.4a1.8 1.8 0 0 0-1.8-1.8H8.3"/><path d="M15.8 14.4l1.9 4.1a.9.9 0 0 1-1.5 1L12 12.4"/><path d="M10.2 15.4v1.8"/><path d="M18.8 5.2l2.6-1.3M19.2 7.7h2.7M18.8 10.2l2.6 1.3"/>',
     search2: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
     arrowR: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',

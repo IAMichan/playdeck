@@ -756,7 +756,7 @@
     };
     const box = h('div', { class: 'rf-body', 'aria-busy': 'true' }, h('p', { class: 'empty rf-wait' }, T('Loading…', 'Laden…')));
     App.modal((close) => [
-      h('div', { class: 'gs-head rf-head' }, h('span', { class: 'rf-ic', 'aria-hidden': 'true' }, icon('whistle')),
+      h('div', { class: 'gs-head rf-head' }, h('span', { class: 'rf-ic', 'aria-hidden': 'true' }, icon('referee')),
         h('div', null, h('h2', null, T('Look back', 'Terugkijken')),
           h('small', null, game.name + ' · ' + (holds ? T('the game is paused', 'het spel staat stil') : T('the game goes on', 'het spel loopt door'))))),
       box,
