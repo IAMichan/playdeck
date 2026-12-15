@@ -537,7 +537,7 @@
     cat: 'words',
     by: 'IAMichan',
     added: '2026-12-09',
-    changes: [{ by: 'IAMichan', date: '2026-12-13', what: T('Over 6,000 new words, and twelve new categories, from jobs and music to fairy tales and history.', 'Ruim 6000 nieuwe woorden, en twaalf nieuwe categorieën, van beroepen en muziek tot sprookjes en geschiedenis.') }, { by: 'IAMichan', date: '2026-12-13', what: T('Pick your own icon for every team, next to its own name.', 'Kies voor elk team je eigen icoon, naast een eigen naam.') }, { by: 'IAMichan', date: '2026-12-09', what: T('Big screen: the TV keeps time and score, only the explainer\'s phone shows the words.', 'Groot scherm: de tv houdt tijd en stand bij, alleen de telefoon van de uitlegger toont de woorden.') }, { by: 'IAMichan', date: '2026-12-09', what: T('Set up a game step by step: one question per screen, then an overview with Change and Start.', 'Stel een potje stap voor stap in: één vraag per scherm, daarna een overzicht met Wijzig en Start.') }],
+    changes: [{ by: 'IAMichan', date: '2026-12-15', what: T('Ticking off a word is silent now: during a turn the only sound is the bell when the time is up.', 'Een woord aantikken is nu stil: tijdens een beurt klinkt alleen de bel als de tijd om is.') }, { by: 'IAMichan', date: '2026-12-13', what: T('Over 6,000 new words, and twelve new categories, from jobs and music to fairy tales and history.', 'Ruim 6000 nieuwe woorden, en twaalf nieuwe categorieën, van beroepen en muziek tot sprookjes en geschiedenis.') }, { by: 'IAMichan', date: '2026-12-13', what: T('Pick your own icon for every team, next to its own name.', 'Kies voor elk team je eigen icoon, naast een eigen naam.') }, { by: 'IAMichan', date: '2026-12-09', what: T('Big screen: the TV keeps time and score, only the explainer\'s phone shows the words.', 'Groot scherm: de tv houdt tijd en stand bij, alleen de telefoon van de uitlegger toont de woorden.') }, { by: 'IAMichan', date: '2026-12-09', what: T('Set up a game step by step: one question per screen, then an overview with Change and Start.', 'Stel een potje stap voor stap in: één vraag per scherm, daarna een overzicht met Wijzig en Start.') }],
     desc: T('Teams race the clock: explain five words without saying them, your team shouts the answers.', 'Teams tegen de klok: leg vijf woorden uit zonder ze te zeggen, je team roept de antwoorden.'),
     tags: 'party team teams explain describe guess words timer group family uitleggen omschrijven raden woorden feest familie groep',
     badge: T('New', 'Nieuw'),
@@ -1011,7 +1011,8 @@
           x.el.setAttribute('aria-pressed', String(x.ok));
           // extra time per word (0 in the normal game); an undo takes back exactly what this word gave
           if (x.ok) { x.add = ctx.tune('extra') * 1000; deadline += x.add; } else { deadline -= x.add; x.add = 0; }
-          if (x.ok) { ctx.sfx.good(); ctx.vibrate(25); } else ctx.sfx.tap();
+          // no sound while selecting: the only sound during a turn is the bell when the time is up
+          if (x.ok) ctx.vibrate(25);
           got.textContent = String(nGot());
           if (nextT) { clearTimeout(nextT); nextT = null; }
           if (card.every((c) => c.ok)) {
@@ -1019,7 +1020,6 @@
               nextT = null;
               if (phase !== 'play' || !card.every((c) => c.ok)) return;
               full++;
-              ctx.tone(990, 0.12, 'sine', 0.06); ctx.tone(1320, 0.14, 'sine', 0.05);
               ctx.vibrate([20, 30, 20]);
               newCard();
             }, 550);
@@ -1090,7 +1090,6 @@
             x.ok = !x.ok;
             b.classList.toggle('ok', x.ok);
             b.setAttribute('aria-pressed', String(x.ok));
-            ctx.sfx.tap();
             upd();
           } }, h('span', { class: 'ck' }, ico('check')), h('span', null, x.w));
           return b;
