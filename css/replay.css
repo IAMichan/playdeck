@@ -57,6 +57,11 @@
 .rp-wrap[data-view=cam] .rp-cam { position: relative; top: 0; right: 0; display: block; width: 100%; max-height: min(70vh, var(--rp-room, 70vh)); border-radius: var(--r); cursor: default; }
 .rp-wrap[data-view=cam] .rp-screen { position: absolute; top: 10px; right: 10px; z-index: 4; transform: scale(.3); border-radius: 36px; overflow: hidden; background: var(--bg); box-shadow: 0 0 0 10px var(--surface), 0 12px 40px rgb(0 0 0 / .45); cursor: zoom-in; }
 .rp-wrap.rp-camoff .rp-cam { opacity: .25; }
+/* a game in a sandboxed frame: no screen, the camera is the picture (only), or a note where only sound was recorded */
+.rp-wrap[data-view=only] .rp-screen { display: none; }
+.rp-wrap[data-view=only] .rp-cam { position: relative; top: 0; right: 0; display: block; width: 100%; max-height: min(70vh, var(--rp-room, 70vh)); border-radius: var(--r); cursor: default; }
+.rp-nosc { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 180px; padding: 24px; text-align: center; color: var(--muted); font-weight: 700; }
+.rp-nosc svg { width: 40px; height: 40px; }
 /* the sound: loud and quiet over the whole round, the part already played in colour */
 .rp-lines { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 /* sideways drags go through the sound, up and down still scrolls (on a phone in the referee too) */

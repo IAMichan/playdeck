@@ -138,6 +138,23 @@
     };
   }
 
+  /** The replay of a game in a sandboxed frame (a community game, a game made with AI): App.clips.framed(game)
+      (js/core/clip.js), usable straight away while that file still loads. finish() gives the clip's id, or null. */
+  S.frameClip = function (game) {
+    let real = null, began = false, closed = false;
+    const ready = () => (App.clips && App.clips.framed ? Promise.resolve() : App.loadScript('js/core/clip.js'));
+    ready().then(() => {
+      if (closed || !App.clips || !App.clips.framed) return;
+      real = App.clips.framed(game);
+      if (began) real.begin();
+    }, () => {});
+    return {
+      begin() { began = true; if (real) real.begin(); },
+      finish(o) { began = false; return real ? real.finish(o) : null; },
+      close() { closed = true; if (real) real.close(); },
+    };
+  };
+
   /* ---------- the referee: look back during a round (js/shell/replay.js, loaded on first use) ---------- */
   /** Whether a round has the referee button: everywhere something is recorded (clips, or a board game's moves). */
   S.refereeFor = (game, session) => !!(game && session && game.replay !== false && !session.sandbox && !session.tutorial && !session.probe && !/^(replay|tv)$/.test(session.mode || ''));
