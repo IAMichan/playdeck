@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { gameIds, watchErrors, skipIntros } from './helpers.mjs';
+import { gameIds, watchErrors, skipIntros, gameButton } from './helpers.mjs';
 
 // Languages from a catalog (locales/<lang>.json → locales/<lang>.js, tools/i18n.mjs; docs/translating.md).
 // German translates the shell, so it shows the mechanism end to end; everything else falls back to English.
@@ -59,9 +59,8 @@ test('a lazily loaded game works in German', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => App.loaded(App.byId.sudoku))).toBe(true);
   await expect(page.locator('.placeholder', { hasText: /couldn't start|konnte nicht starten/ })).toHaveCount(0);
   await expect(page.locator('.topbar [aria-label="Zurück"]')).toBeVisible();
-  await expect(page.locator('.topbar [aria-label="So wird gespielt"]')).toBeVisible();
-  // the game's own texts are not translated yet: English
-  await page.locator('.topbar [aria-label="So wird gespielt"]').click();
+  // the game's own texts are not translated yet: English (on a phone the button sits in the menu behind More)
+  await gameButton(page, 'So wird gespielt');
   await expect(page.locator('.modal')).toContainText(/Sudoku/);
   expect(errors).toEqual([]);
 });
