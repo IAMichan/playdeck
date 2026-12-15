@@ -33,24 +33,58 @@
       return { ctx: actx, out: master };
     } catch (e) { return null; }
   };
+  /** Sound is on in the settings; silent under automation (Playwright and other WebDriver tools), so a test run makes no noise in any browser. */
+  const soundOn = () => App.store.get('sound', true) && !navigator.webdriver;
+  /* Browsers only let audio start right after a tap, and pause it again on their own: a locked screen, another app, a
+     call or a notification (iOS calls that state 'interrupted', not 'suspended'). A sound that comes from a timer, like
+     the time's-up bell, can't wake it then. So every tap anywhere wakes the audio, even when it makes no sound itself;
+     a 1-sample silent buffer is what older iOS needs to really unlock it. */
+  function wakeAudio() {
+    if (!soundOn() || !App.audio() || actx.state === 'running') return;
+    try {
+      actx.resume().catch(() => {});
+      const src = actx.createBufferSource();
+      src.buffer = actx.createBuffer(1, 1, actx.sampleRate);
+      src.connect(master);
+      src.start(0);
+    } catch (_e) {}
+  }
+  ['pointerdown', 'touchend', 'keydown', 'click'].forEach((ev) => document.addEventListener(ev, wakeAudio, { capture: true, passive: true }));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && actx) wakeAudio(); });
+  function play(freq, dur, type, vol) {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || 'sine';
+    o.frequency.value = freq;
+    const t = actx.currentTime, d = dur || 0.12;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.08, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g).connect(master);
+    o.start(t);
+    o.stop(t + d + 0.02);
+  }
   App.tone = function (freq, dur, type, vol) {
-    // Silent under automation (Playwright and other WebDriver tools), so a test run makes no noise in any browser.
-    if (!App.store.get('sound', true) || navigator.webdriver) return;
+    if (!soundOn()) return;
     try {
       if (!App.audio()) return;
-      if (actx.state === 'suspended') actx.resume();
-      const o = actx.createOscillator(), g = actx.createGain();
-      o.type = type || 'sine';
-      o.frequency.value = freq;
-      const t = actx.currentTime, d = dur || 0.12;
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(vol || 0.08, t + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-      o.connect(g).connect(master);
-      o.start(t);
-      o.stop(t + d + 0.02);
-    } catch (e) {}
+      if (actx.state === 'running') return play(freq, dur, type, vol);
+      // paused (also iOS 'interrupted'): try to resume, and play only if that works at once, never late at the next tap
+      const asked = performance.now();
+      actx.resume().then(() => { if (performance.now() - asked < 1000) play(freq, dur, type, vol); }).catch(() => {});
+    } catch (_e) {}
   };
+  /* An iPhone on silent plays no web audio at all. A sound that must be heard (the time's-up bell) switches the audio
+     session to playback while it rings (Safari 16.4+, other browsers don't have navigator.audioSession), then back. */
+  let loudT = 0;
+  function loud(ms) {
+    const as = navigator.audioSession;
+    if (!as || !soundOn()) return;
+    try {
+      as.type = 'playback';
+      clearTimeout(loudT);
+      loudT = setTimeout(() => { try { as.type = 'auto'; } catch (_e) {} }, ms);
+    } catch (_e) {}
+  }
   App.sfx = {
     tap: () => App.tone(660, 0.05, 'sine', 0.04),
     soft: () => App.tone(420, 0.06, 'triangle', 0.05),
@@ -59,7 +93,7 @@
     win: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => App.tone(f, 0.18, 'triangle', 0.07), i * 110)),
     lose: () => [392, 330, 262].forEach((f, i) => setTimeout(() => App.tone(f, 0.2, 'triangle', 0.06), i * 140)),
     // time's up: a bell rung three times (each strike a few sine partials that fade out like real metal)
-    bell: () => [0, 260, 520].forEach((d) => setTimeout(() => {
+    bell: () => (loud(2600), [0, 260, 520]).forEach((d) => setTimeout(() => {
       [[1, 0.12, 1.6], [2, 0.05, 1.1], [2.76, 0.04, 0.8], [5.4, 0.02, 0.4]].forEach(([m, v, dur]) => App.tone(880 * m, dur, 'sine', v));
     }, d)),
     levelUp: () => [523, 659, 784, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => App.tone(f, i === 6 ? 0.32 : 0.12, 'triangle', 0.07), i * 85)),
