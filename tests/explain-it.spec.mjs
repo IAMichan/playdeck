@@ -171,7 +171,8 @@ test('team names without players: countdown cancel, the clock runs out, end earl
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(page.locator('.wiz .seg button[aria-pressed="true"]').first()).toHaveText('30 s'); // the saved time
   await page.getByRole('button', { name: 'Overview' }).click();
-  await expect(page.locator('.wiz-sum')).toContainText('🦩 Aces (3) · 🐳 Blue Whales (2)');
+  const teamLines = page.locator('.wiz-sum .wiz-lines li');
+  await expect(teamLines).toHaveText(['🦩 Aces3 players', '🐳 Blue Whales2 players']);
   await expect(page.locator('.wiz-sum')).toContainText('Hard · all categories');
   await page.getByRole('button', { name: 'Start the game' }).click();
   await expect(page.locator('.expl-banner b')).toHaveText('Aces');
@@ -279,7 +280,7 @@ test('more than four teams: the team stepper goes up to eight', async ({ page })
   await expect(teamsEl).toHaveCount(7);
   for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();
   await page.getByRole('button', { name: 'Overview' }).click();
-  await expect(page.locator('.wiz-sum').first()).toContainText('🐙 Pink Octopuses (2)');
+  await expect(page.locator('.wiz-sum .wiz-lines li').last()).toHaveText('🐙 Pink Octopuses2 players');
   await page.getByRole('button', { name: 'Start the game' }).click();
   await expect(page.locator('.expl-banner b')).toHaveText('Red Foxes');
   expect(errors).toEqual([]);

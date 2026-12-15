@@ -48,7 +48,7 @@
 .wiz-card.on i { border-color: var(--edge, var(--ink)); background: var(--surface); }
 .wiz-card.on i svg { opacity: 1; color: var(--ink); }
 .wiz-sum { margin: 4px 0 0; border: 2px solid var(--edge, var(--line)); border-radius: var(--r-md, 12px); background: var(--surface-2); overflow: hidden; }
-.wiz-row { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "k btn" "v btn"; align-items: center; column-gap: 8px; padding: 10px 8px 10px 14px; }
+.wiz-row { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "k btn" "v v"; align-items: center; column-gap: 8px; row-gap: 4px; padding: 10px 10px 12px 14px; }
 .wiz-row + .wiz-row { border-top: 2px dashed var(--line); }
 .wiz-row dt { grid-area: k; color: var(--muted); font: 750 12px/1.3 var(--round, inherit); }
 .wiz-row dd { grid-area: v; margin: 0; min-width: 0; color: var(--ink); font: 800 15.5px/1.3 var(--round, inherit); overflow-wrap: anywhere; }
@@ -57,3 +57,7 @@
 .wiz .wiz-err { display: flex; margin: 4px 0 0; color: var(--bad); font: 750 13.5px/1.35 var(--round, inherit); }
 .wiz .wiz-err:empty { display: none; }
 .wiz-row .wiz-err { font-size: 12.5px; margin-top: 2px; }
+.wiz-lines { display: grid; gap: 6px; margin: 2px 0 0; padding: 0; list-style: none; }
+.wiz-lines li { display: grid; gap: 1px; padding: 7px 10px; border-radius: var(--r-sm, 8px); background: var(--surface); }
+.wiz-lines b { font: inherit; }
+.wiz-lines small { color: var(--muted); font: 700 13.5px/1.35 var(--round, inherit); }

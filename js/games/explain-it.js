@@ -798,10 +798,9 @@
             ? T('Tap the icon or the team name to change it. Tap a player to move them to another team; the first one explains first.', 'Tik op het icoon of de teamnaam om die te wijzigen. Tik op een speler om die naar een ander team te verplaatsen; de eerste legt als eerste uit.')
             : T('Give each team a name and an icon, and say how many players it has.', 'Geef elk team een naam en een icoon, en zeg hoeveel spelers erin zitten.'),
           body: teamsBody,
-          summary: () => {
-            const list = Array.from({ length: nTeams }, (_, t) => `${emojis[t]} ` + (clean(names[t]) || TEAMS[t].name) + (ps ? `: ${split[t].map(pName).join(', ')}` : ` (${counts[t]})`));
-            return list.join(' · ');
-          },
+          // one line per team: icon and name, the players under it
+          summary: () => Array.from({ length: nTeams }, (_, t) => [`${emojis[t]} ` + (clean(names[t]) || TEAMS[t].name),
+            ps ? split[t].map(pName).join(', ') : T(`${counts[t]} players`, `${counts[t]} spelers`)]),
           check: () => (okTeams() ? null : TOO_FEW()), // the wizard stops here until every team has 2 players
         };
         const wordsStep = {

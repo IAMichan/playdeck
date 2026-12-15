@@ -37,7 +37,9 @@
         return el;
       },
       /** Step-by-step setup before a game: one question per screen, then an overview with the start button.
-          steps: [{ label, title, hint?, body?: () => Node, summary: () => string | Node, check?: () => string | null }].
+          steps: [{ label, title, hint?, body?: () => Node, summary: () => string | Node | lines, check?: () => string | null }].
+          summary may give a list of lines (e.g. one per team): each a string, a Node or [main, detail], where detail
+          (the players, say) shows smaller under main.
           A step without body (e.g. players that came from Play together) only shows in the overview, without Change.
           hint may be a function (read at every draw). check returns what is wrong (or null): Next, a later dot and
           Start stop at the first step with a problem and say why; the message goes away as soon as it is fixed.
@@ -54,6 +56,13 @@
         const panel = h('div', { class: 'wiz-panel' });
         const nav = h('div', { class: 'wiz-nav' });
         append(el, [track, panel, nav]);
+        /** A step's overview value; a list becomes one line per item. */
+        const sumOf = (s) => {
+          const v = s.summary();
+          if (!Array.isArray(v)) return v;
+          return h('ul', { class: 'wiz-lines' }, v.map((x) => h('li', null, Array.isArray(x)
+            ? [h('b', null, x[0]), x[1] ? h('small', null, x[1]) : null] : x)));
+        };
         const problem = (s) => (s && s.check ? s.check() || null : null);
         let msg = null; // the problem line of the step on screen
         const recheck = () => { if (msg && msg.textContent) msg.textContent = problem(edit[at]) || ''; };
@@ -111,7 +120,7 @@
               h('dl', { class: 'wiz-sum' }, steps.map((s) => {
                 const i = edit.indexOf(s), p = problem(s);
                 return h('div', { class: 'wiz-row' + (p ? ' bad' : '') },
-                  h('dt', null, s.label), h('dd', null, s.summary(), p ? h('span', { class: 'wiz-err' }, p) : null),
+                  h('dt', null, s.label), h('dd', null, sumOf(s), p ? h('span', { class: 'wiz-err' }, p) : null),
                   i >= 0 ? h('button', { class: 'btn sm', type: 'button', 'aria-label': T(`Change ${s.label}`, `${s.label} wijzigen`), onclick: () => go(i) },
                     App.icon('pencil'), h('span', { 'aria-hidden': 'true' }, T('Change', 'Wijzig'))) : null);
               }))];
