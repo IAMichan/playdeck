@@ -248,11 +248,14 @@ test.describe('keezen', () => {
     await skipIntros(page);
     await page.goto('./#/');
     await loadGames(page, ['keezen']);
-    // the Sandbox: one marble each and fast animations, so a whole game fits in a test
+    // the Sandbox: one marble each and fast animations, so a whole game fits in a test. A fixed deal: with a random
+    // one the computers sometimes win before you have played twice, so the same game every time, one you win
+    // after 18 turns
     await page.evaluate(() => {
       const g = App.byId.keezen;
       App.tune.items(g).forEach((t) => App.tune.set(g, t, 'sandbox', t.key === 'marbles' ? 1 : t.key === 'speed' ? 2.5 : t.def));
       App.store.set(App.profile.key('g:keezen:set:bots'), '0');
+      App.randomSeed = () => 16;
     });
     await page.goto('./#/keezen/sandbox');
     await page.locator('.tb-mode', { hasText: 'Against the computer' }).click();
@@ -272,11 +275,12 @@ test.describe('keezen', () => {
       if (!(await ok.count())) continue;
       const before = await page.locator('.kz-hand .kz-card').count();
       if (!(await ok.first().click({ timeout: 5000 }).then(() => true, () => false))) continue;
-      // the swap needs one tap; a move needs a marble (and with a seven its holes)
+      // the swap needs one tap; a move needs a marble (and with a seven its holes, with a jack the marble to swap
+      // with: never the one already picked, tapping that one again lets it go)
       for (let j = 0; j < 12; j++) {
         if ((await page.locator('.kz-hand .kz-card').count()) < before || !(await page.locator('.kz-hand.mine').count())) break;
         const dest = page.locator('.kz-dest');
-        const tap = (await dest.count()) ? dest.first() : page.locator('.kz-m.can').last();
+        const tap = (await dest.count()) ? dest.first() : page.locator('.kz-m.can:not(.pick)').last();
         if (!(await tap.count()) || !(await tap.click({ timeout: 5000 }).then(() => true, () => false))) break;
       }
       turns++;
