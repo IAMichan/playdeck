@@ -10,7 +10,8 @@
    - the sound: the game's own sounds (App.audio, js/core/feedback.js) and, only when the player switched it on in
      Settings and the browser allowed it, their microphone and front camera (getUserMedia), in one extra recording.
      While the camera or microphone records, a badge on screen says so: a tap on its camera stops the camera, on its
-     microphone the microphone, on REC both. The player drags it anywhere on the screen, and it stays there.
+     microphone the microphone, on REC both. The player drags it anywhere on the screen, and it stays there. In
+     Settings they can hide it: then it records without the badge.
    Started by js/shell/view.js for every round, kept when the round ends with ctx.finish(), thrown away otherwise.
    The HTML (gzipped where the browser can) and the videos go to IndexedDB (store 'clips', js/core/idb.js); the list
    (App.clips.list(), the last CLIP_GAME per game and CLIP_ALL in total, per profile) stays on this device and is not
@@ -282,7 +283,8 @@
           if (hiddenAt != null) rec.pause();
           av = x;
           wake(); // runs straight away where the player already tapped the page before
-          if (x.cam || x.mic) x.badge = badge(x);
+          // the badge, unless the player chose not to see it (Settings: 'clip:badgeShow'); it records all the same
+          if ((x.cam || x.mic) && App.store.get('clip:badgeShow', true)) x.badge = badge(x);
         } catch (e) {
           console.warn('[Playdeck] clip: sound not recorded', e);
           stopTracks(user);

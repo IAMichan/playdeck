@@ -142,3 +142,27 @@ test('the badge: camera and microphone each stop on their own, and it can be dra
   expect(Math.abs(again.y - moved.y)).toBeLessThan(30);
   expect(errors).toEqual([]);
 });
+
+test('the badge switched off in Settings: nothing on screen, the camera records all the same @chromium-only', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'a fake camera is available in Chromium');
+  const errors = watchErrors(page);
+  await skipIntros(page);
+  await page.addInitScript(() => { localStorage.setItem('playdeck:clip:cam', 'true'); });
+  await page.goto('./#/settings');
+  const row = page.locator('.settings-row', { hasText: 'Show the REC badge' });
+  await expect(row.locator('input')).toBeChecked();
+  await row.locator('label.toggle').click();
+  await expect.poll(() => page.evaluate(() => App.store.get('clip:badgeShow', true))).toBe(false);
+  await page.goto('./#/lights-out');
+  const cells = page.locator('.stage .lo button:enabled');
+  await cells.first().waitFor();
+  await page.waitForFunction(() => !!window.App.clips);
+  for (let k = 0; k < 3; k++) { await cells.nth(k * 3).click(); await page.waitForTimeout(400); }
+  await page.waitForTimeout(1200);
+  await expect(page.locator('.clip-rec')).toHaveCount(0);
+  await finishRound(page);
+  const a = await page.evaluate(() => App.clips.load(App.clips.list()[0].id).then((c) => Object.assign({ size: c.av ? c.av.size : 0 }, c.body.a)));
+  expect(a.cam).toBe(true);
+  expect(a.size).toBeGreaterThan(1000);
+  expect(errors).toEqual([]);
+});
