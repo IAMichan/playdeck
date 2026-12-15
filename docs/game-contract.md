@@ -392,7 +392,7 @@ changes (at most 20 times a second, and on every keystroke in a field), the larg
 (`canvas.captureStream` and `MediaRecorder`; where that is missing, as pictures a few times a second) and smaller
 canvases as pictures. Taps, drags and keys are recorded too, so the replay shows a finger or pointer and the typing,
 and so is the sound of `App.tone`/`App.sfx` (sounds a game makes some other way are not in the replay). Camera and
-microphone are only recorded when the player switched them on in Settings (or in the game's own settings), with a badge on screen while they run: a tap on its camera or microphone stops that one, and the player can drag it anywhere. A round that ends with
+microphone are only recorded when the player switched them on in Settings (or in the game's own settings), with a badge on screen while they run: a tap on its camera or microphone stops that one, REC both (the game sounds record on), and the player can drag it anywhere or hide it in Settings. The camera and microphone are asked for once a visit: between rounds they are switched off, and stopped after a while without a round. A round that ends with
 `ctx.finish()` is kept (the last 5 per game, 20 in total, only on this device in IndexedDB); one that is left halfway
 is thrown away. The end screen and the level screen offer *Watch replay* (`#/replay/clip/<id>`), which plays the
 recording back read-only with the game's own CSS. Clips can't be shared as a link. To make this work well, keep what

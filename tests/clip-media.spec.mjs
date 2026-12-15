@@ -166,3 +166,65 @@ test('the badge switched off in Settings: nothing on screen, the camera records 
   expect(a.size).toBeGreaterThan(1000);
   expect(errors).toEqual([]);
 });
+
+test('the camera is asked for once a visit, not every round, and is off between rounds @chromium-only', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'a fake camera is available in Chromium');
+  const errors = watchErrors(page);
+  await skipIntros(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('playdeck:clip:cam', 'true');
+    localStorage.setItem('playdeck:clip:mic', 'true');
+    // counts how often the browser would be asked, and keeps the streams it gave
+    window.__asked = 0;
+    window.__streams = [];
+    const md = navigator.mediaDevices, orig = md.getUserMedia.bind(md);
+    md.getUserMedia = (c) => { window.__asked++; return orig(c).then((s) => (window.__streams.push(s), s)); };
+  });
+  await page.goto('./#/lights-out');
+  const cells = page.locator('.stage .lo button:enabled');
+  await cells.first().waitFor();
+  await expect(page.locator('.clip-rec')).toBeVisible();
+  await cells.nth(0).click();
+  await page.waitForTimeout(600);
+  await finishRound(page);
+  // between rounds: the same stream, its tracks switched off
+  await expect.poll(() => page.evaluate(() => window.__streams[0].getTracks().every((t) => t.readyState === 'live' && !t.enabled))).toBe(true);
+
+  // the next round (another game): the badge again, without asking the browser again
+  await page.goto('./#/snake');
+  await expect(page.locator('.clip-rec')).toBeVisible();
+  expect(await page.evaluate(() => window.__asked)).toBe(1);
+  expect(await page.evaluate(() => window.__streams[0].getTracks().every((t) => t.enabled))).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('REC stops the camera and microphone for real, the game sounds record on @chromium-only', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'a fake camera is available in Chromium');
+  const errors = watchErrors(page);
+  await skipIntros(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('playdeck:clip:cam', 'true');
+    localStorage.setItem('playdeck:clip:mic', 'true');
+    window.__streams = [];
+    const md = navigator.mediaDevices, orig = md.getUserMedia.bind(md);
+    md.getUserMedia = (c) => orig(c).then((s) => (window.__streams.push(s), s));
+  });
+  await page.goto('./#/lights-out');
+  const cells = page.locator('.stage .lo button:enabled');
+  await cells.first().waitFor();
+  const badge = page.locator('.clip-rec');
+  await cells.nth(0).click();
+  await page.waitForTimeout(600);
+  await badge.getByRole('button', { name: /^Recording/ }).click();
+  await expect(badge).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => window.__streams[0].getVideoTracks()[0].readyState)).toBe('ended');
+  await cells.nth(2).click();
+  await page.waitForTimeout(800);
+  await finishRound(page);
+  const a = await page.evaluate(() => App.clips.load(App.clips.list()[0].id).then((c) => Object.assign({ size: c.av ? c.av.size : 0 }, c.body.a)));
+  expect(a.camEnd).toBeGreaterThan(0);
+  expect(a.micEnd).toBeGreaterThan(0);
+  expect(a.t1).toBeGreaterThan(a.camEnd); // the game sounds recorded on
+  expect(await page.evaluate(() => window.__streams[0].getTracks().every((t) => t.readyState === 'ended'))).toBe(true);
+  expect(errors).toEqual([]);
+});
