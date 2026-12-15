@@ -422,17 +422,22 @@
     const taps = [0, 1, 2, 3].map(() => h('div', { class: 'rp-tap' }));
     const keysBox = h('div', { class: 'rp-keys' });
     const over = h('div', { class: 'rp-over', 'aria-hidden': 'true' }, taps, cursor, keysBox);
-    const screen = h('div', { class: 'rp-screen' }, stage, over);
-    const wrap = h('div', { class: 'rp-wrap' }, screen, cam ? avEl : null);
+    // fit (the referee): the recording is scaled down as a whole, so it and the controls fit the dialog together
+    const fitBox = h('div', { class: 'rp-fit' }, stage, over);
+    const screen = h('div', { class: 'rp-screen' }, fitBox);
+    // a label on the frame: this is a recording, not the game itself
+    const tag = h('span', { class: 'rp-tag', 'aria-hidden': 'true' }, App.icon('play'), T('Screen recording', 'Schermopname'));
+    const wrap = h('div', { class: 'rp-wrap' }, screen, tag, cam ? avEl : null);
 
     // screen, both or camera: one tap to switch, remembered for the next replay
-    let view = 'screen';
+    let view = 'screen', fitNat = -1, fitTall = 0; // fitNat, fitTall: see fit()
     const viewBtns = cam ? VIEWS.map(([v, label, path]) => h('button', { type: 'button', class: 'rp-view', 'data-v': v, 'aria-pressed': 'false', onclick: () => setView(v, true) }, App.icon(path), h('span', null, label()))) : [];
     function setView(x, keep) {
       view = x;
       wrap.dataset.view = x;
       if (keep) App.store.set('replay:view', x);
       viewBtns.forEach((b) => { const on = b.dataset.v === x; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+      fitNat = -1;
     }
     if (cam) {
       const saved = App.store.get('replay:view', 'both');
@@ -472,8 +477,10 @@
         drawWave();
       });
       const toTime = (e) => { const r = wave.getBoundingClientRect(); return (Math.max(0, Math.min(r.width, e.clientX - r.left)) / (r.width || 1)) * V; };
-      waveBox.addEventListener('pointerdown', (e) => { touched = true; dragging = true; seek(toTime(e)); try { waveBox.setPointerCapture(e.pointerId); } catch (_e) { /* fine */ } });
+      // a finger only goes to a point on a tap or a sideways drag: one that swipes up or down scrolls (pointercancel)
+      waveBox.addEventListener('pointerdown', (e) => { touched = true; dragging = true; if (e.pointerType !== 'touch') seek(toTime(e)); try { waveBox.setPointerCapture(e.pointerId); } catch (_e) { /* fine */ } });
       waveBox.addEventListener('pointermove', (e) => { if (dragging && e.buttons) seek(toTime(e)); });
+      waveBox.addEventListener('pointerup', (e) => { if (dragging && e.pointerType === 'touch') seek(toTime(e)); });
     }
     function drawWave() {
       if (!bars || !wave.isConnected) return;
@@ -593,6 +600,26 @@
       }
       [...keysBox.children].forEach((c, i) => { const age = rt - K[first + 1 + i][0]; c.style.opacity = String(Math.max(0, Math.min(1, (1600 - age) / 400))); });
     }
+    /** In a dialog (opts.fit): scales the recording so that it, the camera and the controls fit without scrolling. The
+        box keeps the tallest height seen, so it doesn't jump with every frame. */
+    function fit() {
+      if (!opts.fit) return;
+      const nat = fitBox.offsetHeight;
+      if (nat === fitNat || !nat) return;
+      fitNat = nat;
+      const modal = el.closest('.modal');
+      if (!modal) return;
+      fitTall = Math.max(fitTall, nat);
+      const max = parseFloat(getComputedStyle(modal).maxHeight) || window.innerHeight * 0.86;
+      const room = Math.max(140, Math.floor(max - (modal.scrollHeight - wrap.offsetHeight) - 2));
+      const k = Math.max(0.3, Math.min(1, room / fitTall)), W = wrap.clientWidth;
+      // laid out at the full width and scaled from its top left corner, so the frame around it fits it exactly
+      fitBox.style.width = k < 1 ? W + 'px' : '';
+      fitBox.style.transform = k < 1 ? 'scale(' + k.toFixed(4) + ')' : '';
+      screen.style.width = k < 1 ? Math.round(W * k) + 'px' : '';
+      screen.style.height = view === 'cam' ? '' : Math.round(fitTall * k) + 'px';
+      wrap.style.setProperty('--rp-room', room + 'px');
+    }
     function render() {
       const rt = toRec(v);
       const k = frameAt(rt);
@@ -601,6 +628,7 @@
         try { morph(stage, frames[k][1], (n) => videos[n] || null); } catch (e) { console.warn('[Playdeck] replay frame', e); }
       }
       tracks.forEach((t) => follow(t, rt));
+      fit();
       drawInput(rt);
       drawWave();
       scrub.value = String(Math.round(v));
@@ -660,17 +688,19 @@
       document.removeEventListener('keydown', keys);
       window.removeEventListener('hashchange', close);
       window.removeEventListener('pointerup', letGo);
+      window.removeEventListener('pointercancel', letGo);
       window.removeEventListener('resize', redraw);
       tracks.forEach((x) => (x.el.pause(), x.el.removeAttribute('src'), x.el.load()));
       urls.forEach((u) => URL.revokeObjectURL(u));
     }
     // dragging the time line shows the recording under the finger and carries on playing when let go
     const letGo = () => { if (dragging) { dragging = false; render(); } };
-    const redraw = () => { waveAt = -1; };
+    const redraw = () => { waveAt = -1; fitNat = -1; fitTall = 0; };
     scrub.addEventListener('pointerdown', () => { touched = true; dragging = true; });
     scrub.addEventListener('change', letGo);
     scrub.addEventListener('input', () => { touched = true; seek(+scrub.value); });
     window.addEventListener('pointerup', letGo);
+    window.addEventListener('pointercancel', letGo); // a swipe that turned into scrolling
     window.addEventListener('resize', redraw);
     document.addEventListener('keydown', keys);
     window.addEventListener('hashchange', close);
@@ -726,7 +756,7 @@
     };
     const box = h('div', { class: 'rf-body', 'aria-busy': 'true' }, h('p', { class: 'empty rf-wait' }, T('Loading…', 'Laden…')));
     App.modal((close) => [
-      h('div', { class: 'gs-head rf-head' }, h('span', { class: 'rf-ic', 'aria-hidden': 'true' }, icon('rewind')),
+      h('div', { class: 'gs-head rf-head' }, h('span', { class: 'rf-ic', 'aria-hidden': 'true' }, icon('whistle')),
         h('div', null, h('h2', null, T('Look back', 'Terugkijken')),
           h('small', null, game.name + ' · ' + (holds ? T('the game is paused', 'het spel staat stil') : T('the game goes on', 'het spel loopt door'))))),
       box,
@@ -745,7 +775,7 @@
       if (closed) return;
       box.removeAttribute('aria-busy');
       if (!c) return box.replaceChildren(h('p', { class: 'empty' }, T('Nothing recorded yet to look back at.', 'Nog niets opgenomen om terug te kijken.')));
-      player = clipPlayer(game, c, { back: REF_BACK });
+      player = clipPlayer(game, c, { back: REF_BACK, fit: true });
       box.replaceChildren(player.el);
     });
   }

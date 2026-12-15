@@ -45,16 +45,22 @@
 .rp-view svg { width: 19px; height: 19px; }
 .rp-view.on { background: var(--hi); color: var(--hi-ink); }
 .rp-view:focus-visible { outline: 3px solid var(--focus, var(--hi)); outline-offset: 2px; }
-.rp-screen { position: relative; width: 100%; transform-origin: top right; transition: transform .25s ease, box-shadow .25s; }
+/* the recording in a frame of its own, with a label on it, so it reads as a video and not as the game itself */
+.rp-screen { position: relative; width: 100%; margin: 0 auto; border-radius: 16px; overflow: hidden; background: var(--bg); box-shadow: 0 0 0 3px var(--edge), var(--toy); transform-origin: top right; transition: transform .25s ease, box-shadow .25s; }
+.rp-fit { position: relative; transform-origin: top left; }
+.rp-tag { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); z-index: 3; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 8px; border-radius: 999px; border: 2px solid var(--edge); background: var(--ink); color: var(--surface); font-size: 11.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; line-height: 1.2; pointer-events: none; }
+.rp-tag svg { width: 11px; height: 11px; }
+.rp-wrap[data-view=cam] .rp-tag { display: none; }
 /* the player's camera: a bubble in the corner (both), the big picture (camera), or not there (screen) */
 .rp-cam { position: absolute; top: 8px; right: 8px; z-index: 3; width: min(132px, 30%); aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; border: 3px solid var(--surface); box-shadow: var(--toy); background: #000; transform: scaleX(-1); cursor: zoom-in; transition: width .25s ease, opacity .2s; }
 .rp-wrap[data-view=screen] .rp-cam { display: none; }
-.rp-wrap[data-view=cam] .rp-cam { position: relative; top: 0; right: 0; display: block; width: 100%; max-height: 70vh; border-radius: var(--r); cursor: default; }
+.rp-wrap[data-view=cam] .rp-cam { position: relative; top: 0; right: 0; display: block; width: 100%; max-height: min(70vh, var(--rp-room, 70vh)); border-radius: var(--r); cursor: default; }
 .rp-wrap[data-view=cam] .rp-screen { position: absolute; top: 10px; right: 10px; z-index: 4; transform: scale(.3); border-radius: 36px; overflow: hidden; background: var(--bg); box-shadow: 0 0 0 10px var(--surface), 0 12px 40px rgb(0 0 0 / .45); cursor: zoom-in; }
 .rp-wrap.rp-camoff .rp-cam { opacity: .25; }
 /* the sound: loud and quiet over the whole round, the part already played in colour */
 .rp-lines { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.rp-wave-box { display: flex; align-items: center; gap: 8px; height: 34px; cursor: pointer; touch-action: none; }
+/* sideways drags go through the sound, up and down still scrolls (on a phone in the referee too) */
+.rp-wave-box { display: flex; align-items: center; gap: 8px; height: 34px; cursor: pointer; touch-action: pan-y; }
 .rp-wave-ic { flex: none; display: grid; place-items: center; width: 22px; color: var(--muted); }
 .rp-wave-ic svg { width: 18px; height: 18px; }
 .rp-wave { flex: 1; min-width: 0; height: 30px; color: color-mix(in srgb, var(--muted) 45%, transparent); --wave-on: var(--c-board, #2B59FF); }
@@ -67,5 +73,8 @@
 .rf-ic svg { width: 26px; height: 26px; }
 .rf-body { display: flex; flex-direction: column; align-items: center; gap: 10px; min-height: 160px; }
 .rf-body .rp-controls { max-width: none; }
+.rf-body .rp-wrap { margin-top: 8px; }
+/* the controls stay in reach, also where the board of a board game is taller than the dialog */
+.rf-modal .rp-controls { position: sticky; bottom: 0; z-index: 5; }
 .rf-board { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 @media (prefers-reduced-motion: reduce) { .rp-cursor.touch, .rp-cam, .rp-screen { transition: none; } }
