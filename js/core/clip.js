@@ -9,9 +9,9 @@
      show a finger or pointer and the typing; typing in a field also takes a snapshot straight away (it changes no DOM);
    - the sound: the game's own sounds (App.audio, js/core/feedback.js) and, only when the player switched it on in
      Settings and the browser allowed it, their microphone and front camera (getUserMedia), in one extra recording.
-     While the camera or microphone records, a badge on screen says so: a tap on its camera stops the camera, on its
-     microphone the microphone, on REC both. The player drags it anywhere on the screen, and it stays there. In
-     Settings they can hide it: then it records without the badge.
+     While the camera or microphone records, a badge on screen says so. A tap hides it for that round and stops
+     nothing (they are switched off in Settings or the game's settings only); dragged, it stays where the player put
+     it; in Settings it can be hidden for good.
    Started by js/shell/view.js for every round, kept when the round ends with ctx.finish(), thrown away otherwise.
    The HTML (gzipped where the browser can) and the videos go to IndexedDB (store 'clips', js/core/idb.js); the list
    (App.clips.list(), the last CLIP_GAME per game and CLIP_ALL in total, per profile) stays on this device and is not
@@ -44,15 +44,70 @@
     return list.find((t) => MediaRecorder.isTypeSupported(t)) || '';
   };
   const stopTracks = (stream) => { if (stream) stream.getTracks().forEach((t) => t.stop()); };
+
+  /* ---- the camera and microphone: asked once for the whole visit, not every round ----
+     Safari (also as an app on the home screen) and Firefox ask again for every getUserMedia once the earlier tracks
+     have stopped. So one stream serves every round of the visit: between rounds its tracks are switched off (nothing
+     records; browsers turn the camera light off for a switched-off camera). It is stopped for real only when the player
+     switches the camera or microphone off in Settings (trim), or when the browser ends it (an app that was in the
+     background a long time): then the next round asks once more. */
+  const shared = { stream: null, users: 0, trim: null }; // trim: kinds to stop once the round that uses them ends
+  const live = (stream, kind) => !!stream && stream.getTracks().some((t) => t.kind === kind && t.readyState === 'live');
+  /** The camera and/or microphone for a round: the stream already there when it has them, otherwise asked anew. */
+  function userMedia(cam, mic) {
+    const md = navigator.mediaDevices;
+    if ((!cam && !mic) || !md || !md.getUserMedia) return Promise.resolve(null);
+    const had = shared.stream;
+    const ready = had && (!cam || live(had, 'video')) && (!mic || live(had, 'audio'))
+      ? Promise.resolve(had)
+      : md.getUserMedia({
+        video: cam ? { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 24, max: 30 } } : false,
+        audio: mic ? { echoCancellation: true, noiseSuppression: true } : false,
+      }).then((st) => { if (shared.stream && shared.stream !== st && !shared.users) stopTracks(shared.stream); shared.stream = st; return st; });
+    return ready.then((st) => {
+      shared.users++;
+      // only what this round wants records: a camera that is there but not wanted now stays off
+      st.getTracks().forEach((t) => { t.enabled = t.kind === 'video' ? cam : mic; });
+      return st;
+    }, (e) => { console.warn('[Playdeck] clip: no camera or microphone', e && e.name); return null; });
+  }
+  /** A round is done with the stream: switched off until the next round takes it. */
+  function releaseMedia(stream) {
+    if (!stream) return;
+    if (stream !== shared.stream) return stopTracks(stream);
+    shared.users = Math.max(0, shared.users - 1);
+    if (shared.users) return;
+    stream.getTracks().forEach((t) => { t.enabled = false; });
+    const later = shared.trim || [];
+    shared.trim = null;
+    later.forEach((k) => trim(k === 'video' ? 'cam' : 'mic'));
+  }
+  /** Switched off for all games in Settings: the camera ('cam') or microphone ('mic') stops for real, once no round
+      uses it (a round that is going on keeps recording, as a setting counts from the next round). */
+  function trim(kind) {
+    const st = shared.stream, k = kind === 'cam' ? 'video' : 'audio';
+    if (!st) return;
+    if (shared.users) { shared.trim = (shared.trim || []).concat(k); return; }
+    st.getTracks().forEach((t) => { if (t.kind === k) t.stop(); });
+    if (!st.getTracks().some((t) => t.readyState === 'live')) shared.stream = null;
+  }
+  /** A permission asked in Settings serves the first round too, instead of asking once more there. */
+  function adopt(stream) {
+    if (shared.users || (shared.stream && shared.stream.getTracks().length >= stream.getTracks().length)) return stopTracks(stream);
+    if (shared.stream) stopTracks(shared.stream);
+    shared.stream = stream;
+    releaseMedia(stream);
+  }
+
   /** What a clip records besides the screen: the camera and the microphone (off by default) and the game's sounds (on).
       Set for all games in Settings (js/shell/settings.js) and, where a player wants it otherwise, per game in the game's
       settings (js/shell/view.js): 'clip:cam' and 'clip:cam:<game id>'. */
-  const DEF = { cam: false, mic: false, sound: true };
+  const DEF = { cam: false, mic: false, sound: true, badgeShow: true };
   const pick = (k) => (game) => {
     const own = game ? App.store.get('clip:' + k + ':' + (game.id || game), null) : null;
     return typeof own === 'boolean' ? own : App.store.get('clip:' + k, DEF[k]);
   };
-  const want = { cam: pick('cam'), mic: pick('mic'), sound: pick('sound'),
+  const want = { cam: pick('cam'), mic: pick('mic'), sound: pick('sound'), badgeShow: pick('badgeShow'),
     /** Sets the value for one game; the same value as for all games removes the exception. */
     set(k, game, v) { const id = 'clip:' + k + ':' + (game.id || game); if (v === App.store.get('clip:' + k, DEF[k])) App.store.del(id); else App.store.set(id, !!v); },
     /** Whether one game differs from all games. */
@@ -239,20 +294,14 @@
     window.addEventListener('keydown', onKey, true);
 
     /* ---- sound, microphone and camera: one recording next to the stage ---- */
-    let av = null; // { t0, t1, rec, chunks, bytes, type, cam, mic, sound, camEnd, micEnd, vt, mt, stopped, user, badge, src }
+    let av = null; // { t0, t1, rec, chunks, bytes, type, cam, mic, sound, vt, mt, stopped, user, badge, src }
     function startAv() {
       if (typeof MediaRecorder === 'undefined') return;
-      const cam = want.cam(game), mic = want.mic(game), md = navigator.mediaDevices;
-      const ask = (cam || mic) && md && md.getUserMedia
-        ? md.getUserMedia({
-          video: cam ? { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 24, max: 30 } } : false,
-          audio: mic ? { echoCancellation: true, noiseSuppression: true } : false,
-        }).catch((e) => { console.warn('[Playdeck] clip: no camera or microphone', e && e.name); return null; })
-        : Promise.resolve(null);
-      ask.then((user) => {
-        if (done) return stopTracks(user);
+      const cam = want.cam(game), mic = want.mic(game);
+      userMedia(cam, mic).then((user) => {
+        if (done) return releaseMedia(user);
         const tracks = [];
-        const vt = user && user.getVideoTracks()[0], mt = user && user.getAudioTracks()[0];
+        const vt = cam && user ? user.getVideoTracks()[0] : null, mt = mic && user ? user.getAudioTracks()[0] : null;
         if (vt) tracks.push(vt);
         // the game's sounds (when sound is on and they are wanted), mixed with the microphone; without WebAudio the microphone alone
         const sound = App.store.get('sound', true) && want.sound(game);
@@ -267,11 +316,11 @@
           } catch (_e) { dest = null; }
         }
         if (!dest && mt) tracks.push(mt);
-        if (!tracks.length) return stopTracks(user);
+        if (!tracks.length) return releaseMedia(user);
         try {
           const type = avType(!!vt);
           const rec = new MediaRecorder(new MediaStream(tracks), Object.assign(type ? { mimeType: type } : {}, { audioBitsPerSecond: mt ? 64000 : 32000 }, vt ? { videoBitsPerSecond: 400000 } : {}));
-          const x = { t0: now(), t1: null, rec, chunks: [], bytes: 0, type: rec.mimeType || type || (vt ? 'video/webm' : 'audio/webm'), cam: !!vt, mic: !!mt, sound: !!(sound && dest), camEnd: null, micEnd: null, vt, mt, user, a, dest, src, badge: null, stopped: null };
+          const x = { t0: now(), t1: null, rec, chunks: [], bytes: 0, type: rec.mimeType || type || (vt ? 'video/webm' : 'audio/webm'), cam: !!vt, mic: !!mt, sound: !!(sound && dest), vt, mt, user, a, dest, src, badge: null, stopped: null };
           x.stopped = new Promise((resolve) => { rec.onstop = resolve; rec.onerror = resolve; });
           rec.ondataavailable = (e) => {
             if (!e.data || !e.data.size) return;
@@ -283,59 +332,34 @@
           if (hiddenAt != null) rec.pause();
           av = x;
           wake(); // runs straight away where the player already tapped the page before
-          // the badge, unless the player chose not to see it (Settings: 'clip:badgeShow'); it records all the same
-          if ((x.cam || x.mic) && App.store.get('clip:badgeShow', true)) x.badge = badge(x);
+          // the badge, unless the player chose not to see it (Settings, or the game's settings: 'clip:badgeShow'); it records all the same
+          if ((x.cam || x.mic) && want.badgeShow(game)) x.badge = badge(x);
         } catch (e) {
           console.warn('[Playdeck] clip: sound not recorded', e);
-          stopTracks(user);
+          releaseMedia(user);
         }
       });
     }
-    /** Says on screen what records besides the screen: the camera (its own picture) and the microphone, each a button
-        that stops only that one for this round, and REC, which stops both. Dragged, it goes where the player puts it,
-        for every round after this one too ('clip:badge'). */
+    /** Says on screen what records besides the screen: the camera (its own picture), the microphone and REC. A tap
+        hides it for this round and stops nothing: the camera and microphone are switched off in Settings or in the
+        game's settings only. Dragged, it goes where the player puts it, for every round after this one too
+        ('clip:badge'). */
     function badge(x) {
       const h = App.h, T = App.T;
       const prev = x.cam ? h('video', { class: 'clip-rec-cam', muted: true, playsinline: true, autoplay: true, 'aria-hidden': 'true' }) : null;
       if (prev) { prev.muted = true; prev.srcObject = x.user; prev.play().catch(() => {}); }
-      const part = (cls, label, title, fn, ...kids) => h('button', { type: 'button', class: 'clip-rec-part ' + cls, title, 'aria-label': label, onclick: fn }, kids);
-      const camBtn = x.cam ? part('clip-rec-c', T('Camera records · tap to stop the camera', 'Camera neemt op · tik om de camera te stoppen'), T('Camera off', 'Camera uit'), () => stopCam(x), prev) : null;
-      const micBtn = x.mic ? part('clip-rec-m', T('Microphone records · tap to stop the microphone', 'Microfoon neemt op · tik om de microfoon te stoppen'), T('Microphone off', 'Microfoon uit'), () => stopMic(x), App.icon('mic')) : null;
-      const recBtn = part('clip-rec-r', T('Recording · tap to stop the camera and microphone', 'Neemt op · tik om camera en microfoon te stoppen'), T('Stop recording', 'Stop opname'), () => endAv(),
-        h('span', { class: 'clip-rec-dot', 'aria-hidden': 'true' }), h('span', { class: 'clip-rec-txt' }, T('REC', 'REC')));
-      const b = h('div', { class: 'clip-rec', role: 'group', 'aria-label': T('Recording', 'Opname') }, camBtn, micBtn, recBtn);
-      b._cam = camBtn;
-      b._mic = micBtn;
+      const what = x.cam && x.mic ? T('Camera and microphone record', 'Camera en microfoon nemen op') : x.cam ? T('Camera records', 'Camera neemt op') : T('Microphone records', 'Microfoon neemt op');
+      const b = h('button', { type: 'button', class: 'clip-rec', title: T('Hide', 'Verbergen'), 'aria-label': what + ' · ' + T('tap to hide, it records on', 'tik om te verbergen, hij neemt door'), onclick: () => {
+        b.remove();
+        if (x.badge === b) x.badge = null;
+        App.toast(T('Hidden; it records on. Switch the camera and microphone off in Settings or the game\'s settings.', 'Verborgen; hij neemt door. Camera en microfoon zet je uit in de instellingen, of die van het spel.'), 3600);
+      } },
+        prev ? h('span', { class: 'clip-rec-part clip-rec-c' }, prev) : null,
+        x.mic ? h('span', { class: 'clip-rec-part clip-rec-m', 'aria-hidden': 'true' }, App.icon('mic')) : null,
+        h('span', { class: 'clip-rec-part clip-rec-r', 'aria-hidden': 'true' }, h('span', { class: 'clip-rec-dot' }), h('span', { class: 'clip-rec-txt' }, T('REC', 'REC'))));
       document.body.appendChild(b);
       drag(b);
       return b;
-    }
-    /** Stops only the camera: the rest records on (its sound, the microphone). The replay knows from when (camEnd). */
-    function stopCam(x) {
-      if (!x.vt || x.camEnd != null) return;
-      x.camEnd = now();
-      x.vt.enabled = false;
-      try { x.vt.stop(); } catch (_e) { /* already stopped */ }
-      if (x.badge && x.badge._cam) { x.badge._cam.remove(); x.badge._cam = null; }
-      afterPart(x);
-    }
-    /** Stops only the microphone: the game sounds and the camera record on. */
-    function stopMic(x) {
-      if (!x.mt || x.micEnd != null) return;
-      x.micEnd = now();
-      x.mt.enabled = false;
-      try { if (x.src) x.src.disconnect(); } catch (_e) { /* not connected */ }
-      // a microphone in the recording itself (no WebAudio mix) stays a silent track, so the recording goes on
-      if (x.dest) try { x.mt.stop(); } catch (_e) { /* already stopped */ }
-      if (x.badge && x.badge._mic) { x.badge._mic.remove(); x.badge._mic = null; }
-      afterPart(x);
-    }
-    /** Once neither the camera nor the microphone records, the badge goes; without game sounds the recording ends. */
-    function afterPart(x) {
-      const camOn = x.cam && x.camEnd == null, micOn = x.mic && x.micEnd == null;
-      if (camOn || micOn) return;
-      if (!x.sound) return endAv();
-      if (x.badge) { x.badge.remove(); x.badge = null; }
     }
     function endAv() {
       const x = av;
@@ -344,7 +368,7 @@
       try { if (x.rec.state !== 'inactive') x.rec.stop(); } catch (_e) { /* already stopped */ }
       // the tracks end once the recorder has its last data, so nothing records after the badge is gone
       x.stopped.then(() => {
-        stopTracks(x.user);
+        releaseMedia(x.user);
         try { if (x.dest) x.a.out.disconnect(x.dest); } catch (_e) { /* not connected */ }
         try { if (x.src) x.src.disconnect(); } catch (_e) { /* not connected */ }
       });
@@ -399,7 +423,7 @@
       const meta = { id: info.id, g: game.id, t: Date.now(), d: Math.round(end / 1000), mode: session.mode, win: info.win, score: info.score, cut };
       if (x && x.cam) meta.cam = true;
       const body = { v: 2, w: Math.round(rect.width), h: Math.round(rect.height), cls: stage.className, style: stage.getAttribute('style') || '', f: frames, s: segs.map((s) => ({ t0: s.t0, t1: s.t1 })), i: inputs };
-      if (x) body.a = { t0: x.t0, t1: x.t1, cam: x.cam, mic: x.mic, camEnd: x.camEnd, micEnd: x.micEnd };
+      if (x) body.a = { t0: x.t0, t1: x.t1, cam: x.cam, mic: x.mic };
       const p = Promise.all(segs.map((s) => s.stopped).concat(x ? [x.stopped] : [])).then(() => pack(JSON.stringify(body))).then((html) => {
         // stored as ArrayBuffers: not every WebKit keeps Blobs in IndexedDB
         const blobs = [html.data, x && x.bytes ? new Blob(x.chunks) : null].concat(segs.map((s) => (s.bytes ? new Blob(s.chunks) : null)));
@@ -436,7 +460,7 @@
         const rect = stage.getBoundingClientRect();
         const body = { v: 2, w: Math.round(rect.width), h: Math.round(rect.height), cls: stage.className, style: stage.getAttribute('style') || '',
           f: frames.slice(), s: segs.map((s) => ({ t0: s.t0, t1: s.t1 == null ? at : s.t1 })), i: inputs.slice() };
-        if (x && x.bytes) body.a = { t0: x.t0, t1: x.t1 == null ? at : x.t1, cam: x.cam, mic: x.mic, camEnd: x.camEnd, micEnd: x.micEnd };
+        if (x && x.bytes) body.a = { t0: x.t0, t1: x.t1 == null ? at : x.t1, cam: x.cam, mic: x.mic };
         return {
           meta: { id: null, g: game.id, t: Date.now(), d: Math.round(end / 1000), mode: session.mode, win: null, score: null, live: true },
           body,
@@ -497,7 +521,7 @@
     const md = navigator.mediaDevices, T = App.T;
     if (!md || !md.getUserMedia) { App.toast(T("This browser can't record that.", 'Deze browser kan dat niet opnemen.')); return Promise.resolve(false); }
     return md.getUserMedia(kind === 'cam' ? { video: { facingMode: 'user' } } : { audio: true }).then((s) => {
-      stopTracks(s);
+      adopt(s);
       App.toast(kind === 'cam' ? T('Your next replays show your camera', 'Je volgende herhalingen tonen je camera') : T('Your next replays have your voice', 'Je volgende herhalingen hebben je stem'));
       return true;
     }, () => {
@@ -559,11 +583,12 @@
   }
 
   /** In a game's settings (S.openGameOptions, js/shell/view.js): what its replays record besides the screen, the camera,
-      the microphone and the game sounds, each as for all games (Settings) or otherwise for this game only. */
+      the microphone and the game sounds, and whether the REC badge shows, each as for all games (Settings) or otherwise
+      for this game only. */
   function rows(game) {
     const S = App.shell, T = App.T;
     if (!can(game) || !S.gsRow) return null;
-    const list = [['cam', 'camera', T('Camera', 'Camera'), want.cam], ['mic', 'mic', T('Microphone', 'Microfoon'), want.mic], ['sound', 'volume', T('Game sounds', 'Spelgeluiden'), want.sound]].map(([k, ic, label, get]) => {
+    const list = [['cam', 'camera', T('Camera', 'Camera'), want.cam], ['mic', 'mic', T('Microphone', 'Microfoon'), want.mic], ['sound', 'volume', T('Game sounds', 'Spelgeluiden'), want.sound], ['badgeShow', 'eye', T('REC badge', 'REC-knopje'), want.badgeShow]].map(([k, ic, label, get]) => {
       const sub = () => (want.own(k, game) ? T('Only for this game', 'Alleen bij dit spel') : T('As for all games', 'Zoals bij alle spellen'));
       const row = S.gsRow({ icon: ic, cls: 'gs-rec-' + k, label, sub: sub(), pressed: get(game), onclick: () => {
         const on = !get(game);
@@ -572,7 +597,7 @@
           row.setAttribute('aria-pressed', String(get(game)));
           row.querySelector('.gs-rl small').textContent = sub();
         };
-        if (on && k !== 'sound') ask(k).then((ok) => ok && set());
+        if (on && (k === 'cam' || k === 'mic')) ask(k).then((ok) => ok && set());
         else set();
       } });
       return row;
@@ -587,6 +612,7 @@
     want,
     can,
     ask,
+    trim,
     rows,
     list,
     get: (id) => list().find((x) => x.id === id) || null,

@@ -426,13 +426,12 @@ svg { display: block; }
 #toasts { position: fixed; left: 12px; right: 12px; bottom: calc(24px + var(--safe-b)); z-index: 200; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
 .toast { background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 520; box-shadow: var(--shadow-lg); animation: sheet .25s var(--ease); max-width: min(520px, 100%); text-align: center; text-wrap: pretty; }
 .toast.has-action { display: flex; align-items: center; gap: 12px; text-align: left; pointer-events: auto; padding: 8px 8px 8px 16px; }
-/* a replay records the camera or microphone (js/core/clip.js): always visible while it does. Its camera, microphone and
-   REC are each a button (stops that one, REC both); the whole badge can be dragged anywhere and stays there. */
-.clip-rec { position: fixed; left: calc(12px + var(--safe-l, 0px)); bottom: calc(14px + var(--safe-b)); z-index: 90; display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; border: 2px solid var(--edge); background: var(--surface); color: var(--ink); box-shadow: var(--toy); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+/* a replay records the camera or microphone (js/core/clip.js): visible while it does, unless hidden in Settings. A tap
+   hides it for that round (it records on); it can be dragged anywhere and stays there. */
+.clip-rec { position: fixed; left: calc(12px + var(--safe-l, 0px)); bottom: calc(14px + var(--safe-b)); z-index: 90; display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; border: 2px solid var(--edge); background: var(--surface); color: var(--ink); box-shadow: var(--toy); font: inherit; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
 .clip-rec.dragging { cursor: grabbing; box-shadow: var(--shadow-lg); transform: scale(1.04); }
 .clip-rec-part { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 32px; height: 32px; padding: 0; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 11.5px; font-weight: 800; letter-spacing: .04em; cursor: inherit; touch-action: none; }
-.clip-rec-part:hover { background: var(--surface-2); }
-.clip-rec-part:focus-visible { outline: 3px solid var(--focus, var(--hi)); outline-offset: 1px; }
+.clip-rec:focus-visible { outline: 3px solid var(--focus, var(--hi)); outline-offset: 2px; }
 .clip-rec-c { width: 32px; height: 32px; }
 .clip-rec-m svg { width: 17px; height: 17px; }
 .clip-rec-r { padding: 0 9px 0 5px; }

@@ -11,7 +11,8 @@
       that is refused. */
   const mediaToggle = (k, kind) => {
     const i = h('input', { type: 'checkbox', checked: store.get(k, false), onchange: () => {
-      if (!i.checked) return store.set(k, false);
+      // off: the camera or microphone that stayed ready between rounds stops (js/core/clip.js)
+      if (!i.checked) { store.set(k, false); if (App.clips && App.clips.trim) App.clips.trim(kind); return; }
       i.disabled = true;
       App.loadScript('js/core/clip.js').then(() => (App.clips ? App.clips.ask(kind) : false)).then((ok) => { i.checked = ok; store.set(k, ok); i.disabled = false; });
     } });
@@ -319,7 +320,7 @@
         row(T('Camera in replays', 'Camera in herhalingen'), T('Films you while you play; stays on this device', 'Filmt jou terwijl je speelt; blijft op dit toestel'), mediaToggle('clip:cam', 'cam')),
         row(T('Microphone in replays', 'Microfoon in herhalingen'), T('Records your voice with the game sounds; stays on this device', 'Neemt je stem op met de spelgeluiden; blijft op dit toestel'), mediaToggle('clip:mic', 'mic')),
         row(T('Game sounds in replays', 'Spelgeluiden in herhalingen'), T('Each game can differ: its own settings, under the gear', 'Per spel anders te kiezen: bij de instellingen van het spel, onder het tandwiel'), toggle('clip:sound', true)),
-        row(T('Show the REC badge', 'Toon het REC-knopje'), T('While the camera or microphone records; it records without it too', 'Terwijl de camera of microfoon opneemt; zonder neemt hij ook op'), toggle('clip:badgeShow', true)),
+        row(T('Show the REC badge', 'Toon het REC-knopje'), T('While the camera or microphone records; it records without it too. Per game under the gear', 'Terwijl de camera of microfoon opneemt; zonder neemt hij ook op. Per spel onder het tandwiel'), toggle('clip:badgeShow', true)),
       ], 'replays'),
       S.displayRows ? group(T('Accessibility and display', 'Toegankelijkheid en weergave'), S.displayRows(), 'display') : null,
       group(T('App', 'App'), [

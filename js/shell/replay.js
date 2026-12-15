@@ -555,7 +555,7 @@
         if (!m.paused) m.pause();
         if (on && Math.abs(m.currentTime - want) > 0.04 && !m.seeking) seekEl(m, want);
       }
-      // the camera that was switched off during the round (the badge, js/core/clip.js) shows as off from then
+      // a camera switched off during the round (clips of an earlier version could) shows as off from then
       if (m === avEl && cam) wrap.classList.toggle('rp-camoff', !on || (A.camEnd != null && rt >= A.camEnd));
     }
 
@@ -826,7 +826,7 @@
         })) : S.placeholder({ big: true, art: 'play', color: '#EE8E33', title: T('No replays yet', 'Nog geen herhalingen'), text: T('Finish a game and you can watch it again here.', 'Speel een potje uit en je kunt het hier terugkijken.'),
           actions: h('button', { class: 'btn primary', onclick: () => S.go('#/') }, icon('play'), T('Pick a game', 'Kies een spel')) }),
         h('p', { class: 'pg-note' }, T('The last 5 games per game are kept on this device.', 'Van elk spel worden de laatste 5 potjes op dit toestel bewaard.')),
-      ]);
+      ], { back: () => S.go('#/profile') }); // found under Me (js/shell/screens.js)
     };
     draw();
   }
