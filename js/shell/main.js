@@ -285,14 +285,28 @@
   };
   const typing = () => document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
   const calmNow = () => calmAt(location.hash) && !S.current() && !S.welcome.active() && !document.querySelector('.modal-bg') && !typing();
+  /** Reloads into the new version; the page that opens says so (updated() below). */
+  const apply = () => {
+    try { sessionStorage.setItem('pd-updated', '1'); } catch (_err) { /* no sessionStorage: no message after the reload */ }
+    location.reload();
+  };
   /** Loads the new version now; at most once a minute, so a version that doesn't take can never keep reloading. */
   const reload = () => {
     try {
       if (Date.now() - (+sessionStorage.getItem('pd-update-reload') || 0) < 60000) return false;
       sessionStorage.setItem('pd-update-reload', String(Date.now()));
     } catch (_err) { /* no sessionStorage: reload anyway */ }
-    location.reload();
+    apply();
     return true;
+  };
+  /** Opened by an update (apply): a message with a link to the changelog, also after a reload nobody saw coming. */
+  const updated = () => {
+    try {
+      if (!sessionStorage.getItem('pd-updated')) return;
+      sessionStorage.removeItem('pd-updated');
+    } catch (_err) { return; }
+    App.toast(T('Playdeck has been updated. See what changed.', 'Playdeck is bijgewerkt. Zie hier wat er veranderd is.'), 10000,
+      { label: T("What's new", 'Wat is nieuw'), run: () => S.go('#/changelog') });
   };
   const announce = () => {
     if (pending) return;
@@ -300,7 +314,7 @@
     window.dispatchEvent(new Event('pd-update')); // Settings shows its Update button (settings.js)
     // nobody tapped yet (just started or back in view), or the app is in the background: load it straight away
     if ((!touched || document.visibilityState === 'hidden') && calmNow() && reload()) return;
-    App.toast(T('A new version is ready.', 'Er staat een nieuwe versie klaar.'), Infinity, { label: T('Update', 'Bijwerken'), run: () => location.reload() });
+    App.toast(T('A new version is ready.', 'Er staat een nieuwe versie klaar.'), Infinity, { label: T('Update', 'Bijwerken'), run: apply });
     S.render();
   };
   /** A new worker: announce it once it is installed (sw.js activates it right after). Not the first install. */
@@ -331,6 +345,8 @@
       }
       return nw.state === 'redundant' && !pending ? 'current' : 'new';
     },
+    /** Loads the new version now (the Update buttons). */
+    apply,
     /** On the way to another screen (route() above): load a waiting version there if that screen is calm. */
     atRoute: () => pending && calmAt(location.hash) && !document.querySelector('.modal-bg') && reload(),
   };
@@ -360,6 +376,7 @@
     addEventListener('online', () => quietCheck(60000));
     setInterval(() => { if (document.visibilityState === 'visible') quietCheck(25 * 60000); }, 30 * 60000);
     window.addEventListener('load', () => {
+      setTimeout(updated, 600); // after the start screen has settled
       // updateViaCache 'none': the scripts sw.js imports are checked too, never taken from the browser's HTTP cache
       navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => {
         reg = r;

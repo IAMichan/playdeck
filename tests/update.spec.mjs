@@ -25,6 +25,13 @@ test('a new version found before the first tap loads by itself', async ({ page }
   await release(page);
   await expect.poll(() => oldPage(page), { timeout: 30_000 }).toBe(false);
   await expect(page.locator('#app .topbar')).toBeVisible();
+  // the new page says it was updated, with a link to the changelog
+  const done = page.locator('.toast.has-action');
+  await expect(done).toBeVisible();
+  await done.locator('.toast-btn').click();
+  await expect(page).toHaveURL(/#\/changelog$/);
+  await page.reload();
+  await expect(page.locator('.toast.has-action')).toHaveCount(0); // once, not on every start
 });
 
 test('during a game the update waits, and loads on the way to the home screen', async ({ page }) => {
