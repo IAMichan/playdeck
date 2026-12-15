@@ -76,8 +76,8 @@
     eye: '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
     rewind: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 3.5v4h4"/><path d="M10.5 9.3v5.4l4.3-2.7z"/>',
-    // a referee in a striped shirt, with a yellow and a red card over it: the referee who looks back (js/shell/replay.js)
-    referee: '<circle cx="10" cy="6" r="2.8"/><path d="M3.5 21v-3.6a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5V21z"/><path d="M8.2 12.6V21M11.8 12.6V21"/><rect x="14" y="12.4" width="4.6" height="6.6" rx=".9" transform="rotate(-12 16.3 15.7)" fill="#F2C641" stroke-width="1.5"/><rect x="17" y="13.6" width="4.6" height="6.6" rx=".9" transform="rotate(10 19.3 16.9)" fill="#D6453D" stroke-width="1.5"/>',
+    // a screen that rewinds, with a yellow card over its corner: the referee who looks back (js/shell/replay.js)
+    referee: '<rect x="2.5" y="4.5" width="17" height="12" rx="2"/><path d="M11 16.5v3.5M7.5 20h7"/><path d="M10.5 8L7 10.5l3.5 2.5zM14 8l-3.5 2.5L14 13z" fill="currentColor"/><rect x="16" y="1.5" width="6" height="8" rx="1.1" transform="rotate(12 19 5.5)" fill="#F2C641"/>',
     search2: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
     arrowR: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
