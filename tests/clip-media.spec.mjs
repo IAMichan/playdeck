@@ -91,3 +91,54 @@ test('per game: camera off for one game only, while it stays on for the others @
   await expect.poll(() => page.evaluate(() => App.store.get('clip:cam:lights-out', null))).toBe(null);
   expect(errors).toEqual([]);
 });
+
+test('the badge: camera and microphone each stop on their own, and it can be dragged anywhere @chromium-only', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'a fake camera is available in Chromium');
+  const errors = watchErrors(page);
+  await skipIntros(page);
+  await page.addInitScript(() => { localStorage.setItem('playdeck:clip:cam', 'true'); localStorage.setItem('playdeck:clip:mic', 'true'); });
+  await page.goto('./#/lights-out');
+  const cells = page.locator('.stage .lo button:enabled');
+  await cells.first().waitFor();
+  const badge = page.locator('.clip-rec');
+  await expect(badge.getByRole('button', { name: /Camera records/ })).toBeVisible();
+  await expect(badge.getByRole('button', { name: /Microphone records/ })).toBeVisible();
+  await expect(badge.getByRole('button', { name: /^Recording/ })).toBeVisible();
+
+  // dragged somewhere else: it stays there, and the drag stops nothing
+  const box = await badge.boundingBox();
+  await page.mouse.move(box.x + box.width - 12, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 120, box.y - 200, { steps: 8 });
+  await page.mouse.up();
+  const moved = await badge.boundingBox();
+  expect(moved.y).toBeLessThan(box.y - 150);
+  await expect(badge.getByRole('button', { name: /Microphone records/ })).toBeVisible();
+  const spot = await page.evaluate(() => App.store.get('clip:badge'));
+  expect(spot.y).toBeGreaterThan(0);
+
+  for (let k = 0; k < 2; k++) { await cells.nth(k * 3).click(); await page.waitForTimeout(400); }
+  // the microphone alone: the camera records on
+  await badge.getByRole('button', { name: /Microphone records/ }).click();
+  await expect(badge.getByRole('button', { name: /Microphone records/ })).toHaveCount(0);
+  await expect(badge.getByRole('button', { name: /Camera records/ })).toBeVisible();
+  await page.waitForTimeout(600);
+  // then the camera: nothing records the player any more, the badge goes, the game sounds record on
+  await badge.getByRole('button', { name: /Camera records/ }).click();
+  await expect(badge).toHaveCount(0);
+  await cells.nth(1).click();
+  await page.waitForTimeout(800);
+  await finishRound(page);
+  const a = await page.evaluate(() => App.clips.load(App.clips.list()[0].id).then((c) => Object.assign({ size: c.av ? c.av.size : 0 }, c.body.a)));
+  expect(a.micEnd).toBeGreaterThan(0);
+  expect(a.camEnd).toBeGreaterThan(a.micEnd);
+  expect(a.t1).toBeGreaterThan(a.camEnd); // the recording went on after both
+  expect(a.size).toBeGreaterThan(1000);
+
+  // the next round: the badge comes back at the same spot
+  await page.goto('./#/snake');
+  await expect(badge).toBeVisible();
+  const again = await badge.boundingBox();
+  expect(Math.abs(again.y - moved.y)).toBeLessThan(30);
+  expect(errors).toEqual([]);
+});
