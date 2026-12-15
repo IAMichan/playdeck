@@ -337,6 +337,7 @@
         h('div', { class: 'pf-row-main' }, h('b', null, App.byId[id].name), h('small', null, x.wins + T(' won', ' gewonnen'))),
         h('span', { class: 'pf-row-n' }, x.played + '×'))),
         h('button', { class: 'btn sm st-all', onclick: () => { S.statsBack = '#/profile'; S.go('#/stats'); } }, icon('chart'), T('Statistics for every game', 'Statistieken van elk spel')))) : null,
+      replaysSec(), // your saved replays (#/replay, js/shell/replay.js)
       stickerSec(), // js/shell/stickers.js
       S.seasonCard ? section(T('Season', 'Seizoen'), S.seasonCard()) : null, // js/shell/event.js
       App.cloud && App.cloud.available() ? section('Account', S.cloudCard()) : null,
@@ -351,6 +352,16 @@
       rivals.length ? section(T('Rivals', 'Rivalen'), h('div', { class: 'rivals' }, rivals.map(([name, r]) => h('div', { class: 'rival' },
         h('b', null, name), h('span', { class: 'rv-score ' + (r.w > r.l ? 'win' : r.w < r.l ? 'lose' : '') }, r.w + ' – ' + r.l), h('small', null, Object.keys(r.games).map((g) => (App.byId[g] || {}).name).filter(Boolean).join(', ')))))) : null,
     ];
+  }
+
+  /** Your replays: board games (App.replays) and every other game (App.clips), all on this device. */
+  function replaysSec() {
+    const n = (App.replays ? App.replays.list().length : 0) + (App.clips ? App.clips.list().length : 0);
+    return section(T('Replays', 'Herhalingen'), h('button', { class: 'gr-row pf-replays', onclick: () => S.go('#/replay') },
+      S.art('play', 'gr-ic'),
+      h('div', { class: 'gr-main' }, h('b', null, T('Watch your games again', 'Kijk je potjes terug')),
+        h('small', null, n === 1 ? T('1 game saved on this device', '1 potje bewaard op dit toestel') : n ? T(`${n} games saved on this device`, `${n} potjes bewaard op dit toestel`) : T('Nothing saved yet', 'Nog niets bewaard'))),
+      icon('arrowR')));
   }
 
   /** The sticker book on the profile: its card, filled in once js/shell/stickers.js is in (loaded while idle). */
