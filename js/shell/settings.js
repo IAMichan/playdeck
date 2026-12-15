@@ -11,7 +11,8 @@
       that is refused. */
   const mediaToggle = (k, kind) => {
     const i = h('input', { type: 'checkbox', checked: store.get(k, false), onchange: () => {
-      if (!i.checked) return store.set(k, false);
+      // off: the camera or microphone that stayed ready between rounds stops (js/core/clip.js)
+      if (!i.checked) { store.set(k, false); if (App.clips && App.clips.trim) App.clips.trim(kind); return; }
       i.disabled = true;
       App.loadScript('js/core/clip.js').then(() => (App.clips ? App.clips.ask(kind) : false)).then((ok) => { i.checked = ok; store.set(k, ok); i.disabled = false; });
     } });

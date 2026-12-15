@@ -45,24 +45,18 @@
   };
   const stopTracks = (stream) => { if (stream) stream.getTracks().forEach((t) => t.stop()); };
 
-  /* ---- the camera and microphone: asked once a visit, not every round ----
+  /* ---- the camera and microphone: asked once for the whole visit, not every round ----
      Safari (also as an app on the home screen) and Firefox ask again for every getUserMedia once the earlier tracks
-     have stopped. So one stream serves round after round: between rounds its tracks are switched off (nothing records;
-     browsers turn the camera light off for a switched-off camera), and only after KEEP without a round, or when the
-     app goes to the background, is it stopped for real. */
-  const KEEP = 90 * 1000;
-  const shared = { stream: null, users: 0, timer: null };
+     have stopped. So one stream serves every round of the visit: between rounds its tracks are switched off (nothing
+     records; browsers turn the camera light off for a switched-off camera). It is stopped for real only when the player
+     switches the camera or microphone off in Settings (trim), or when the browser ends it (an app that was in the
+     background a long time): then the next round asks once more. */
+  const shared = { stream: null, users: 0, trim: null }; // trim: kinds to stop once the round that uses them ends
   const live = (stream, kind) => !!stream && stream.getTracks().some((t) => t.kind === kind && t.readyState === 'live');
-  function dropShared() {
-    clearTimeout(shared.timer);
-    stopTracks(shared.stream);
-    shared.stream = null;
-  }
   /** The camera and/or microphone for a round: the stream already there when it has them, otherwise asked anew. */
   function userMedia(cam, mic) {
     const md = navigator.mediaDevices;
     if ((!cam && !mic) || !md || !md.getUserMedia) return Promise.resolve(null);
-    clearTimeout(shared.timer);
     const had = shared.stream;
     const ready = had && (!cam || live(had, 'video')) && (!mic || live(had, 'audio'))
       ? Promise.resolve(had)
@@ -77,15 +71,25 @@
       return st;
     }, (e) => { console.warn('[Playdeck] clip: no camera or microphone', e && e.name); return null; });
   }
-  /** A round is done with the stream: off for now, stopped after KEEP unless the next round takes it. */
+  /** A round is done with the stream: switched off until the next round takes it. */
   function releaseMedia(stream) {
     if (!stream) return;
     if (stream !== shared.stream) return stopTracks(stream);
     shared.users = Math.max(0, shared.users - 1);
     if (shared.users) return;
     stream.getTracks().forEach((t) => { t.enabled = false; });
-    clearTimeout(shared.timer);
-    shared.timer = setTimeout(dropShared, KEEP);
+    const later = shared.trim || [];
+    shared.trim = null;
+    later.forEach((k) => trim(k === 'video' ? 'cam' : 'mic'));
+  }
+  /** Switched off for all games in Settings: the camera ('cam') or microphone ('mic') stops for real, once no round
+      uses it (a round that is going on keeps recording, as a setting counts from the next round). */
+  function trim(kind) {
+    const st = shared.stream, k = kind === 'cam' ? 'video' : 'audio';
+    if (!st) return;
+    if (shared.users) { shared.trim = (shared.trim || []).concat(k); return; }
+    st.getTracks().forEach((t) => { if (t.kind === k) t.stop(); });
+    if (!st.getTracks().some((t) => t.readyState === 'live')) shared.stream = null;
   }
   /** A permission asked in Settings serves the first round too, instead of asking once more there. */
   function adopt(stream) {
@@ -94,7 +98,7 @@
     shared.stream = stream;
     releaseMedia(stream);
   }
-  document.addEventListener('visibilitychange', () => { if (document.hidden && shared.stream && !shared.users) dropShared(); });
+
   /** What a clip records besides the screen: the camera and the microphone (off by default) and the game's sounds (on).
       Set for all games in Settings (js/shell/settings.js) and, where a player wants it otherwise, per game in the game's
       settings (js/shell/view.js): 'clip:cam' and 'clip:cam:<game id>'. */
@@ -608,6 +612,7 @@
     want,
     can,
     ask,
+    trim,
     rows,
     list,
     get: (id) => list().find((x) => x.id === id) || null,

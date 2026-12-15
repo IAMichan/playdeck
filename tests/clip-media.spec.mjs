@@ -225,3 +225,27 @@ test('the REC badge per game: hidden for one game only, under the gear @chromium
   await expect(page.locator('.clip-rec')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('the camera stays ready for the whole visit, and stops for real when switched off in Settings @chromium-only', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'a fake camera is available in Chromium');
+  const errors = watchErrors(page);
+  await skipIntros(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('playdeck:clip:cam', 'true');
+    window.__streams = [];
+    const md = navigator.mediaDevices, orig = md.getUserMedia.bind(md);
+    md.getUserMedia = (c) => orig(c).then((s) => (window.__streams.push(s), s));
+  });
+  await page.goto('./#/lights-out');
+  await page.locator('.stage .lo button:enabled').first().waitFor();
+  await expect(page.locator('.clip-rec')).toBeVisible();
+  // away from the game, and in the background: switched off, still there
+  await page.goto('./#/');
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect.poll(() => page.evaluate(() => window.__streams[0].getVideoTracks()[0].readyState + ':' + window.__streams[0].getVideoTracks()[0].enabled)).toBe('live:false');
+  // switched off in Settings: stopped for real
+  await page.goto('./#/settings');
+  await page.locator('.settings-row', { hasText: 'Camera in replays' }).locator('label.toggle').click();
+  await expect.poll(() => page.evaluate(() => window.__streams[0].getVideoTracks()[0].readyState)).toBe('ended');
+  expect(errors).toEqual([]);
+});
