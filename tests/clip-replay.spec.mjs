@@ -100,7 +100,7 @@ test('the referee: during a round, look back with the game paused, then play on'
   await cells.first().waitFor();
   await page.waitForFunction(() => !!window.App.clips);
   for (let k = 0; k < 3; k++) { await cells.nth(k * 2).click(); await page.waitForTimeout(250); }
-  await page.getByRole('button', { name: 'Look back at what just happened' }).click();
+  await page.getByRole('button', { name: 'Referee: look back at what just happened' }).click();
   const modal = page.locator('.rf-modal');
   await expect(modal).toBeVisible();
   await expect(modal).toContainText('the game is paused');
@@ -125,7 +125,7 @@ test('the referee pauses a canvas game loop and plays its video so far @chromium
   await page.locator('.stage canvas').first().waitFor();
   await page.waitForFunction(() => !!window.App.clips);
   await page.waitForTimeout(2500);
-  await page.getByRole('button', { name: 'Look back at what just happened' }).click();
+  await page.getByRole('button', { name: 'Referee: look back at what just happened' }).click();
   const modal = page.locator('.rf-modal');
   await expect(modal.locator('.rp-clip video')).toHaveCount(1);
   await expect.poll(() => page.evaluate(() => +document.querySelector('.rf-modal .rp-player').dataset.time || 0), { timeout: 8000 }).toBeGreaterThan(500);
@@ -142,7 +142,7 @@ test('the referee of a board game shows the moves so far', async ({ page }) => {
   await page.waitForFunction(() => !!(App.shell.current() && App.shell.current().ctx.referee));
   await page.locator('.ttt.board button').first().click();
   await page.waitForFunction(() => App.shell.current().ctx.referee().m.length > 0);
-  await page.getByRole('button', { name: 'Look back at what just happened' }).click();
+  await page.getByRole('button', { name: 'Referee: look back at what just happened' }).click();
   const modal = page.locator('.rf-modal');
   await expect(modal.locator('.rp-board')).toBeVisible();
   await expect(modal.locator('.rp-actions')).toHaveCount(0);

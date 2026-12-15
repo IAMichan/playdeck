@@ -112,7 +112,7 @@
       S.syncChip(true),
       S.assistButtons ? S.assistButtons(game, session) : null, // Undo and Hint (js/shell/assist.js)
       // look back at what just happened, like a referee (S.openReferee in js/shell/view.js)
-      S.refereeFor && S.refereeFor(game, session) ? h('button', { class: 'icon-btn tb-referee', title: T('Look back', 'Terugkijken'), 'aria-label': T('Look back at what just happened', 'Terugkijken wat er net gebeurde'), 'aria-haspopup': 'dialog', onclick: () => S.openReferee() }, icon('referee')) : null,
+      S.refereeFor && S.refereeFor(game, session) ? h('button', { class: 'icon-btn tb-referee', title: T('Referee', 'Scheidsrechter'), 'aria-label': T('Referee: look back at what just happened', 'Scheidsrechter: terugkijken wat er net gebeurde'), 'aria-haspopup': 'dialog', onclick: () => S.openReferee() }, icon('referee')) : null,
       S.wakeBtn ? S.wakeBtn() : null,
       S.fullscreenBtn ? S.fullscreenBtn() : null,
       h('button', { class: 'icon-btn', title: T('How to play', 'Uitleg'), 'aria-label': T('How to play', 'Uitleg'), onclick: () => S.openHelp(game) }, icon('help')),
