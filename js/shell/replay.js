@@ -802,6 +802,13 @@
 
   const when = (t) => (t ? new Date(t).toLocaleString(App.locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
   function list(root) {
+    // deleting can't be undone, so ask first
+    const confirmDelete = (name, remove) => App.modal((close) => [
+      h('h2', null, T('Delete this replay?', 'Deze herhaling verwijderen?')),
+      h('p', { class: 'sub' }, T(`The replay of ${name} is removed from this device. This can't be undone.`, `De herhaling van ${name} verdwijnt van dit toestel. Dit kun je niet ongedaan maken.`)),
+      h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: close }, T('Cancel', 'Annuleren')),
+        h('button', { class: 'btn danger', onclick: () => { close(); remove(); draw(); } }, T('Delete', 'Verwijderen'))),
+    ]);
     const draw = () => {
       // board games (moves) and every other game (clips), newest first
       const clips = App.clips ? App.clips.list().map((c) => Object.assign({ clip: true }, c)) : [];
@@ -816,13 +823,13 @@
             return h('div', { class: 'rp-item' },
               S.gameIcon(g, 'sm'),
               h('button', { class: 'rp-open', onclick: () => S.go('#/replay/clip/' + r.id) }, h('b', null, g.name), h('small', null, [res, sc, clock((r.d || 0) * 1000), when(r.t)].filter(Boolean).join(' · '))),
-              h('button', { class: 'icon-btn', 'aria-label': T('Delete', 'Verwijder'), title: T('Delete', 'Verwijder'), onclick: () => { App.clips.remove(r.id); draw(); } }, icon('x')));
+              h('button', { class: 'icon-btn', 'aria-label': T('Delete', 'Verwijder'), title: T('Delete', 'Verwijder'), onclick: () => confirmDelete(g.name, () => App.clips.remove(r.id)) }, icon('x')));
           }
           const w = r.w != null && r.w >= 0 && r.p[r.w] ? r.p[r.w].n + T(' won', ' won') : r.w === -1 ? T('Draw', 'Gelijkspel') : '';
           return h('div', { class: 'rp-item' },
             S.gameIcon(g, 'sm'),
             h('button', { class: 'rp-open', onclick: () => S.go('#/replay/local/' + r.id) }, h('b', null, g.name), h('small', null, r.p.map((p) => p.a + ' ' + p.n).join(T(' vs ', ' tegen '))), h('small', null, [w, T(`${r.m.length} moves`, `${r.m.length} zetten`), when(r.t)].filter(Boolean).join(' · '))),
-            h('button', { class: 'icon-btn', 'aria-label': T('Delete', 'Verwijder'), title: T('Delete', 'Verwijder'), onclick: () => { App.replays.remove(r.id); draw(); } }, icon('x')));
+            h('button', { class: 'icon-btn', 'aria-label': T('Delete', 'Verwijder'), title: T('Delete', 'Verwijder'), onclick: () => confirmDelete(g.name, () => App.replays.remove(r.id)) }, icon('x')));
         })) : S.placeholder({ big: true, art: 'play', color: '#EE8E33', title: T('No replays yet', 'Nog geen herhalingen'), text: T('Finish a game and you can watch it again here.', 'Speel een potje uit en je kunt het hier terugkijken.'),
           actions: h('button', { class: 'btn primary', onclick: () => S.go('#/') }, icon('play'), T('Pick a game', 'Kies een spel')) }),
         h('p', { class: 'pg-note' }, T('The last 5 games per game are kept on this device.', 'Van elk spel worden de laatste 5 potjes op dit toestel bewaard.')),
