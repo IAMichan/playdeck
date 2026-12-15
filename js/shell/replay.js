@@ -741,8 +741,8 @@
     const rec = cur.clip ? cur.clip() : null;
     const moves = ctx.referee ? ctx.referee() : null;
     const def = moves && App.turnbased.def(game.id);
-    if (moves && !moves.m.length) return App.toast(T('No moves yet to look back at.', 'Nog geen zetten om terug te kijken.'));
-    if (!rec && !def) return App.toast(T('Nothing recorded yet to look back at.', 'Nog niets opgenomen om terug te kijken.'));
+    if (moves && !moves.m.length) return App.toast(T('No moves yet: the referee has nothing to judge.', 'Nog geen zetten: de scheidsrechter heeft niks te beoordelen.'));
+    if (!rec && !def) return App.toast(T("The referee hasn't seen anything yet. Play on a bit first!", 'De scheidsrechter heeft nog niks gezien. Speel eerst even verder!'));
     const holds = !/^(nearby|online|race)$/.test(session.mode);
     if (holds) ctx.hold(true);
     if (rec) rec.hold(true);
@@ -774,7 +774,7 @@
     rec.peek().then((c) => {
       if (closed) return;
       box.removeAttribute('aria-busy');
-      if (!c) return box.replaceChildren(h('p', { class: 'empty' }, T('Nothing recorded yet to look back at.', 'Nog niets opgenomen om terug te kijken.')));
+      if (!c) return box.replaceChildren(h('p', { class: 'empty' }, T("The referee hasn't seen anything yet. Play on a bit first!", 'De scheidsrechter heeft nog niks gezien. Speel eerst even verder!')));
       player = clipPlayer(game, c, { back: REF_BACK, fit: true });
       box.replaceChildren(player.el);
     });
