@@ -243,15 +243,22 @@
 
   /* Teams: fun default names, an emoji and a palette colour (CSS variable). */
   const TEAMS = [
-    { name: T('Red Foxes', 'Rode Vossen'), emoji: '🦊', color: 'var(--p-red)' },
-    { name: T('Blue Whales', 'Blauwe Walvissen'), emoji: '🐳', color: 'var(--p-blue)' },
-    { name: T('Green Frogs', 'Groene Kikkers'), emoji: '🐸', color: 'var(--p-green)' },
-    { name: T('Yellow Bees', 'Gele Bijen'), emoji: '🐝', color: 'var(--p-yellow)' },
-    { name: T('Purple Unicorns', 'Paarse Eenhoorns'), emoji: '🦄', color: 'var(--p-purple)' },
-    { name: T('Orange Tigers', 'Oranje Tijgers'), emoji: '🐯', color: 'var(--p-orange)' },
-    { name: T('Pink Octopuses', 'Roze Octopussen'), emoji: '🐙', color: 'var(--p-pink)' },
-    { name: T('Teal Turtles', 'Turquoise Schildpadden'), emoji: '🐢', color: 'var(--p-teal)' },
+    { name: T('Red Foxes', 'Rode Vossen'), emoji: '🦊', color: 'var(--p-red)', hue: 'red' },
+    { name: T('Blue Whales', 'Blauwe Walvissen'), emoji: '🐳', color: 'var(--p-blue)', hue: 'blue' },
+    { name: T('Green Frogs', 'Groene Kikkers'), emoji: '🐸', color: 'var(--p-green)', hue: 'green' },
+    { name: T('Yellow Bees', 'Gele Bijen'), emoji: '🐝', color: 'var(--p-yellow)', hue: 'yellow' },
+    { name: T('Purple Unicorns', 'Paarse Eenhoorns'), emoji: '🦄', color: 'var(--p-purple)', hue: 'purple' },
+    { name: T('Orange Tigers', 'Oranje Tijgers'), emoji: '🐯', color: 'var(--p-orange)', hue: 'orange' },
+    { name: T('Pink Octopuses', 'Roze Octopussen'), emoji: '🐙', color: 'var(--p-pink)', hue: 'pink' },
+    { name: T('Teal Turtles', 'Turquoise Schildpadden'), emoji: '🐢', color: 'var(--p-teal)', hue: 'teal' },
   ];
+  /* Colours to pick for a team (the palette), with a name for screen readers. */
+  const COLORS = [
+    ['red', T('Red', 'Rood')], ['orange', T('Orange', 'Oranje')], ['yellow', T('Yellow', 'Geel')], ['green', T('Green', 'Groen')],
+    ['teal', T('Teal', 'Turquoise')], ['blue', T('Blue', 'Blauw')], ['purple', T('Purple', 'Paars')], ['pink', T('Pink', 'Roze')],
+  ];
+  const colorVar = (k) => `var(--p-${k})`;
+  const isColor = (k) => COLORS.some((c) => c[0] === k);
   const clean = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, 24);
   /* Icons to pick for a team, or type your own emoji. */
   const EMOJIS = ['🦊', '🐳', '🐸', '🐝', '🦁', '🐼', '🐯', '🐙', '🦄', '🐧', '🦖', '🐢', '🦉', '🐨', '🦈', '🐞',
@@ -309,6 +316,11 @@
   .expl-egrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 4px; }
   .expl-egrid button { height: 42px; padding: 0; font-size: 24px; line-height: 1; border: 1px solid transparent; border-radius: var(--r-sm); background: none; cursor: pointer; }
   .expl-egrid button[aria-pressed="true"] { border-color: var(--tc); background: var(--surface-2); }
+  .expl-colors { display: flex; flex-wrap: wrap; gap: 6px; }
+  .expl-colors button { width: 40px; height: 40px; padding: 0; border-radius: 999px; border: 2px solid var(--line-2); background: var(--sw); cursor: pointer; display: grid; place-items: center; transition: transform .1s, box-shadow .15s; }
+  .expl-colors button:active { transform: scale(.92); }
+  .expl-colors button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--ink); }
+  .expl-colors button[aria-pressed="true"]::after { content: ''; width: 10px; height: 10px; border-radius: 999px; background: var(--surface); }
   .expl-own { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
   .expl-own .input { width: 72px; height: 40px; text-align: center; font-size: 22px; }
   .expl-tname .input { flex: 1; min-width: 0; height: 44px; font-weight: 650; font-size: 16px; }
@@ -537,7 +549,7 @@
     cat: 'words',
     by: 'IAMichan',
     added: '2026-12-09',
-    changes: [{ by: 'IAMichan', date: '2026-12-15', what: T('Almost 7,000 new words in every category and at every level, all of them words that everyone knows.', 'Bijna 7000 nieuwe woorden in elke categorie en op elk niveau, allemaal woorden die iedereen kent.') }, { by: 'IAMichan', date: '2026-12-15', what: T('Ticking off a word is silent now: during a turn the only sound is the bell when the time is up.', 'Een woord aantikken is nu stil: tijdens een beurt klinkt alleen de bel als de tijd om is.') }, { by: 'IAMichan', date: '2026-12-13', what: T('Over 6,000 new words, and twelve new categories, from jobs and music to fairy tales and history.', 'Ruim 6000 nieuwe woorden, en twaalf nieuwe categorieën, van beroepen en muziek tot sprookjes en geschiedenis.') }, { by: 'IAMichan', date: '2026-12-13', what: T('Pick your own icon for every team, next to its own name.', 'Kies voor elk team je eigen icoon, naast een eigen naam.') }, { by: 'IAMichan', date: '2026-12-09', what: T('Big screen: the TV keeps time and score, only the explainer\'s phone shows the words.', 'Groot scherm: de tv houdt tijd en stand bij, alleen de telefoon van de uitlegger toont de woorden.') }, { by: 'IAMichan', date: '2026-12-09', what: T('Set up a game step by step: one question per screen, then an overview with Change and Start.', 'Stel een potje stap voor stap in: één vraag per scherm, daarna een overzicht met Wijzig en Start.') }],
+    changes: [{ by: 'IAMichan', date: '2026-12-15', what: T('Pick a colour for each team, next to its icon.', 'Kies een kleur voor elk team, bij het icoon.') }, { by: 'IAMichan', date: '2026-12-15', what: T('Almost 7,000 new words in every category and at every level, all of them words that everyone knows.', 'Bijna 7000 nieuwe woorden in elke categorie en op elk niveau, allemaal woorden die iedereen kent.') }, { by: 'IAMichan', date: '2026-12-15', what: T('Ticking off a word is silent now: during a turn the only sound is the bell when the time is up.', 'Een woord aantikken is nu stil: tijdens een beurt klinkt alleen de bel als de tijd om is.') }, { by: 'IAMichan', date: '2026-12-13', what: T('Over 6,000 new words, and twelve new categories, from jobs and music to fairy tales and history.', 'Ruim 6000 nieuwe woorden, en twaalf nieuwe categorieën, van beroepen en muziek tot sprookjes en geschiedenis.') }, { by: 'IAMichan', date: '2026-12-13', what: T('Pick your own icon for every team, next to its own name.', 'Kies voor elk team je eigen icoon, naast een eigen naam.') }, { by: 'IAMichan', date: '2026-12-09', what: T('Big screen: the TV keeps time and score, only the explainer\'s phone shows the words.', 'Groot scherm: de tv houdt tijd en stand bij, alleen de telefoon van de uitlegger toont de woorden.') }, { by: 'IAMichan', date: '2026-12-09', what: T('Set up a game step by step: one question per screen, then an overview with Change and Start.', 'Stel een potje stap voor stap in: één vraag per scherm, daarna een overzicht met Wijzig en Start.') }],
     desc: T('Teams race the clock: explain five words without saying them, your team shouts the answers.', 'Teams tegen de klok: leg vijf woorden uit zonder ze te zeggen, je team roept de antwoorden.'),
     tags: 'party team teams explain describe guess words timer group family uitleggen omschrijven raden woorden feest familie groep',
     badge: T('New', 'Nieuw'),
@@ -630,7 +642,9 @@
       const names = TEAMS.map((t, i) => (Array.isArray(savedNames) && clean(savedNames[i])) || t.name);
       const savedEmojis = ctx.setting('emojis', null);
       const emojis = TEAMS.map((t, i) => (Array.isArray(savedEmojis) && emojiOf(savedEmojis[i])) || t.emoji);
-      let picking = -1; // the team whose icon picker is open
+      const savedColors = ctx.setting('colors', null);
+      const colors = TEAMS.map((t, i) => (Array.isArray(savedColors) && isColor(savedColors[i]) && savedColors[i]) || t.hue);
+      let picking = -1; // the team whose icon and colour picker is open
       const savedCounts = ctx.setting('counts', null);
       const counts = TEAMS.map((_, i) => Math.max(2, Math.min(8, (Array.isArray(savedCounts) && +savedCounts[i]) || 2)));
       let split = null; // per team: player indices; the first explains first
@@ -698,15 +712,18 @@
             oninput: () => { names[t] = inp.value; },
             onchange: () => { names[t] = clean(inp.value) || d.name; inp.value = names[t]; ctx.setSetting('names', names.map(clean)); } });
           const open = picking === t;
-          const eBtn = h('button', { type: 'button', class: 'expl-emoji', 'aria-expanded': String(open), 'aria-label': T(`Change the icon of team ${t + 1}`, `Icoon van team ${t + 1} wijzigen`),
-            title: T('Change icon', 'Icoon wijzigen'), onclick: () => { picking = open ? -1 : t; ctx.sfx.tap(); drawTeams(); } }, emojis[t]);
-          const box = h('div', { class: 'expl-team', style: { '--tc': d.color } }, h('div', { class: 'expl-tname' }, eBtn, inp));
+          const eBtn = h('button', { type: 'button', class: 'expl-emoji', 'aria-expanded': String(open), 'aria-label': T(`Change the icon and colour of team ${t + 1}`, `Icoon en kleur van team ${t + 1} wijzigen`),
+            title: T('Change icon and colour', 'Icoon en kleur wijzigen'), onclick: () => { picking = open ? -1 : t; ctx.sfx.tap(); drawTeams(); } }, emojis[t]);
+          const box = h('div', { class: 'expl-team', style: { '--tc': colorVar(colors[t]) } }, h('div', { class: 'expl-tname' }, eBtn, inp));
           if (open) {
             const setEmoji = (e) => { emojis[t] = e; ctx.setSetting('emojis', emojis.slice()); picking = -1; ctx.sfx.tap(); drawTeams(); };
             const own = h('input', { class: 'input', maxlength: 16, enterkeyhint: 'done', placeholder: '🙂', 'aria-label': T('Your own emoji', 'Eigen emoji'),
               onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); own.blur(); } },
               onchange: () => { const e = emojiOf(own.value); if (e) setEmoji(e); else { own.value = ''; ctx.toast(T('Type an emoji', 'Typ een emoji')); } } });
+            const setColor = (k) => { colors[t] = k; ctx.setSetting('colors', colors.slice()); ctx.sfx.tap(); drawTeams(); };
             box.append(h('div', { class: 'expl-pick' },
+              h('div', { class: 'expl-colors', role: 'group', 'aria-label': T('Colours', 'Kleuren') }, COLORS.map(([k, label]) => h('button', { type: 'button', style: { '--sw': colorVar(k) },
+                'aria-pressed': String(k === colors[t]), 'aria-label': label, title: label, onclick: () => setColor(k) }))),
               h('div', { class: 'expl-egrid', role: 'group', 'aria-label': T('Icons', 'Iconen') }, EMOJIS.map((e) => h('button', { type: 'button', 'aria-pressed': String(e === emojis[t]), onclick: () => setEmoji(e) }, e))),
               h('label', { class: 'expl-own' }, own, T('Or type your own emoji', 'Of typ je eigen emoji'))));
           }
@@ -795,8 +812,8 @@
           label: T('Teams', 'Teams'),
           title: ps ? T('Who is in which team?', 'Wie zit in welk team?') : T('Your teams', 'Jullie teams'),
           hint: ps
-            ? T('Tap the icon or the team name to change it. Tap a player to move them to another team; the first one explains first.', 'Tik op het icoon of de teamnaam om die te wijzigen. Tik op een speler om die naar een ander team te verplaatsen; de eerste legt als eerste uit.')
-            : T('Give each team a name and an icon, and say how many players it has.', 'Geef elk team een naam en een icoon, en zeg hoeveel spelers erin zitten.'),
+            ? T('Tap the icon or the team name to change it (the icon also sets the colour). Tap a player to move them to another team; the first one explains first.', 'Tik op het icoon of de teamnaam om die te wijzigen (bij het icoon kies je ook de kleur). Tik op een speler om die naar een ander team te verplaatsen; de eerste legt als eerste uit.')
+            : T('Give each team a name, an icon and a colour, and say how many players it has.', 'Geef elk team een naam, een icoon en een kleur, en zeg hoeveel spelers erin zitten.'),
           body: teamsBody,
           // one line per team: icon and name, the players under it
           summary: () => Array.from({ length: nTeams }, (_, t) => [`${emojis[t]} ` + (clean(names[t]) || TEAMS[t].name),
@@ -843,6 +860,7 @@
         teams = Array.from({ length: nTeams }, (_, t) => Object.assign({}, TEAMS[t], {
           name: clean(names[t]) || TEAMS[t].name,
           emoji: emojis[t],
+          color: colorVar(colors[t]),
           members: ps ? split[t].slice() : null,
           count: ps ? split[t].length : counts[t],
           score: 0, next: 0, shown: 0,
