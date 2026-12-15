@@ -295,17 +295,19 @@
     ],
     rules,
     css: `
-    .ttt { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; width: min(100%, 360px); aspect-ratio: 1; padding: 12px; border-radius: 18px;
+    .ttt { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 9px; width: min(100%, 360px); aspect-ratio: 1; padding: 12px; border-radius: 18px;
       background: repeating-linear-gradient(97deg, transparent 0 11px, rgba(120, 70, 20, .09) 11px 13px, transparent 13px 23px, rgba(255, 230, 190, .12) 23px 25px), var(--p-wood);
       border: 2px solid var(--ill-ink); box-shadow: 0 5px 0 var(--p-wood-d), 0 5px 0 2px var(--ill-ink), 0 12px 0 2px var(--ill-shadow); margin-bottom: 12px; }
     .ttt::before { content: ""; position: absolute; top: 6px; left: 14px; right: 40%; height: 3px; border-radius: 3px; background: rgba(255, 244, 222, .45); pointer-events: none; }
-    .ttt button { position: relative; border: 2px solid rgba(35, 31, 42, .55); border-radius: 12px; cursor: pointer; display: grid; place-items: center; padding: 0; min-width: 0;
+    .ttt button { position: relative; border: 2px solid rgba(35, 31, 42, .55); border-radius: 12px; cursor: pointer; display: grid; place-items: center; padding: 0; min-width: 0; min-height: 0;
       background: repeating-linear-gradient(93deg, transparent 0 9px, rgba(120, 70, 20, .08) 9px 11px, transparent 11px 19px), #C99358;
       box-shadow: inset 0 3px 0 rgba(35, 31, 42, .22), inset 0 -2px 0 rgba(255, 235, 200, .25); transition: background-color .15s, transform .12s; }
     .ttt button:hover:not(:disabled) { background-color: #D6A266; background-image: repeating-linear-gradient(93deg, transparent 0 9px, rgba(120, 70, 20, .08) 9px 11px, transparent 11px 19px), linear-gradient(#D6A266, #D6A266); }
     .ttt button:active:not(:disabled) { transform: translateY(1px); }
     .ttt button:disabled { cursor: default; }
     .ttt svg { width: 70%; height: 70%; overflow: visible; animation: ttt-place .28s var(--ease); }
+    /* the piece floats in its square, so placing one never stretches its row (Safari sizes an in-flow svg by its content) */
+    .ttt button > svg { position: absolute; inset: 0; margin: auto; }
     .ttt .win { background: repeating-linear-gradient(93deg, transparent 0 9px, rgba(120, 70, 20, .06) 9px 11px, transparent 11px 19px), var(--p-yellow); }
     .ttt .win svg { animation: ttt-hop .9s ease-in-out infinite; }
     .ttt.done button:not(.win) svg { opacity: .45; transition: opacity .4s; }
@@ -348,7 +350,7 @@
         final = null;
         if (api.state.u) return mountUltimate(el, api, piece);
         const s0 = api.state, n = s0.n || 3;
-        const board = h('div', { class: 'ttt board n' + n, style: { gridTemplateColumns: 'repeat(' + n + ', 1fr)' } });
+        const board = h('div', { class: 'ttt board n' + n, style: { gridTemplateColumns: 'repeat(' + n + ', 1fr)', gridTemplateRows: 'repeat(' + n + ', minmax(0, 1fr))' } });
         const cells = api.ctx.range(n * n).map((i) => { const b = h('button', { onclick: () => api.move(i), 'aria-label': T('square ', 'vak ') + (i + 1) }); board.appendChild(b); return b; });
         const k0 = s0.k || 3, w = WORD[k0], Up = (x) => x.charAt(0).toUpperCase() + x.slice(1);
         const rowWins = n > 3 ? T(Up(w[0]) + ' in a row wins.', Up(w[1]) + ' op een rij wint.') : '';

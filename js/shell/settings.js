@@ -201,7 +201,7 @@
     };
     let state = U.pending() ? 'new' : 'idle';
     btn.onclick = () => {
-      if (state === 'new') { location.reload(); return; }
+      if (state === 'new') { U.apply(); return; }
       if (!App.link.up()) { App.toast(T('You are offline', 'Je bent offline')); return; }
       paint(state = 'busy');
       U.check().then((r) => {
