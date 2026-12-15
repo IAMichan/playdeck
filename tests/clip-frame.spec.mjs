@@ -130,7 +130,7 @@ test('what a game in a frame posts is checked: bad messages are dropped, a flood
     // wrong in every way: none of these is kept
     const bad = [null, 'x', { k: 'f', html: 1, w: 300, h: 400 }, { k: 'f', html: 'a', w: -1, h: 400 }, { k: 'f', html: 'x'.repeat(2e6 + 1), w: 300, h: 400 },
       { k: 'css', css: 5 }, { k: 'i', e: 'no', at: 1 }, { k: 'i', e: [[1, 'z', 1, 1]], at: 1 }, { k: 'vs', n: -1, type: 'video/webm' }, { k: 'vs', n: 1, type: 'text/html' },
-      { k: 'vd', n: 7, data: new Blob(['x']) }, { k: 'nope' }];
+      { k: 'vd', n: 7, data: new Blob(['x']) }, { k: 'as', type: 'text/html' }, { k: 'ad', data: new Blob(['x']) }, { k: 'nope' }];
     bad.forEach((m) => port.postMessage(m));
     await new Promise((ok) => setTimeout(ok, 150));
     const id = f.finish({ win: true });
@@ -140,13 +140,14 @@ test('what a game in a frame posts is checked: bad messages are dropped, a flood
     f.close();
     await new Promise((ok) => setTimeout(ok, 300));
     const c = await App.clips.load(id);
-    return { frames: c.body.f.map((x) => x[1]), fr: c.body.fr, c: c.body.c, i: c.body.i, s: c.body.s };
+    return { frames: c.body.f.map((x) => x[1]), fr: c.body.fr, c: c.body.c, i: c.body.i, s: c.body.s, ga: c.body.ga || null };
   });
   expect(r.fr).toBe(1);
   expect(r.frames).toEqual(['<p>ok</p>', '<p>ok</p><p>2</p>']);
   expect(r.c).toEqual([]);
   expect(r.i).toEqual([]);
   expect(r.s).toEqual([]);
+  expect(r.ga).toBe(null);
   expect(errors).toEqual([]);
 });
 
@@ -162,14 +163,10 @@ const GAME = `<!DOCTYPE html><html><head><title>Tapper</title><style>.big{font-s
 const x = cv.getContext('2d'); let t = 0; (function loop() { t++; x.fillStyle = '#fff'; x.fillRect(0, 0, 300, 200); x.fillStyle = '#c33'; x.fillRect((t * 3) % 300, 80, 30, 30); requestAnimationFrame(loop); })();
 document.body.insertAdjacentHTML('beforeend', '<script>parent.postMessage("pwned","*")<\\/script>');</script></body></html>`;
 
-test('a game made with AI: each round to its end is recorded with its canvas video, and the replay runs none of it @chromium-only', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'a fake camera is available in Chromium');
-  await setup(page);
-  const errors = watchErrors(page);
-  // anything the recorded page manages to post to the app while it is replayed
-  await page.addInitScript(() => { window.__pwned = 0; addEventListener('message', (e) => { if (e.data === 'pwned' && !/\/sandbox$/.test(location.pathname)) window.__pwned++; }); });
+/** Builds a game with Build with AI (the AI stubbed) and returns its id, in the studio. */
+async function buildGame(page, html, title) {
   await page.route('**/js/config.js', (route) => route.fulfill({ body: CONFIG, contentType: 'text/javascript' }));
-  const reply = [{ t: 'quota', left: 7, limit: 8 }, { t: 'tool', name: 'write_game' }, { t: 'game', html: GAME, title: 'Tapper', kind: 'write', edits: 0 }, { t: 'text', d: 'Here it is.' }, { t: 'done', stop: 'end_turn' }];
+  const reply = [{ t: 'quota', left: 7, limit: 8 }, { t: 'tool', name: 'write_game' }, { t: 'game', html, title, kind: 'write', edits: 0 }, { t: 'text', d: 'Here it is.' }, { t: 'done', stop: 'end_turn' }];
   await page.route('**/__ai', (route) => {
     const body = route.request().postDataJSON();
     if (body.quota) return route.fulfill({ json: { left: 8, limit: 8, models: [{ id: 'gemini-flash', label: 'Gemini Flash', free: true }] } });
@@ -179,13 +176,22 @@ test('a game made with AI: each round to its end is recorded with its canvas vid
   await page.goto('/#/build');
   await page.waitForFunction(() => window.App && App.cloud);
   await page.evaluate(() => { App.cloud.onlineAuth = async () => ({ token: 'player-token', user: { id: 'u1' } }); });
-  await page.getByRole('textbox', { name: /Describe your game|Beschrijf je spel/ }).fill('A tapping game');
+  await page.getByRole('textbox', { name: /Describe your game|Beschrijf je spel/ }).fill('A game');
   await page.getByRole('button', { name: /^(Build it|Bouw het)$/ }).click();
   await expect(page).toHaveURL(/#\/build\/[a-z0-9]+$/);
-  await expect(page.frameLocator('.bd-frame').getByRole('button', { name: 'Tap' })).toBeVisible();
-  // the studio is where the game is made: no recording there
-  await expect(page.locator('.clip-rec')).toHaveCount(0);
-  const id = await page.evaluate(() => location.hash.split('/')[2]);
+  await expect(page.frameLocator('.bd-frame').locator('button').first()).toBeVisible();
+  return page.evaluate(() => location.hash.split('/')[2]);
+}
+
+test('a game made with AI: each round to its end is recorded with its canvas video, and the replay runs none of it @chromium-only', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'a fake camera is available in Chromium');
+  await setup(page);
+  const errors = watchErrors(page);
+  // anything the recorded page manages to post to the app while it is replayed
+  await page.addInitScript(() => { window.__pwned = 0; addEventListener('message', (e) => { if (e.data === 'pwned' && !/\/sandbox$/.test(location.pathname)) window.__pwned++; }); });
+  const id = await buildGame(page, GAME, 'Tapper');
+  // the studio records too
+  await expect(page.locator('.clip-rec')).toBeVisible();
 
   await page.goto('/#/build/' + id + '/play');
   const frame = page.frameLocator('.bd-frame');
@@ -194,8 +200,11 @@ test('a game made with AI: each round to its end is recorded with its canvas vid
   await frame.getByRole('button', { name: 'Tap' }).click();
   await page.waitForTimeout(2500); // the canvas video gets a few pieces
   await frame.getByRole('button', { name: 'End' }).click();
+  // a new best says so, with the replay; the bar keeps a button to the last round's replay
   const toast = page.locator('.toast').filter({ has: page.getByRole('button', { name: 'Watch replay' }) });
-  await expect(toast).toBeVisible();
+  await expect(toast).toContainText('New best: 1');
+  const replayBtn = page.getByRole('button', { name: 'Watch the replay of the last round' });
+  await expect(replayBtn).toBeVisible();
   await page.waitForFunction(() => App.clips.list().some((c) => c.size > 0), null, { timeout: 10000 });
   const meta = await page.evaluate(() => App.clips.list()[0]);
   expect(meta).toMatchObject({ g: 'ai:' + id, x: 1, n: 'Tapper', go: '#/build/' + id + '/play', win: true, score: 1, cam: true });
@@ -206,7 +215,7 @@ test('a game made with AI: each round to its end is recorded with its canvas vid
   expect(body.f.some((f) => /data-clip-v="0"/.test(f[1]))).toBe(true);
   // the game's own next round is recorded too, a moment later
   await expect(page.locator('.clip-rec')).toBeVisible();
-  await toast.getByRole('button', { name: 'Watch replay' }).click();
+  await replayBtn.click();
   await expect(page).toHaveURL(new RegExp('#/replay/clip/' + meta.id));
   await page.evaluate(() => { window.__pwned = 0; }); // the game itself posted while it was played; from here only the replay counts
   await expect(page.locator('.rp-wrap video.rp-cam')).toBeVisible();
@@ -221,5 +230,42 @@ test('a game made with AI: each round to its end is recorded with its canvas vid
   await expect(view.locator('[onerror], [onload], script:not([nonce]), iframe, a[href]')).toHaveCount(0);
   await page.waitForTimeout(1500);
   expect(await page.evaluate(() => window.__pwned)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+/* A game that makes its own sounds (Web Audio, as the kit does): a tone plays from the first tap to the end. */
+const NOISY = `<!DOCTYPE html><html><head><title>Beeper</title></head><body><h1 id="t">Beeper</h1><button id="tap">Tap</button><button id="end">End</button>
+<script>let ac = null, n = 0; tap.onclick = () => { n++; t.textContent = 'Beeper ' + n; if (!ac) { ac = new AudioContext(); const g = ac.createGain(); g.gain.value = 0.4; g.connect(ac.destination); const o = ac.createOscillator(); o.frequency.value = 440; o.connect(g); o.start(); } };
+end.onclick = () => playdeck.gameOver({ score: n, win: true });</script></body></html>`;
+
+test('a game made with AI: its own sounds are in the replay, under the sound button; the replay screen loads without a server rule @chromium-only', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'MediaRecorder for sound in a sandboxed frame');
+  await setup(page, false);
+  const errors = watchErrors(page);
+  const id = await buildGame(page, NOISY, 'Beeper');
+  await page.goto('/#/build/' + id + '/play');
+  const frame = page.frameLocator('.bd-frame');
+  await frame.getByRole('button', { name: 'Tap' }).click();
+  await page.waitForTimeout(2500);
+  await frame.getByRole('button', { name: 'End' }).click();
+  await page.waitForFunction(() => App.clips.list().some((c) => c.size > 0), null, { timeout: 10000 });
+  const meta = await page.evaluate(() => App.clips.list()[0]);
+  const r = await page.evaluate((x) => App.clips.load(x).then((c) => ({ ga: c.body.ga, size: c.ga ? c.ga.size : 0, type: c.ga ? c.ga.type : '' })), meta.id);
+  expect(r.size).toBeGreaterThan(1000);
+  expect(r.type).toMatch(/^audio\//);
+  expect(r.ga.t1).toBeGreaterThan(r.ga.t0);
+
+  // a server that serves clip-view.html only by its full name (a self-hosted copy): the replay finds it all the same
+  await page.route(/\/clip-view$/, (route) => route.fulfill({ status: 404, contentType: 'text/html', body: '<p>Not found</p>' }));
+  await page.getByRole('button', { name: 'Watch the replay of the last round' }).click();
+  await expect(page).toHaveURL(new RegExp('#/replay/clip/' + meta.id));
+  await expect(page.frameLocator('iframe.rp-fview').locator('h1')).toHaveText(/Beeper/);
+  // the sound: its loudness under the time line, and the speaker button that switches it
+  await expect(page.locator('.rp-wave-box')).toHaveAttribute('title', 'The game sounds');
+  await expect(page.locator('.rp-wave-box')).not.toHaveClass(/flat/);
+  const mute = page.locator('.rp-mute');
+  await expect(mute).toHaveAttribute('aria-label', 'Sound off');
+  await mute.click();
+  await expect(mute).toHaveAttribute('aria-label', 'Sound on');
   expect(errors).toEqual([]);
 });
