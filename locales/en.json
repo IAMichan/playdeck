@@ -10010,6 +10010,8 @@
   "Can't show this replay": "Can't show this replay",
   "Saved replays": "Saved replays",
   "This link doesn't hold a replay of a board game.": "This link doesn't hold a replay of a board game.",
+  "Delete this replay?": "Delete this replay?",
+  "The replay of {name} is removed from this device. This can't be undone.": "The replay of {name} is removed from this device. This can't be undone.",
   "Replays": "Replays",
   "Your last games on this device": "Your last games on this device",
   " won": " won",

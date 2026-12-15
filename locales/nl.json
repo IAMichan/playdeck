@@ -9934,6 +9934,8 @@
   "Can't show this replay": "Deze herhaling kan niet worden getoond",
   "Saved replays": "Bewaarde herhalingen",
   "This link doesn't hold a replay of a board game.": "Deze link bevat geen herhaling van een bordspel.",
+  "Delete this replay?": "Deze herhaling verwijderen?",
+  "The replay of {name} is removed from this device. This can't be undone.": "De herhaling van {name} verdwijnt van dit toestel. Dit kun je niet ongedaan maken.",
   "Replays": "Herhalingen",
   "Your last games on this device": "Je laatste potjes op dit toestel",
   " won": " won",

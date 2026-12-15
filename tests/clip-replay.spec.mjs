@@ -35,7 +35,13 @@ test('a DOM game is recorded and plays back from the end screen', async ({ page 
   await page.goto('./#/replay');
   await expect(page.locator('.rp-item')).toHaveCount(1);
   await expect(page.locator('.rp-item')).toContainText('Lights Out');
+  // deleting asks first: Cancel keeps it, Delete removes it
   await page.locator('.rp-item').getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByRole('heading', { name: 'Delete this replay?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.locator('.rp-item')).toHaveCount(1);
+  await page.locator('.rp-item').getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).last().click();
   await expect(page.locator('.rp-item')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
