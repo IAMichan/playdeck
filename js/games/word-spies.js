@@ -83,6 +83,10 @@
   }
 
   const EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const SWAP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg>';
+  const QR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="3.5" width="6" height="6" rx="1"/><rect x="14.5" y="3.5" width="6" height="6" rx="1"/><rect x="3.5" y="14.5" width="6" height="6" rx="1"/><path d="M14 14h3v3h-3zM18 18h2.5v2.5H18zM14 20.5h1.5M20.5 14v1.5"/></svg>';
+  /** For the card's font size: the longest piece of the word, so long words get smaller and short ones bigger. */
+  const lenOf = (w) => Math.max(5, ...String(w).split(/[\s-]+/).map((p) => p.length));
   const MASK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9c3-1.5 6-1.5 9 0 3-1.5 6-1.5 9 0-.3 4.6-2.7 7-5 7-1.8 0-3-1.3-4-3-1 1.7-2.2 3-4 3-2.3 0-4.7-2.4-5-7z"/><path d="M7 11.5h2M15 11.5h2"/></svg>';
 
   const css = `
@@ -91,13 +95,13 @@
   [data-theme="dark"] .ws, [data-theme="dark"] .ws-key { --ws-neutral: #6E6656; }
   .ws-teams { display: flex; gap: 8px; width: 100%; }
   /* the teams read like the stat bar of every game: ink outline and a small ledge; the team at turn gets its colour */
-  .ws-team { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; padding: 8px 12px; border: 2px solid var(--edge); border-radius: 13px; background: var(--surface); box-shadow: 0 2px 0 var(--edge); transition: background .2s; }
-  .ws-team.on { background: color-mix(in srgb, var(--tc) 16%, var(--surface)); }
+  .ws-team { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 2px solid var(--edge); border-radius: 12px; background: var(--surface); box-shadow: 0 2px 0 var(--edge); transition: background .2s, border-color .2s; }
+  .ws-team.on { background: color-mix(in srgb, var(--tc) 16%, var(--surface)); border-color: var(--tc); box-shadow: 0 2px 0 var(--tc); }
   .ws-team .sw { width: 14px; height: 14px; border-radius: 4px; flex: none; background: var(--tc); border: 1.5px solid var(--ill-ink); }
   .ws-team div { min-width: 0; }
-  .ws-team b { display: block; font: 800 14px var(--round, inherit); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ws-team small { display: block; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ws-team .left { margin-left: auto; font: 900 20px var(--round, inherit); font-variant-numeric: tabular-nums; }
+  .ws-team b { display: block; font: 800 13.5px var(--round, inherit); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ws-team small { display: block; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ws-team .left { margin-left: auto; font: 900 22px var(--round, inherit); font-variant-numeric: tabular-nums; }
   /* one pip per agent: filled = still to find, hollow = found */
   .ws-pips { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
   .ws-pips i { width: 7px; height: 7px; border-radius: 50%; background: var(--tc); border: 1.5px solid var(--tc); box-sizing: border-box; }
@@ -109,6 +113,18 @@
   .ws-panel p b { color: var(--ink); }
   .ws-panel .ws-turn { font: 900 18px var(--round, inherit); color: var(--tc, var(--ink)); }
   .ws-panel .ws-note { font-size: 12.5px; }
+  .ws-panel.slim { flex-direction: row; align-items: baseline; flex-wrap: wrap; justify-content: center; gap: 2px 8px; padding: 7px 12px; border-radius: 12px; border-left: 6px solid var(--tc); box-shadow: 0 2px 0 var(--edge); }
+  .ws-panel.slim .ws-turn { font-size: 15px; }
+  .ws-panel.slim p { font-size: 13px; }
+  .ws-acts { display: flex; justify-content: center; gap: clamp(12px, 5vw, 28px); width: 100%; padding: 2px 0; }
+  .ws-act { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 66px; padding: 0; border: 0; background: none; color: var(--ink); font: 700 12.5px var(--round, inherit); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .ws-act i { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 2px solid var(--edge); box-shadow: 0 3px 0 var(--edge); transition: transform .12s, background .2s; }
+  .ws-act svg { width: 24px; height: 24px; }
+  .ws-act:active i { transform: translateY(2px); box-shadow: 0 1px 0 var(--edge); }
+  .ws-act:disabled { opacity: .4; cursor: default; }
+  .ws-act.go i { background: var(--tc); color: #fff; border-color: var(--ill-ink); box-shadow: 0 3px 0 var(--ill-ink); animation: ws-pulse 1.1s ease-in-out infinite; }
+  .ws-act.go { color: var(--tc); }
+  @keyframes ws-pulse { 50% { transform: scale(1.09); } }
   .ws-hint { display: inline-flex; align-items: stretch; border: 2px solid var(--ill-ink); border-radius: 12px; overflow: hidden; box-shadow: 0 3px 0 var(--ill-ink); background: var(--p-paper); color: var(--ill-ink); }
   .ws-hint span { padding: 6px 14px; font: 900 20px var(--round, inherit); letter-spacing: .03em; text-transform: uppercase; }
   .ws-log { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -122,8 +138,8 @@
   .ws-log li span i { width: 9px; height: 9px; border-radius: 2px; border: 1px solid var(--ill-ink); }
   .ws-log li.none { color: var(--muted); font-size: 12.5px; }
   .ws-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-  .ws-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(4px, 1.4vw, 8px); width: 100%; }
-  .ws-card { position: relative; aspect-ratio: 5 / 3.4; min-width: 0; padding: 2px; border-radius: 9px; border: 2px solid var(--ill-ink); background: var(--p-paper); color: var(--ill-ink); box-shadow: 0 3px 0 var(--ill-ink); font: inherit; font-weight: 720; font-size: clamp(9px, 2.6vw, 15px); line-height: 1.1; letter-spacing: -.01em; text-transform: uppercase; display: grid; place-items: center; text-align: center; overflow: hidden; overflow-wrap: anywhere; hyphens: auto; cursor: pointer; transition: transform .12s, box-shadow .12s, background .25s; -webkit-tap-highlight-color: transparent; }
+  .ws-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(4px, 1.4vw, 8px); width: 100%; container-type: inline-size; }
+  .ws-card { position: relative; aspect-ratio: 4 / 3.3; min-width: 0; padding: 2px; border-radius: clamp(8px, 2.4vw, 14px); border: 2px solid var(--ill-ink); background: var(--p-paper); color: var(--ill-ink); box-shadow: 0 3px 0 var(--ill-ink); font: inherit; font-weight: 800; font-size: clamp(11px, 3.4vw, 20px); font-size: clamp(10px, min(4.6cqi, max(22cqi / var(--len, 6), 3.4cqi)), 27px); line-height: 1.1; letter-spacing: -.01em; text-transform: capitalize; display: grid; place-items: center; text-align: center; overflow: hidden; overflow-wrap: anywhere; hyphens: auto; cursor: pointer; transition: transform .12s, box-shadow .12s, background .25s; -webkit-tap-highlight-color: transparent; }
   .ws-card span { max-width: 100%; }
   .ws-card:disabled { cursor: default; }
   @media (hover: hover) { .ws.guess .ws-card:not(.rev):not(:disabled):hover { transform: translateY(-1px); } }
@@ -135,12 +151,15 @@
   .ws-card.rev, .ws-key .ws-card { background: var(--kc); }
   .ws-card.rev.k-n, .ws-key .ws-card.k-n { color: var(--ill-ink); }
   .ws-card.rev.k-x, .ws-key .ws-card.k-x { color: #fff; }
+  /* a turned bystander belongs to nobody: just faded and disabled, still easy to read */
+  .ws-card.rev.k-n { background: var(--p-paper); color: var(--ill-ink); opacity: .42; filter: grayscale(1); box-shadow: none; transform: translateY(2px); border-style: dashed; }
+  .ws-card.rev.k-n span { opacity: 1; text-decoration: none; }
   .ws-card svg { position: absolute; width: 42%; height: 42%; left: 29%; top: 8%; opacity: .35; }
   .ws.over .ws-card:not(.rev) { background: color-mix(in srgb, var(--kc) 38%, var(--p-paper)); }
   .ws-key { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
   .ws-key .ws-card { cursor: default; box-shadow: 0 2px 0 var(--ill-ink); color: #fff; }
   .ws-key .ws-grid { gap: 5px; }
-  .ws-key .ws-card { font-size: clamp(8px, 2.3vw, 13px); }
+  .ws-key .ws-card { font-size: clamp(8px, min(4cqi, max(22cqi / var(--len, 6), 3cqi)), 18px); }
   .ws-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 12px; font-size: 12.5px; color: var(--muted); }
   .ws-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; border: 1.5px solid var(--ill-ink); margin-right: 5px; vertical-align: -1px; }
   .ws-qr { display: flex; align-items: center; gap: 12px; text-align: left; font-size: 13px; color: var(--muted); }
@@ -169,7 +188,7 @@
   .duo .ws-card.boom { background: var(--ws-traitor); color: #fff; }
   .duo.halted .ws-grid { opacity: .5; }
   @keyframes ws-flip { 0% { transform: rotateX(80deg); } 100% { transform: translateY(2px); } }
-  @media (prefers-reduced-motion: reduce) { .ws-card.rev { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .ws-card.rev, .ws-act.go i { animation: none; } }
   `;
 
   /* Tile in the gameart style: a 3×3 grid of cards, two team colours, one traitor. */
@@ -374,7 +393,7 @@
     by: 'IAMichan', added: '2026-12-07',
     changes: [{ by: 'IAMichan', date: '2026-12-08', what: T('Make your own sets in the editor and share them in the gallery.', 'Maak je eigen sets in de editor en deel ze in de galerij.') },
       { by: 'IAMichan', date: '2026-12-09', what: T('Sandbox: play with the number of agents and traitors and the extra guesses, on one device.', 'Zandbak: speel met het aantal agenten en verraders en de extra pogingen, op één toestel.') },
-      { by: 'IAMichan', date: '2026-12-16', what: T('The starting team is drawn, no number to pick: guess until you hit a wrong word, a log of the turns, and the key on your own phone in every round. Duo: 15 agents, 9 turns and sudden death.', 'Het beginnende team wordt geloot, geen getal meer kiezen: raad door tot je een fout woord kiest, een logboek van de beurten, en de sleutel op je eigen telefoon in elke ronde. Duo: 15 agenten, 9 beurten en sudden death.') }],
+      { by: 'IAMichan', date: '2026-12-16', what: T('The starting team is drawn, no number to pick: guess until you hit a wrong word, a log of the turns, and the key on your own phone in every round. Bigger words, a slimmer bar on top and you pass the turn by hand. Duo: 15 agents, 9 turns and sudden death.', 'Het beginnende team wordt geloot, geen getal meer kiezen: raad door tot je een fout woord kiest, een logboek van de beurten, en de sleutel op je eigen telefoon in elke ronde. Grotere woorden, een slankere balk bovenin en je wisselt de beurt zelf. Duo: 15 agenten, 9 beurten en sudden death.') }],
     tune: TUNE,
     name: T('Word Spies', 'Woordspionnen'),
     cat: 'words',
@@ -397,7 +416,8 @@
       <li>Only the handlers know which word is which: they look at the <b>key</b> under the grid. Optional: with <b>Key on your phone</b> each handler scans a QR code and keeps the key on their own phone, so nobody has to look at the shared screen for it.</li></ul>
       <h3>A turn</h3><ul><li>The handler says <b>one hint word</b> out loud that fits as many of the team's agents as possible. Nothing needs to be typed or picked on the screen.</li>
       <li>The guessers talk it over and tap a word, then tap it again to reveal it. <b>Own agent</b>: guess on. <b>Bystander</b>: the turn ends. <b>The other team's agent</b>: the turn ends and that agent counts for them.</li>
-      <li>There is <b>no limit</b>: keep guessing until you hit a wrong word. You must make at least one guess, and after that you may stop yourself.</li></ul>
+      <li>There is <b>no limit</b>: keep guessing until you hit a wrong word. You must make at least one guess, and after that you may stop yourself.</li>
+      <li>Turns switch <b>by hand</b>: after a wrong word, or when you want to stop, tap <b>Pass turn</b>.</li></ul>
       <h3>Winning</h3><ul><li>The first team whose agents are all revealed wins, even when the other team revealed the last one.</li>
       <li>Reveal the <b>traitor</b> and your team loses at once.</li></ul>
       <h3>Hints</h3><ul><li>One word, about the meaning. Not a word that is still on the grid, nor part of one or a form of one (no "horse" while "horseshoe" is open).</li>
@@ -413,7 +433,8 @@
       <li>Alleen de contactpersonen weten wat wat is: zij kijken op de <b>sleutel</b> onder het raster. Hoeft niet, maar kan: met <b>Sleutel op je telefoon</b> scant elke contactpersoon een QR-code en heeft de sleutel op de eigen telefoon, zodat niemand daarvoor op het gedeelde scherm hoeft te kijken.</li></ul>
       <h3>Een beurt</h3><ul><li>De contactpersoon zegt hardop <b>één hintwoord</b> dat bij zoveel mogelijk agenten van het team past. Op het scherm hoef je niets in te typen of te kiezen.</li>
       <li>De raders overleggen en tikken een woord aan, en nog eens om het om te draaien. <b>Eigen agent</b>: raad verder. <b>Omstander</b>: de beurt is voorbij. <b>Agent van het andere team</b>: de beurt is voorbij en die agent telt voor hen.</li>
-      <li>Er is <b>geen maximum</b>: raad door tot je een fout woord kiest. Je moet minstens één keer raden; daarna mag je ook zelf stoppen.</li></ul>
+      <li>Er is <b>geen maximum</b>: raad door tot je een fout woord kiest. Je moet minstens één keer raden; daarna mag je ook zelf stoppen.</li>
+      <li>De beurt wissel je <b>zelf</b>: na een fout woord, of als je wilt stoppen, tik je op <b>Beurt wisselen</b>.</li></ul>
       <h3>Winnen</h3><ul><li>Het team waarvan als eerste alle agenten zijn omgedraaid, wint. Ook als het andere team de laatste omdraaide.</li>
       <li>Draai je de <b>verrader</b> om, dan verliest je team meteen.</li></ul>
       <h3>Hints</h3><ul><li>Eén woord, over de betekenis. Geen woord dat nog open op het raster ligt, en ook geen deel of vorm ervan (geen "paard" zolang "paardenstaart" open ligt).</li>
@@ -428,8 +449,8 @@
       { keys: ['Arrows', 'Tab'], pad: 'dpad', do: T('Move between words and buttons', 'Tussen woorden en knoppen bewegen') },
       { keys: 'Enter', pad: 'A', touch: T('Tap a word twice', 'Tik twee keer op een woord'), do: T('Select a word, then reveal it', 'Woord kiezen en dan omdraaien') },
       { keys: 'Esc', do: T('Deselect the word', 'Woord niet meer kiezen') },
-      { keys: 'Enter', pad: 'A', touch: T('Tap Stop guessing', 'Tik op Stoppen met raden'), do: T('Stop guessing and end the turn (after at least one guess)', 'Stoppen met raden en de beurt afsluiten (na minstens één poging)') },
-      { keys: 'Enter', pad: 'A', touch: T('Tap Key for handlers', 'Tik op Sleutel voor contactpersonen'), do: T('Show the key to the handler', 'De sleutel aan de contactpersoon tonen') },
+      { keys: 'Enter', pad: 'A', touch: T('Tap Pass turn', 'Tik op Beurt wisselen'), do: T('Hand the turn to the other team (after a wrong word or at least one guess)', 'De beurt aan het andere team geven (na een fout woord of minstens één poging)') },
+      { keys: 'Enter', pad: 'A', touch: T('Tap Key', 'Tik op Sleutel'), do: T('Show the key to the handler', 'De sleutel aan de contactpersoon tonen') },
     ],
     css,
     create: CREATE,
@@ -444,7 +465,7 @@
       /* ---------- the key on a handler's own phone ---------- */
 
       function keyGrid(board, revealed) {
-        return h('div', { class: 'ws-grid' }, board.words.map((w, i) => h('div', { class: 'ws-card k-' + board.key[i] + (revealed && revealed[i] ? ' rev' : ''), html: (board.key[i] === TRAITOR ? MASK : '') }, h('span', null, w))));
+        return h('div', { class: 'ws-grid' }, board.words.map((w, i) => h('div', { class: 'ws-card k-' + board.key[i] + (revealed && revealed[i] ? ' rev' : ''), style: { '--len': lenOf(w) }, html: (board.key[i] === TRAITOR ? MASK : '') }, h('span', null, w))));
       }
       const legend = () => h('div', { class: 'ws-legend' },
         h('span', null, h('i', { style: { background: TEAM.r.color } }), T('Red agent', 'Rode agent')),
@@ -517,17 +538,19 @@
         const wrap = h('div', { class: 'ws' });
         ui.wrap = wrap;
         ui.teams = h('div', { class: 'ws-teams' });
-        ui.panel = h('div', { class: 'ws-panel turn', 'aria-live': 'polite' });
+        ui.panel = h('div', { class: 'ws-panel slim', 'aria-live': 'polite' });
         ui.grid = h('div', { class: 'ws-grid' });
         ui.log = h('div', { class: 'ws-log', 'aria-label': T('Turns so far', 'Beurten tot nu toe') });
         cards = board.words.map((w, i) => {
-          const b = h('button', { class: 'ws-card', type: 'button', onclick: () => tap(i) }, h('span', null, w));
+          const b = h('button', { class: 'ws-card', type: 'button', style: { '--len': lenOf(w) }, onclick: () => tap(i) }, h('span', null, w));
           ui.grid.appendChild(b);
           return b;
         });
+        const act = (icon, label, onclick) => h('button', { class: 'ws-act', type: 'button', onclick }, h('i', { html: icon, 'aria-hidden': 'true' }), h('span', null, label));
+        ui.pass = act(SWAP, T('Pass turn', 'Beurt wisselen'), () => { if (canPass()) endTurn(); });
         wrap.append(ui.teams, ui.panel, ui.grid,
-          h('div', { class: 'ws-row' }, ctx.btn(T('Key for handlers', 'Sleutel voor contactpersonen'), showKey, '', 'lock'),
-            App.qr && App.qr.svg ? ctx.btn(T('Key on your phone', 'Sleutel op je telefoon'), showQr, '') : null),
+          h('div', { class: 'ws-acts' }, act(EYE, T('Key', 'Sleutel'), showKey), ui.pass,
+            ...(App.qr && App.qr.svg ? [act(QR, T('Key on phone', 'Op je telefoon'), showQr)] : [])),
           ui.log);
         root.append(wrap);
         ctx.keys((e) => { if (e.key === 'Escape' && sel >= 0) { e.preventDefault(); cards[sel].classList.remove('sel'); sel = -1; render(); } });
@@ -559,13 +582,21 @@
         const team = TEAM[st.turn];
         const who = handlerName(st.turn);
         ui.panel.style.setProperty('--tc', st.phase === 'over' ? TEAM[ui.winner || st.turn].color : team.color);
+        const next = TEAM[other(st.turn)];
+        ui.pass.disabled = !canPass();
+        ui.pass.classList.toggle('go', st.phase === 'pass');
+        ui.pass.style.setProperty('--tc', next.color);
+        ui.pass.setAttribute('aria-label', T('Pass turn to ', 'Beurt naar ') + next.team);
         if (st.phase === 'guess') {
           ui.panel.replaceChildren(
             h('p', { class: 'ws-turn' }, team.team + T(' is up', ' is aan zet')),
-            h('p', null, (who ? h('b', null, who) : T('The handler', 'De contactpersoon')), T(' gives a hint out loud. Guess as many words as you like: a wrong word ends the turn.', ' geeft hardop een hint. Raad zoveel woorden als je wilt: een fout woord beëindigt de beurt.')),
-            h('p', null, sel >= 0 ? T('Tap "' + board.words[sel] + '" again to reveal it.', 'Tik nog eens op "' + board.words[sel] + '" om het om te draaien.') : T('Tap a word, then tap it again to reveal it.', 'Tik op een woord en dan nog eens om het om te draaien.')),
-            h('div', { class: 'ws-row' }, Object.assign(ctx.btn(T('Stop guessing', 'Stoppen met raden'), () => { if (st.run) endTurn(); }, ''), { disabled: !st.run })),
-            ...(st.run ? [] : [h('p', { class: 'ws-note' }, T('Make at least one guess first.', 'Raad eerst minstens één woord.'))]));
+            h('p', null, sel >= 0 ? T('Tap "' + board.words[sel] + '" again to reveal it.', 'Tik nog eens op "' + board.words[sel] + '" om het om te draaien.')
+              : st.run ? T('Right! Guess on, or pass the turn.', 'Goed! Raad verder, of wissel de beurt.')
+              : [(who ? h('b', null, who) : T('The handler', 'De contactpersoon')), T(' says a hint. Tap a word twice.', ' zegt een hint. Tik twee keer op een woord.')]));
+        } else if (st.phase === 'pass') {
+          ui.panel.replaceChildren(
+            h('p', { class: 'ws-turn' }, st.why || T('Wrong word.', 'Fout woord.')),
+            h('p', null, T('Tap Pass turn: then ' + next.team + ' is up.', 'Tik op Beurt wisselen: dan is ' + next.team + ' aan zet.')));
         } else ui.panel.replaceChildren(h('p', { class: 'ws-turn' }, ui.overTitle || ''), h('p', null, ui.overText || ''));
         renderLog();
       }
@@ -584,6 +615,8 @@
       }
       const kindName = (k) => (k === RED ? T('red agent', 'rode agent') : k === BLUE ? T('blue agent', 'blauwe agent') : k === NEUTRAL ? T('bystander', 'omstander') : T('traitor', 'verrader'));
 
+      /** Passing is by hand: after a wrong word, or after at least one guess. */
+      const canPass = () => st.phase === 'pass' || (st.phase === 'guess' && st.run > 0);
       function tap(i) {
         if (st.phase !== 'guess' || st.rev[i]) return;
         if (sel !== i) { if (sel >= 0) cards[sel].classList.remove('sel'); sel = i; ctx.sfx.tap(); render(); return; }
@@ -605,13 +638,18 @@
           ctx.sfx.good();
           save(); return render();
         }
+        // a wrong word: the turn is over, and the team hands it over by hand
         ctx.sfx.bad(); ctx.vibrate(20);
-        endTurn(k === NEUTRAL ? T('A bystander.', 'Een omstander.') : T('That was the other team.', 'Dat was het andere team.'));
+        st.phase = 'pass';
+        st.why = k === NEUTRAL ? T('A bystander: turn over.', 'Een omstander: beurt voorbij.') : T('The other team\'s agent: turn over.', 'Agent van het andere team: beurt voorbij.');
+        save(); render();
       }
-      function endTurn(why) {
+      function endTurn() {
         st.turn = other(st.turn); st.run = 0; st.turns++; sel = -1;
+        st.phase = 'guess'; st.why = null;
         st.log.push({ t: st.turn, h: [] });
-        ctx.toast((why ? why + ' ' : '') + T(TEAM[st.turn].team + "'s turn.", TEAM[st.turn].team + ' is aan de beurt.'));
+        ctx.sfx.tap();
+        ctx.toast(T(TEAM[st.turn].team + "'s turn.", TEAM[st.turn].team + ' is aan de beurt.'));
         save(); render();
       }
       function save() { if (!local) ctx.save(st); }
@@ -697,7 +735,7 @@
           if (dboard && dboard.L === L && dboard.r === round) return;
           dboard = makeDuo(roundSeed(round), L); dboard.L = L; dboard.r = round;
           grid.replaceChildren();
-          dcards = dboard.words.map((w, i) => { const b = h('button', { class: 'ws-card', type: 'button', onclick: () => tapD(i) }, h('span', null, w)); grid.appendChild(b); return b; });
+          dcards = dboard.words.map((w, i) => { const b = h('button', { class: 'ws-card', type: 'button', style: { '--len': lenOf(w) }, onclick: () => tapD(i) }, h('span', null, w)); grid.appendChild(b); return b; });
         }
 
         /* host: apply an intent from player `who` */
