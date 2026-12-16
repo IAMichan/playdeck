@@ -459,7 +459,7 @@
     // Sections above the search field. Hidden live while typing, so results show right under the field
     // (on phones they otherwise land below the fold).
     const extras = [];
-    const extra = (node) => (extras.push(node), node);
+    const extra = (node) => (node && extras.push(node), node);
     const input = h('input', { type: 'search', placeholder: T(`Search ${games.length} games…`, `Zoek in ${games.length} spellen…`), value: query, 'aria-label': T('Search for a game', 'Zoek een spel'), enterkeyhint: 'search',
       oninput: () => applyQuery(true),
       // Escape clears what you typed (and keeps you in the field); Enter launches the top match when searching
