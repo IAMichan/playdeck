@@ -302,8 +302,25 @@
     try { sessionStorage.setItem('pd-updated', '1'); } catch (_err) { /* no sessionStorage: no message after the reload */ }
     location.reload();
   };
+  /** iPhone and iPad keep an allowed camera or microphone only while the page is open (js/core/clip.js): a reload asks
+      again. While the player records them in replays (for all games or for one), a new version waits for the Update
+      button, or for the next start of the app, which asks again anyway. */
+  const keepsMedia = () => {
+    const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (!ios) return false;
+    if (App.store.get('clip:cam', false) || App.store.get('clip:mic', false)) return true;
+    try {
+      const pre = App.store.PREFIX + 'clip:';
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(pre) && /^(cam|mic):/.test(k.slice(pre.length)) && localStorage.getItem(k) === 'true') return true;
+      }
+    } catch (_err) { /* no localStorage: nothing per game */ }
+    return false;
+  };
   /** Loads the new version now; at most once a minute, so a version that doesn't take can never keep reloading. */
   const reload = () => {
+    if (keepsMedia()) return false;
     try {
       if (Date.now() - (+sessionStorage.getItem('pd-update-reload') || 0) < 60000) return false;
       sessionStorage.setItem('pd-update-reload', String(Date.now()));
