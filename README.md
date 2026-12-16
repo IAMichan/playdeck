@@ -9,14 +9,14 @@
 [![Website](https://img.shields.io/website?url=https%3A%2F%2Fplaydeck.infaris.app&label=playdeck.infaris.app)](https://playdeck.infaris.app)
 [![License: MIT](https://img.shields.io/github/license/IAMichan/playdeck)](LICENSE)
 <br>
-[![Games](https://img.shields.io/badge/games-113-E5382B)](#games)
+[![Games](https://img.shields.io/badge/games-114-E5382B)](#games)
 [![PWA](https://img.shields.io/badge/PWA-works_offline-5A0FC8?logo=pwa)](https://playdeck.infaris.app)
 [![No dependencies](https://img.shields.io/badge/runtime_dependencies-0-brightgreen)](package.json)
 [![Tested with Playwright](https://img.shields.io/badge/tested_with-Playwright-2EAD33?logo=playwright)](tests)
 [![Biome](https://img.shields.io/badge/lint-Biome-60A5FA?logo=biome)](biome.json)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](CONTRIBUTING.md)
 
-**Free, open-source browser games that work offline: 113 puzzle, word, party, arcade, board and card games in one
+**Free, open-source browser games that work offline: 114 puzzle, word, party, arcade, board and card games in one
 installable web app, to play alone, together on one device, with someone next to you without internet, or online with
 friends.**
 
@@ -37,7 +37,7 @@ friends.**
 
 ## Features
 
-- **113 games in seven categories**: logic, puzzle, words, trivia, arcade, board and cards. Sudoku, Murderdoku,
+- **114 games in seven categories**: logic, puzzle, words, trivia, arcade, board and cards. Sudoku, Murderdoku,
   Nonogram, Solitaire, Chess, Four in a Row, Word Hunt, Snake, Pool and many more.
 - **Works offline.** Install it from the browser (Add to Home Screen / Install app); after the first visit every game
   runs without a connection.
@@ -124,7 +124,7 @@ supports besides solo play; games with a score also get duels, leaderboards and 
 | [Planet Drop](js/games/planet-drop.js) | Drop space pebbles into a jar and melt them together into moons, planets and finally a sun. | daily · 18 levels + endless |
 | [Color Sort](js/games/color-sort.js) | Pour the balls from tube to tube until every tube holds one colour. | daily · 60 levels |
 
-### Words (13)
+### Words (14)
 
 | Game | What it is | Also |
 |---|---|---|
@@ -141,6 +141,7 @@ supports besides solo play; games with a score also get duels, leaderboards and 
 | [Hot Potato](js/games/hot-potato.js) | Say a word that fits the card and pass the phone before the potato blows! | 2–12 players |
 | [Explain It](js/games/explain-it.js) | Teams race the clock: explain five words without saying them, your team shouts the answers. | 4–16 players |
 | [Word Groups](js/games/word-groups.js) | Sort sixteen words into four hidden groups of four, with only a few mistakes allowed. | daily · 60 levels + endless · Make |
+| [Same Page](js/games/same-page.js) | One clue, one scale between two opposites: can your group find the hidden spot the clue giver has in mind? | 2–12 players |
 
 ### Arcade (31)
 

@@ -118,5 +118,6 @@ self.PLAYDECK_GAMES = [
   'block-drop',
   'tower-watch',
   'cloud-jumper',
+  'same-page',
   'flick-football',
 ];
