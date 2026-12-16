@@ -68,3 +68,21 @@ test('on an iPhone with the camera in replays the update waits for its button: a
   await toast.locator('.toast-btn').click();
   await expect.poll(() => oldPage(page), { timeout: 30_000 }).toBe(false);
 });
+
+test('a new version found in the background waits until the app is back in view: iOS freezes a hidden app mid-reload', async ({ page }) => {
+  await install(page);
+  // the app goes to the background
+  await page.evaluate(() => {
+    window.__hidden = true;
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (window.__hidden ? 'hidden' : 'visible') });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await release(page);
+  await expect.poll(() => page.evaluate(() => App.shell.update.pending()), { timeout: 30_000 }).toBe(true);
+  await page.waitForTimeout(1000);
+  expect(await oldPage(page)).toBe(true); // no reload while hidden
+  // back in view: now it loads
+  await page.evaluate(() => { window.__hidden = false; document.dispatchEvent(new Event('visibilitychange')); });
+  await expect.poll(() => oldPage(page), { timeout: 30_000 }).toBe(false);
+  await expect(page.locator('#app .topbar')).toBeVisible();
+});

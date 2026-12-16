@@ -327,6 +327,10 @@ places to see what changed:
 
 ### Changed
 
+- App updates never reload in the background any more (`js/shell/main.js`): iOS freezes a hidden app, above all one
+  on the Home Screen, and a reload then got the page but none of its styles and scripts, which stayed so when the
+  player came back. A new version found while hidden now loads when the app is back in view, or waits with its
+  Update button.
 - Camera and microphone in replays work in every game, board games included: with either switched on, a board game
   round is recorded as a clip too (`js/core/clip.js`), *Watch replay* opens that clip, and *Replays* lists the round
   once (the moves stay saved for share links). A board game's own settings now have the *Replay* rows as well.
