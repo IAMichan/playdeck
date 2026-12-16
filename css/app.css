@@ -421,6 +421,7 @@ svg { display: block; }
 .settings-row b { font-weight: 580; display: block; }
 .settings-row small { color: var(--muted); font-size: 12.5px; }
 .settings-row .version { font-variant-numeric: tabular-nums; }
+.settings-hint { margin: 0; padding: 12px 0 14px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12.5px; line-height: 1.45; }
 
 /* ---------- Toast ---------- */
 /* Full width (with a margin) instead of left: 50%: otherwise the box only had half the screen and the text broke word by word on phones. */

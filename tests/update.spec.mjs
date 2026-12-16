@@ -51,3 +51,20 @@ test('during a game the update waits, and loads on the way to the home screen', 
   await expect.poll(() => oldPage(page), { timeout: 30_000 }).toBe(false);
   await expect(page).toHaveURL(/#\/$/);
 });
+
+test('on an iPhone with the camera in replays the update waits for its button: a reload would ask for the camera again', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
+    localStorage.setItem('playdeck:clip:cam', 'true');
+  });
+  await install(page);
+  await release(page);
+  const toast = page.locator('.toast.has-action', { hasText: 'A new version is ready' });
+  await expect(toast).toBeVisible({ timeout: 30_000 });
+  // not by itself, also not on the way to another calm screen or in the background
+  await page.evaluate(() => { location.hash = '#/settings'; });
+  await page.waitForTimeout(1000);
+  expect(await oldPage(page)).toBe(true);
+  await toast.locator('.toast-btn').click();
+  await expect.poll(() => oldPage(page), { timeout: 30_000 }).toBe(false);
+});

@@ -289,3 +289,44 @@ test('a board game records the camera too: its replay is a clip, listed once, an
   await expect(page.locator('.rp-item')).toHaveCount(1);
   expect(errors).toEqual([]);
 });
+
+test('iPhone asks again every visit: says once where to allow it for good, and Settings keeps saying it @chromium-only', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'a fake camera is available in Chromium');
+  const errors = watchErrors(page);
+  await skipIntros(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('playdeck:clip:cam', 'true');
+    // Safari on an iPhone, where the camera is set to Ask: the browser asks again on every visit
+    Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
+    const q = navigator.permissions.query.bind(navigator.permissions);
+    navigator.permissions.query = (d) => (/^(camera|microphone)$/.test(d.name) ? Promise.resolve({ state: 'prompt' }) : q(d));
+  });
+  await page.goto('./#/lights-out');
+  await page.locator('.stage .lo button:enabled').first().waitFor();
+  await expect(page.locator('.clip-rec')).toBeVisible();
+  await expect(page.locator('.toast', { hasText: 'Website Settings' })).toBeVisible();
+
+  // the next visit (an update or a restart): the browser asks again, the tip doesn't
+  await page.reload();
+  await page.locator('.stage .lo button:enabled').first().waitFor();
+  await expect(page.locator('.clip-rec')).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(page.locator('.toast', { hasText: 'Website Settings' })).toHaveCount(0);
+
+  await page.goto('./#/settings');
+  await expect(page.locator('.settings-hint')).toContainText('Website Settings');
+  await page.locator('.settings-row', { hasText: 'Camera in replays' }).locator('label.toggle').click();
+  await expect(page.locator('.settings-hint')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('a browser that remembers the camera: no tip about it @chromium-only', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'a fake camera is available in Chromium');
+  await skipIntros(page);
+  await page.addInitScript(() => localStorage.setItem('playdeck:clip:cam', 'true'));
+  await page.goto('./#/lights-out');
+  await expect(page.locator('.clip-rec')).toBeVisible();
+  await page.goto('./#/settings');
+  await expect(page.locator('.settings-hint')).toBeHidden();
+  await expect(page.locator('.toast', { hasText: 'Website Settings' })).toHaveCount(0);
+});
