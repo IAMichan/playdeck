@@ -65,19 +65,19 @@
   @media (prefers-reduced-motion: reduce) { .kb-ring { transition: none; } }
   .pad-focus:focus { outline: none; }
   `);
-  const ring = { el: null, get: null, raf: 0, owner: null };
+  const ring = { el: null, get: null, raf: 0, owner: null, lastEl: null, lastBr: 4, lastKey: '' };
   /** Show the ring around get() (an element, looked up every frame so redraws don't lose it). */
   function showRing(get, owner) {
     if (!ring.el) { ring.el = h('div', { class: 'kb-ring', 'aria-hidden': 'true', hidden: true }); document.body.appendChild(ring.el); }
     if (!ring.el.isConnected) document.body.appendChild(ring.el);
-    ring.get = get; ring.owner = owner || null;
+    ring.get = get; ring.owner = owner || null; ring.lastKey = '';
     place();
     if (!ring.raf) ring.raf = requestAnimationFrame(tick);
   }
   function hideRing(owner) {
     if (owner && ring.owner !== owner) return;
     if (ring.raf) cancelAnimationFrame(ring.raf);
-    ring.raf = 0; ring.get = null; ring.owner = null;
+    ring.raf = 0; ring.get = null; ring.owner = null; ring.lastEl = null; ring.lastKey = '';
     if (ring.el) ring.el.hidden = true;
   }
   /** A focused button that gets disabled (a square that was just played) swallows every key press in some browsers:
@@ -86,15 +86,24 @@
   function tick() { ring.raf = 0; if (!ring.get) return; unstick(); place(); if (ring.get) ring.raf = requestAnimationFrame(tick); }
   function place() {
     const t = ring.get && ring.get();
-    if (!t || !t.isConnected) { ring.el.hidden = true; return; }
+    if (!t || !t.isConnected) { ring.el.hidden = true; ring.lastEl = null; ring.lastKey = ''; return; }
     const modal = document.querySelector('.choice-menu') || [...document.querySelectorAll('.modal-bg')].pop();
     const r = t.getBoundingClientRect();
-    if ((modal && !modal.contains(t)) || (!r.width && !r.height)) { ring.el.hidden = true; return; }
-    const pad = 4, s = ring.el.style;
-    s.left = r.left - pad + 'px'; s.top = r.top - pad + 'px'; s.width = r.width + pad * 2 + 'px'; s.height = r.height + pad * 2 + 'px';
-    const br = t instanceof HTMLElement ? parseFloat(getComputedStyle(t).borderTopLeftRadius) || 0 : 4;
-    s.borderRadius = Math.min(r.width / 2 + pad, br + pad) + 'px';
-    ring.el.hidden = false;
+    if ((modal && !modal.contains(t)) || (!r.width && !r.height)) { ring.el.hidden = true; ring.lastKey = ''; return; }
+    if (t !== ring.lastEl) {
+      ring.lastEl = t;
+      ring.lastBr = t instanceof HTMLElement ? parseFloat(getComputedStyle(t).borderTopLeftRadius) || 0 : 4;
+    }
+    const pad = 4, l = r.left - pad, top = r.top - pad, w = r.width + pad * 2, hgt = r.height + pad * 2;
+    const rad = Math.min(r.width / 2 + pad, ring.lastBr + pad);
+    const key = l + ',' + top + ',' + w + ',' + hgt + ',' + rad;
+    if (key !== ring.lastKey) {
+      ring.lastKey = key;
+      const s = ring.el.style;
+      s.left = l + 'px'; s.top = top + 'px'; s.width = w + 'px'; s.height = hgt + 'px';
+      s.borderRadius = rad + 'px';
+    }
+    if (ring.el.hidden) ring.el.hidden = false;
   }
   // A real tap or click hides the ring: it is for keys and controllers only.
   let synthetic = false, epoch = 0;

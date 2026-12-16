@@ -38,7 +38,9 @@
     if (S.update && S.update.atRoute()) return; // a new version is ready: load it on the way to a calm screen
     root.classList.toggle('redraw', redraw);
     redraw = false;
+    wasScrolled = null;
     routeTo();
+    syncScrolled();
     S.tabbar.update();
   }
   function routeTo() {
@@ -137,7 +139,6 @@
   addEventListener('pointerdown', settled, { passive: true, capture: true });
   addEventListener('touchmove', settled, { passive: true, capture: true });
   addEventListener('keydown', (e) => { if (/^(Arrow|Page|Home$|End$| $)/.test(e.key)) settled(); }, { capture: true });
-  addEventListener('scroll', () => { if (onHome && !settling) homeY = scrollY; }, { passive: true });
   /* A redraw while a finger is down or the page still glides from a swipe stops the glide (scrollTo) and, on iOS,
      paints the fixed tab bar at the old scroll position: it drifts up with the page until the glide ends.
      Late data (scores, votes, suggestions) waits until the page stands still; one redraw then covers them all. */
@@ -156,7 +157,18 @@
   const lift = (e) => { touching = e.touches.length; movedAt = performance.now(); };
   addEventListener('touchend', lift, { passive: true, capture: true });
   addEventListener('touchcancel', lift, { passive: true, capture: true });
-  addEventListener('scroll', () => { movedAt = performance.now(); }, { passive: true, capture: true });
+  let wasScrolled = null;
+  function syncScrolled() {
+    const s = scrollY > 4;
+    if (s === wasScrolled) return;
+    wasScrolled = s;
+    document.querySelectorAll('.topbar').forEach((t) => t.classList.toggle('scrolled', s));
+  }
+  addEventListener('scroll', () => {
+    movedAt = performance.now();
+    if (onHome && !settling) homeY = scrollY;
+    syncScrolled();
+  }, { passive: true, capture: true });
   /** Redraw the home screen (does nothing while a game is open). Coalesces rapid calls from idle loaders
       into one animation frame and waits while the page scrolls (see whenStill). */
   let renderQueued = false;
@@ -217,7 +229,6 @@
   window.addEventListener('hashchange', route);
   window.addEventListener('online', S.render);
   window.addEventListener('offline', S.render);
-  window.addEventListener('scroll', () => { document.querySelectorAll('.topbar').forEach((t) => t.classList.toggle('scrolled', scrollY > 4)); }, { passive: true });
   window.addEventListener('keydown', (e) => {
     const typingNow = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
     const isCmdK = (e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey) && !e.altKey;

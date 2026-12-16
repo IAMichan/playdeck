@@ -741,8 +741,15 @@
       const gen = all.filter((a) => !a.game);
       body = [h('p', { class: 'pg-note' }, T(`${count(gen, got)} of ${gen.length} general achievements earned.`, count(gen, got) + ' van ' + gen.length + ' algemene prestaties behaald.')), ...listBox(gen)];
     } else {
+      const byGame = new Map();
+      for (const a of all) {
+        if (!a.game) continue;
+        let arr = byGame.get(a.game);
+        if (!arr) { arr = []; byGame.set(a.game, arr); }
+        arr.push(a);
+      }
       const rows = App.games.map((g) => {
-        const list = all.filter((a) => a.game === g.id);
+        const list = byGame.get(g.id) || [];
         return { g, list, n: count(list, got) };
       }).filter((r) => r.list.length);
       const byProgress = (a, b) => b.n / b.list.length - a.n / a.list.length || a.g.name.localeCompare(b.g.name, App.locale);

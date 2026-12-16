@@ -15,7 +15,7 @@
   /** A text node that counts down while it is on screen, then stops by itself. */
   function liveCountdown(endsAt, fmt) {
     const el = h('span', { class: 'ev-left' }, fmt(countdown(endsAt - Date.now())));
-    const id = setInterval(() => { if (!el.isConnected) return clearInterval(id); el.textContent = fmt(countdown(endsAt - Date.now())); }, 30000);
+    const id = setInterval(() => { if (!el.isConnected) return clearInterval(id); if (!document.hidden) el.textContent = fmt(countdown(endsAt - Date.now())); }, 30000);
     return el;
   }
 

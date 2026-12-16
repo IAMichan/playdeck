@@ -210,6 +210,7 @@
     const at = stub ? App.games.indexOf(stub) : -1;
     if (at >= 0) App.games[at] = g; else App.games.push(g);
     App.byId[g.id] = g;
+    App._regVer = (App._regVer || 0) + 1;
     return true;
   };
 

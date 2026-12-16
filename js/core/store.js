@@ -66,6 +66,23 @@
     if (DB) DB.del('kv', P + k).catch(() => {});
   }
 
+  /* ---------- per-turn read cache (eliminates redundant localStorage IPC + primitive JSON.parse) ----------
+     Cleared automatically on the next microtask and immediately on writes, so external storage changes (tests,
+     other tabs) are always visible on the next tick. Objects/arrays are still parsed fresh so callers can mutate them. */
+  const rawCache = new Map();
+  const primCache = new Map();
+  let flushQueued = false;
+  function clearReadCache() { flushQueued = false; rawCache.clear(); primCache.clear(); }
+  function scheduleClear() { if (!flushQueued) { flushQueued = true; queueMicrotask(clearReadCache); } }
+  function readRaw(k) {
+    if (spilled.has(k)) return spilled.get(k);
+    if (rawCache.has(k)) return rawCache.get(k);
+    const v = localStorage.getItem(P + k);
+    rawCache.set(k, v);
+    scheduleClear();
+    return v;
+  }
+
   App.store = {
     PREFIX: P,
     onChange: null,
@@ -73,9 +90,16 @@
     /** Resolves when the values kept in IndexedDB have been read (see above). */
     ready,
     get(k, d) {
+      if (primCache.has(k)) return primCache.get(k);
       try {
-        const v = spilled.has(k) ? spilled.get(k) : localStorage.getItem(P + k);
-        return v == null ? d : JSON.parse(v);
+        const v = readRaw(k);
+        if (v == null) return d;
+        const parsed = JSON.parse(v);
+        if (parsed === null || typeof parsed !== 'object') {
+          primCache.set(k, parsed);
+          scheduleClear();
+        }
+        return parsed;
       } catch (e) {
         return d;
       }
@@ -91,6 +115,9 @@
           return; // nothing changed: don't sync an old value as if it were new
         }
       }
+      rawCache.set(k, text);
+      if (v === null || typeof v !== 'object') primCache.set(k, v); else primCache.delete(k);
+      scheduleClear();
       changed(k);
     },
     del(k) {
@@ -98,6 +125,8 @@
         localStorage.removeItem(P + k);
       } catch (e) {}
       unspill(k);
+      rawCache.delete(k);
+      primCache.delete(k);
       changed(k);
     },
     /** All keys (without prefix), optionally only those with a given start. */

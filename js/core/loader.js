@@ -77,23 +77,16 @@
     document.head.appendChild(l);
   }));
   App.loadStickers = () => Promise.all([loadStickerCss(), App.store.ready.then(() => App.loadScript('js/core/collection.js')).then((ok) => ok && App.loadScript('js/shell/stickers.js'))]).then((r) => r[1]);
-  /* Loaded while the browser is idle after the start, not before the first screen (the startup budget in
-     tools/check.mjs): reactions and spectators for rooms, the setup wizard of party games, what players think
-     (votes per game, ratings and the level of the week), growing together (js/shell/grow.js), the changelog and
-     credits (js/shell/credits.js) and the sticker book (App.loadStickers). Everything that uses App.social or App.votes checks that it
-     is there; ctx.wizard and ctx.cards give a placeholder until js/core/wizard.js is there. */
-  (self.requestIdleCallback || ((fn) => setTimeout(fn, 1200)))(() => {
-    App.loadScript('js/core/social.js');
-    if (App.loadWizard) App.loadWizard(); // ctx.wizard and ctx.cards for the setup of party games (js/core/wizard.js)
-    // js/shell/votes.js draws with the shell (App.shell): only once every script of the page has run
-    const votes = () => {
-      ['votes', 'suggest', 'grow', 'fit', 'display-settings', 'turns'].forEach((n) => App.loadScript('js/shell/' + n + '.js'));
-      if (App.shell && App.shell.loadCredits) App.shell.loadCredits(); else App.loadScript('js/shell/credits.js');
-      App.loadScript('js/core/clip.js');
-      App.loadStickers();
-    }; // suggest.js: 'You might like this too' on the home screen; grow.js: groups after playing together, maker news; credits.js: #/changelog, #/credits and the makers of a game; fit.js: a game on a short screen
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', votes, { once: true }); else votes();
+  /* Loaded while the browser is idle AFTER the page has loaded and painted (never competing with startup):
+     only the modules that enrich the home screen (votes, suggestions, maker news, turns badge, sticker book).
+     Game-only and secondary modules (social.js, wizard.js, fit.js, clip.js, credits.js, display-settings.js) load on demand
+     when a game, lobby, or settings screen actually opens. */
+  const idleLoad = () => (self.requestIdleCallback || ((fn) => setTimeout(fn, 600)))(() => {
+    ['votes', 'suggest', 'grow', 'turns'].forEach((n) => App.loadScript('js/shell/' + n + '.js'));
+    App.loadStickers();
   }, { timeout: 4000 });
+  if (document.readyState === 'complete') idleLoad();
+  else window.addEventListener('load', idleLoad, { once: true });
 
   /** Load some games ahead, one by one while the browser is idle (recently played). */
   App.preloadGames = function (ids) {
@@ -118,10 +111,25 @@
   const isLegacy = !isSlim && meta && Array.isArray(meta.ids) && Array.isArray(meta.en) && meta.ids.length === list.length && meta.ids.every((id, i) => id === list[i]);
   const usable = isSlim || isLegacy;
 
-  /** Expand the shared tile-frame shorthand written by tools/meta.mjs back to full SVG markup. */
-  const expandArt = (s) => (typeof s === 'string' && s.startsWith('@t:')
-    ? s.replace(/^@t:(#[0-9A-Fa-f]{3,8});/, '<rect x="1" y="1" width="46" height="46" rx="11" fill="$1" stroke="#231F2A" stroke-width="2"/><path d="M12 2h21L2 33V12A10 10 0 0 1 12 2z" fill="rgba(255,255,255,.12)"/><ellipse cx="24" cy="41" rx="14" ry="2.6" fill="rgba(35,31,42,.24)"/>')
-    : s);
+  /** Expand the shared tile-frame & SVG attribute shorthand written by tools/meta.mjs back to full SVG markup. */
+  const ART_MAP = {
+    '@O': 'stroke="#231F2A" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"',
+    '@T': 'stroke="#231F2A" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"',
+    '@2': 'stroke="#231F2A" stroke-width="2"',
+    '@1': 'stroke="#231F2A" stroke-width="1.5"',
+    '@R': 'stroke-linecap="round" stroke-linejoin="round"',
+    '@N': 'fill="none"',
+    '@S': 'stroke="none"',
+    '@K': 'stroke="#231F2A"',
+    '@C': 'stroke-linecap="round"',
+    '@J': 'stroke-linejoin="round"',
+  };
+  const ART_TOK_RE = /@(?:[OTRNSKCJ12])/g;
+  const expandArt = (s) => {
+    if (typeof s !== 'string') return s;
+    if (s.startsWith('@t:')) s = s.replace(/^@t:(#[0-9A-Fa-f]{3,8});/, '<rect x="1" y="1" width="46" height="46" rx="11" fill="$1" stroke="#231F2A" stroke-width="2"/><path d="M12 2h21L2 33V12A10 10 0 0 1 12 2z" fill="rgba(255,255,255,.12)"/><ellipse cx="24" cy="41" rx="14" ry="2.6" fill="rgba(35,31,42,.24)"/>');
+    return s.indexOf('@') >= 0 ? s.replace(ART_TOK_RE, (m) => ART_MAP[m]) : s;
+  };
 
   /** A language with a catalog (js/core/i18n.js): meta only has English and Dutch, so its texts are looked up. */
   const tr = App.lang !== 'en' && App.lang !== 'nl' && App.i18n ? App.i18n.tr : null;

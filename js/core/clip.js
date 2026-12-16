@@ -203,6 +203,7 @@
     const segs = []; // video segments: { t0, t1, type, chunks, bytes, rec, canvas }
     let seg = null, videoBytes = 0, videoOff = !vtype;
     const pics = new WeakMap(); // canvas → { at, src }
+    let scratchCanvas = null, scratchCtx = null;
 
     /** The canvas that is the playing field: the largest one on screen, if it is big enough. */
     function mainCanvas() {
@@ -225,8 +226,8 @@
       endSeg();
       if (!canvas || typeof canvas.captureStream !== 'function') return null;
       try {
-        const stream = canvas.captureStream(60);
-        const rec = new MediaRecorder(stream, { mimeType: vtype, videoBitsPerSecond: 2500000 });
+        const stream = canvas.captureStream(30);
+        const rec = new MediaRecorder(stream, { mimeType: vtype, videoBitsPerSecond: 900000 });
         const s = { t0: now(), t1: null, type: rec.mimeType || vtype, chunks: [], bytes: 0, rec, canvas, stopped: null };
         s.stopped = new Promise((resolve) => { rec.onstop = resolve; rec.onerror = resolve; });
         rec.ondataavailable = (e) => {
@@ -254,10 +255,11 @@
       try {
         const w = Math.min(c.width, 480), hgt = Math.round((c.height * w) / (c.width || 1));
         if (w > 0 && hgt > 0) {
-          const k = document.createElement('canvas');
-          k.width = w; k.height = hgt;
-          k.getContext('2d').drawImage(c, 0, 0, w, hgt);
-          src = k.toDataURL('image/jpeg', 0.6);
+          if (!scratchCanvas) { scratchCanvas = document.createElement('canvas'); scratchCtx = scratchCanvas.getContext('2d'); }
+          if (scratchCanvas.width !== w || scratchCanvas.height !== hgt) { scratchCanvas.width = w; scratchCanvas.height = hgt; }
+          else scratchCtx.clearRect(0, 0, w, hgt);
+          scratchCtx.drawImage(c, 0, 0, w, hgt);
+          src = scratchCanvas.toDataURL('image/jpeg', 0.6);
         }
       } catch (_e) { src = ''; } // a tainted canvas
       pics.set(c, { at, src });
@@ -321,8 +323,14 @@
     }
     const obs = new MutationObserver(soon);
     if (screen) obs.observe(stage, { subtree: true, childList: true, attributes: true, characterData: true });
-    // canvases don't change the DOM: look at them a few times a second (their pictures, or a new playing field)
-    const tick = screen ? setInterval(() => { if (stage.querySelector('canvas')) soon(); }, PIC_GAP) : null;
+    // canvases don't change the DOM: look at them a few times a second, unless the only canvas is already recorded as video
+    const tick = screen ? setInterval(() => {
+      if (done || hiddenAt != null) return;
+      const canvases = stage.querySelectorAll('canvas');
+      if (!canvases.length) return;
+      if (seg && seg.canvas && seg.canvas.isConnected && canvases.length === 1 && canvases[0] === seg.canvas) return;
+      soon();
+    }, PIC_GAP) : null;
     // typing in a field changes its value, not the DOM: snapshot it as it happens (and where the focus goes)
     stage.addEventListener('input', soon, true);
     stage.addEventListener('change', soon, true);
@@ -331,13 +339,17 @@
 
     /* ---- what the player did: [ms, 'd'|'m'|'u', x, y, touch] for pointers (px from the stage's corner), [ms, 'k', key] ---- */
     const inputs = [];
-    let pressed = 0, lastMove = -1e9;
+    let pressed = 0, lastMove = -1e9, stageRect = null;
+    const clearStageRect = () => { stageRect = null; };
+    const getStageRect = () => stageRect || (stageRect = stage.getBoundingClientRect());
+    window.addEventListener('resize', clearStageRect, { passive: true });
+    window.addEventListener('scroll', clearStageRect, { passive: true });
     const inStage = (t) => t && t.nodeType === 1 && stage.contains(t);
     /** A suspended AudioContext gives the sound recording no data at all (and a recorder with a picture waits for it):
         a tap or key is the moment a browser lets it run. */
     const wake = () => { const x = av && av.a; if (x && x.ctx.state === 'suspended') x.ctx.resume().catch(() => {}); };
     function onPointer(e) {
-      if (e.type === 'pointerdown') wake();
+      if (e.type === 'pointerdown') { wake(); stageRect = null; }
       if (!screen || done || hiddenAt != null || inputs.length >= MAX_INPUT || e.isPrimary === false) return;
       const kind = e.type === 'pointerdown' ? 'd' : e.type === 'pointermove' ? 'm' : 'u';
       if (kind === 'd' && !inStage(e.target)) return;
@@ -345,7 +357,7 @@
       const at = now();
       if (kind === 'm') { if (at - lastMove < MOVE_GAP) return; lastMove = at; }
       pressed = kind === 'd' ? 1 : kind === 'u' ? 0 : pressed;
-      const r = stage.getBoundingClientRect();
+      const r = getStageRect();
       inputs.push([at, kind, Math.round(e.clientX - r.left), Math.round(e.clientY - r.top), e.pointerType === 'mouse' ? 0 : 1]);
     }
     function onKey(e) {
@@ -391,7 +403,8 @@
         try {
           const type = avType(!!vt);
           const rec = new MediaRecorder(new MediaStream(tracks), Object.assign(type ? { mimeType: type } : {}, { audioBitsPerSecond: mt ? 64000 : 32000 }, vt ? { videoBitsPerSecond: 400000 } : {}));
-          const x = { t0: now(), t1: null, rec, chunks: [], bytes: 0, type: rec.mimeType || type || (vt ? 'video/webm' : 'audio/webm'), cam: !!vt, mic: !!mt, sound: !!(sound && dest), vt, mt, user, a, dest, src, badge: null, stopped: null };
+          const releaseAudio = dest && App.audio && App.audio.hold ? App.audio.hold() : null;
+          const x = { t0: now(), t1: null, rec, chunks: [], bytes: 0, type: rec.mimeType || type || (vt ? 'video/webm' : 'audio/webm'), cam: !!vt, mic: !!mt, sound: !!(sound && dest), vt, mt, user, a, dest, src, releaseAudio, badge: null, stopped: null };
           x.stopped = new Promise((resolve) => { rec.onstop = resolve; rec.onerror = resolve; });
           rec.ondataavailable = (e) => {
             if (!e.data || !e.data.size) return;
@@ -442,6 +455,7 @@
         releaseMedia(x.user);
         try { if (x.dest) x.a.out.disconnect(x.dest); } catch (_e) { /* not connected */ }
         try { if (x.src) x.src.disconnect(); } catch (_e) { /* not connected */ }
+        if (x.releaseAudio) x.releaseAudio();
       });
       if (x.badge) { x.badge.remove(); x.badge = null; }
     }
@@ -592,6 +606,8 @@
       document.removeEventListener('visibilitychange', vis);
       ['input', 'change', 'focusin', 'focusout'].forEach((n) => stage.removeEventListener(n, soon, true));
       PE.forEach((n) => window.removeEventListener(n, onPointer, { capture: true, passive: true }));
+      window.removeEventListener('resize', clearStageRect);
+      window.removeEventListener('scroll', clearStageRect);
       window.removeEventListener('keydown', onKey, true);
       endSeg();
       endAv();
@@ -772,7 +788,7 @@
       endSeg();
       if (!c || typeof c.captureStream !== 'function') return null;
       try {
-        var rec = new MediaRecorder(c.captureStream(60), { mimeType: vtype, videoBitsPerSecond: 2500000 });
+        var rec = new MediaRecorder(c.captureStream(30), { mimeType: vtype, videoBitsPerSecond: 900000 });
         var s = { n: nSeg++, rec: rec, canvas: c };
         rec.ondataavailable = function (e) { if (e.data && e.data.size) send({ k: 'vd', n: s.n, data: e.data }); };
         rec.onstop = function () { send({ k: 've', n: s.n }); };
@@ -783,6 +799,7 @@
         return s;
       } catch (_e) { videoOff = true; return null; }
     }
+    var scratchK = null, scratchG = null;
     function picture(c, at) {
       var p = pics.get(c);
       if (p && at - p.at < PIC_GAP) return p.src;
@@ -790,10 +807,11 @@
       try {
         var w = Math.min(c.width, 480), hh = Math.round((c.height * w) / (c.width || 1));
         if (w > 0 && hh > 0) {
-          var k = d.createElement('canvas');
-          k.width = w; k.height = hh;
-          k.getContext('2d').drawImage(c, 0, 0, w, hh);
-          src = k.toDataURL('image/jpeg', 0.6);
+          if (!scratchK) { scratchK = d.createElement('canvas'); scratchG = scratchK.getContext('2d'); }
+          if (scratchK.width !== w || scratchK.height !== hh) { scratchK.width = w; scratchK.height = hh; }
+          else scratchG.clearRect(0, 0, w, hh);
+          scratchG.drawImage(c, 0, 0, w, hh);
+          src = scratchK.toDataURL('image/jpeg', 0.6);
         }
       } catch (_e) { src = ''; }
       pics.set(c, { at: at, src: src });
@@ -866,7 +884,13 @@
     }
     var obs = new MutationObserver(soon);
     obs.observe(d.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
-    var tick = setInterval(function () { if (d.querySelector('canvas')) soon(); }, PIC_GAP);
+    var tick = setInterval(function () {
+      if (done || d.hidden) return;
+      var canvases = d.querySelectorAll('canvas');
+      if (!canvases.length) return;
+      if (seg && seg.canvas && seg.canvas.isConnected && canvases.length === 1 && canvases[0] === seg.canvas) return;
+      soon();
+    }, PIC_GAP);
     var FIELD = ['input', 'change', 'focusin', 'focusout'];
     FIELD.forEach(function (n) { d.addEventListener(n, soon, true); });
     addEventListener('resize', soon);

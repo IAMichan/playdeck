@@ -21,7 +21,17 @@
       try { navigator.vibrate(p || 8); } catch (e) {}
     }
   };
-  let actx = null, master = null;
+  let actx = null, master = null, audioIdle = 0, audioHolds = 0;
+  function scheduleAudioSuspend() {
+    clearTimeout(audioIdle);
+    if (audioHolds > 0 || !actx) return;
+    audioIdle = setTimeout(() => {
+      if (audioHolds === 0 && actx && actx.state === 'running') actx.suspend().catch(() => {});
+    }, 5000);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && audioHolds === 0 && actx && actx.state === 'running') actx.suspend().catch(() => {});
+  });
   /** The app's audio: { ctx, out }; every sound goes through out, so a replay can record it (js/core/clip.js). Null without WebAudio. */
   App.audio = function () {
     try {
@@ -33,12 +43,25 @@
       return { ctx: actx, out: master };
     } catch (e) { return null; }
   };
+  /** Keep the AudioContext awake while a clip AV recorder is actively running; auto-suspends after release to save battery. */
+  App.audio.hold = function () {
+    audioHolds++;
+    clearTimeout(audioIdle);
+    let done = false;
+    return () => {
+      if (done) return;
+      done = true;
+      audioHolds = Math.max(0, audioHolds - 1);
+      scheduleAudioSuspend();
+    };
+  };
   App.tone = function (freq, dur, type, vol) {
     // Silent under automation (Playwright and other WebDriver tools), so a test run makes no noise in any browser.
     if (!App.store.get('sound', true) || navigator.webdriver) return;
     try {
       if (!App.audio()) return;
       if (actx.state === 'suspended') actx.resume();
+      scheduleAudioSuspend();
       const o = actx.createOscillator(), g = actx.createGain();
       o.type = type || 'sine';
       o.frequency.value = freq;
