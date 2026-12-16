@@ -145,18 +145,20 @@
   }
 
   /** The replay of a game in a sandboxed frame (a community game, a game made with AI): App.clips.framed(game)
-      (js/core/clip.js), usable straight away while that file still loads. finish() gives the clip's id, or null. */
+      (js/core/clip.js), usable straight away while that file still loads. begin(send) as a round starts, finish(o)
+      gives the clip's id or null, close() as the player leaves. */
   S.frameClip = function (game) {
-    let real = null, began = false, closed = false;
+    let real = null, began = null, closed = false;
     const ready = () => (App.clips && App.clips.framed ? Promise.resolve() : App.loadScript('js/core/clip.js'));
     ready().then(() => {
       if (closed || !App.clips || !App.clips.framed) return;
       real = App.clips.framed(game);
-      if (began) real.begin();
+      if (began) real.begin(began.send);
     }, () => {});
     return {
-      begin() { began = true; if (real) real.begin(); },
-      finish(o) { began = false; return real ? real.finish(o) : null; },
+      /** send(message, transfer): posts to the game's frame, which runs the recorder (see App.clips.framed). */
+      begin(send) { began = { send }; if (real) real.begin(send); },
+      finish(o) { began = null; return real ? real.finish(o) : null; },
       close() { closed = true; if (real) real.close(); },
     };
   };

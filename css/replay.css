@@ -60,6 +60,9 @@
 /* a game in a sandboxed frame: no screen, the camera is the picture (only), or a note where only sound was recorded */
 .rp-wrap[data-view=only] .rp-screen { display: none; }
 .rp-wrap[data-view=only] .rp-cam { position: relative; top: 0; right: 0; display: block; width: 100%; max-height: min(70vh, var(--rp-room, 70vh)); border-radius: var(--r); cursor: default; }
+/* the screen of a game in a sandboxed frame: its page at its own size in clip-view.html, scaled down as a whole */
+.rp-fstage { position: relative; overflow: hidden; background: var(--bg); }
+.rp-fview { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; background: var(--bg); }
 .rp-nosc { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 180px; padding: 24px; text-align: center; color: var(--muted); font-weight: 700; }
 .rp-nosc svg { width: 40px; height: 40px; }
 /* the sound: loud and quiet over the whole round, the part already played in colour */

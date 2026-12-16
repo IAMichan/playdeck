@@ -321,7 +321,7 @@
         case 'ready':
           if (!booted || ready) return drop();
           ready = true; t0 = performance.now();
-          if (clip) clip.begin();
+          if (clip) clip.begin((msg, transfer) => { if (frame) frame.contentWindow.postMessage(Object.assign({ pdp: 'rec' }, msg), '*', transfer); });
           try { frame.focus(); } catch { /* ignore */ }
           return;
         case 'finish':

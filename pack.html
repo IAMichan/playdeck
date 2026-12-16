@@ -5,6 +5,17 @@
      popups, submit forms or navigate the app. Its Content-Security-Policy (below, and the same as a header from
      tools/headers.mjs) allows no network at all: no fetch, no WebSocket, no external scripts, images or fonts.
 
+     Why a page of its own and not a srcdoc or blob: document: those inherit the app's policy (script-src 'self'), which
+     forbids the inline code a pack is. Allowing it there would weaken the app's own policy; this page gets a separate,
+     stricter one instead.
+
+     The app posts { pdp: 'init', … } with the pack's code; this page builds the small `ctx` a pack gets and runs the code.
+     Everything going back to the app is a { pdp: 1, t, … } message that the app checks field by field
+     (js/packs/rules.js, checkMessage) and rate-limits. The pack runs in the same frame as this script, so nothing here
+     is trusted by the app: this is convenience, the frame boundary is the security. For a replay the app also sends
+     { pdp: 'rec', src, port }: a recorder (js/core/clip.js) that posts this page through its own port, checked there
+     just as strictly.
+
      Supports three ways to register a game (all running inside the same isolated Playdeck Harness):
        1. Playdeck.register({ mount(root, ctx) { … } })   — low-level pack API
        2. Playdeck.game({ title, width, height, controls, init, update, draw }) — full Playdeck Harness
@@ -63,6 +74,28 @@ input,textarea,select,[contenteditable=""],[contenteditable="true"],[contentedit
 (function () {
   'use strict';
   var parentWin = window.parent;
+  // the game's sounds for a replay (js/core/clip.js, frameRecorder): every sound node that plays to the speakers is
+  // handed to the recorder of the round, which plays it into its recording too. Installed before the game runs, so the
+  // nodes it makes before the round's recorder arrives are known as well.
+  var tapped = [], tapFn = null;
+  try {
+    var AN = window.AudioNode, AD = window.AudioDestinationNode, connect = AN && AN.prototype.connect;
+    if (connect && AD) {
+      AN.prototype.connect = function (to) {
+        var r = connect.apply(this, arguments);
+        if (to instanceof AD) {
+          if (tapped.indexOf(this) < 0 && tapped.length < 200) tapped.push(this);
+          if (tapFn) try { tapFn(this); } catch (e) { /* not recorded */ }
+        }
+        return r;
+      };
+    }
+  } catch (e) { /* no sound in the replay */ }
+  var tap = function (fn) {
+    tapFn = fn;
+    tapped.slice().forEach(function (n) { try { fn(n); } catch (e) { /* not recorded */ } });
+    return function () { if (tapFn === fn) tapFn = null; };
+  };
   var up = function (m) { m.pdp = 1; try { parentWin.postMessage(m, '*'); } catch (e) { /* the app is gone */ } };
   var started = false;
 
@@ -617,7 +650,21 @@ input,textarea,select,[contenteditable=""],[contenteditable="true"],[contentedit
     up({ t: 'ready' });
   }
 
+  /* The replay (js/core/clip.js): the app sends a recorder, as source text, with a port to post the page to. It runs
+     here like the pack does (an inline script, which this page's policy allows), once per round, with the sounds the
+     pack plays itself (tap, above; ctx.sound plays in the app and is recorded there). */
+  function record(d) {
+    var s = document.createElement('script');
+    s.textContent = 'window.__pdRecord = ' + d.src + ';';
+    document.head.appendChild(s);
+    s.remove();
+    var fn = window.__pdRecord;
+    try { delete window.__pdRecord; } catch (e) { window.__pdRecord = undefined; }
+    if (typeof fn === 'function') try { fn(d.port, d.sound ? tap : null); } catch (e) { /* no replay of the screen */ }
+  }
+
   window.addEventListener('message', function (e) {
+    if (e.source === parentWin && e.data && e.data.pdp === 'rec' && typeof e.data.src === 'string' && e.data.port) { record(e.data); return; }
     // only the app that embeds this frame starts a game, and only once
     if (started || e.source !== parentWin || !e.data || e.data.pdp !== 'init' || typeof e.data.code !== 'string') return;
     started = true;

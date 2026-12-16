@@ -43,8 +43,17 @@ export function packCsp() {
 export function packFetchCsp() {
   return "default-src 'none'; script-src 'unsafe-inline'; connect-src https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
 }
+/** The screen of a replay of a game that ran in a sandboxed frame (clip-view.html, js/shell/replay.js): only its own
+    script (by its nonce), so nothing of the recording runs, not even an event handler attribute; no network. */
+export const CLIP_VIEW = '/clip-view.html';
+export function clipViewMetaCsp() {
+  return "default-src 'none'; script-src 'nonce-pdclipview'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'";
+}
+export function clipViewCsp() {
+  return clipViewMetaCsp() + "; frame-ancestors 'self'";
+}
 // Hosting also serves every .html page without its extension (/pack.html as /pack): both addresses get the policy.
-const OWN_CSP = { [PACK]: packCsp, [PACK_FETCH]: packFetchCsp, '/pack': packCsp, '/pack-fetch': packFetchCsp };
+const OWN_CSP = { [PACK]: packCsp, [PACK_FETCH]: packFetchCsp, '/pack': packCsp, '/pack-fetch': packFetchCsp, [CLIP_VIEW]: clipViewCsp, '/clip-view': clipViewCsp };
 for (const p of SANDBOX_PATHS) OWN_CSP[p] = sandboxCsp;
 
 /** The headers of a path: every page gets the site's policy, except the sandboxes, which get their own. */

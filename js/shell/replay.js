@@ -300,7 +300,7 @@
     const a = body.a;
     const runs = (body.s || []).concat(a && (a.cam || a.mic) ? [a] : []); // the camera and the voice are never shortened
     const acts = (Array.isArray(body.i) ? body.i : []).filter((e) => e[1] !== 'm').map((e) => e[0]);
-    const marks = [...new Set([0].concat(body.f.map((f) => f[0]), runs.flatMap((s) => [s.t0, s.t1 || 0]), a ? [a.t1 || 0] : [], acts))].sort((x, y) => x - y);
+    const marks = [...new Set([0].concat(body.f.map((f) => f[0]), runs.flatMap((s) => [s.t0, s.t1 || 0]), a ? [a.t1 || 0] : [], body.ga ? [body.ga.t1 || 0] : [], acts))].sort((x, y) => x - y);
     const anchors = [[0, marks[0]]];
     for (let k = 1; k < marks.length; k++) {
       const p = marks[k - 1], b = marks[k], gap = b - p;
@@ -389,7 +389,10 @@
     opts = opts || {};
     const { body } = clip;
     App.injectCss(game.id, game.css);
-    const frames = body.f, segs = body.s || [], A = clip.av && body.a ? body.a : null;
+    const frames = body.f, segs = body.s || [], A = clip.av && body.a ? body.a : null, G = clip.ga && body.ga ? body.ga : null;
+    // a game that ran in a sandboxed frame: its screen is the game's own say, so it plays in a sandboxed frame too
+    // (clip-view.html), never in this page
+    const fr = !!body.fr && frames.length > 0;
     const { V, toRec, fromRec } = timeline(body);
     const urls = [];
     const media = (blob, tag, cls) => {
@@ -401,7 +404,7 @@
       return el;
     };
     const videos = segs.map((s, k) => {
-      if (!clip.videos[k]) return null;
+      if (fr || !clip.videos[k]) return null; // (a frame's videos play in that frame)
       const el = media(clip.videos[k], 'video');
       el.muted = true;
       el.setAttribute('aria-hidden', 'true');
@@ -412,9 +415,15 @@
     const avEl = A ? media(clip.av, cam ? 'video' : 'audio', cam ? 'rp-cam' : null) : null;
     if (avEl) avEl.muted = App.store.get('replay:muted', false);
     if (cam) avEl.setAttribute('aria-label', T('Camera', 'Camera'));
+    // the sounds a game in a frame made itself (js/core/clip.js, frameRecorder)
+    const gaEl = G ? media(clip.ga, 'audio') : null;
+    if (gaEl) gaEl.muted = App.store.get('replay:muted', false);
+    const sounds = [avEl, gaEl].filter(Boolean);
 
-    const stage = h('div', { class: ((body.cls || 'stage') + ' rp-clip').trim(), inert: '', 'aria-hidden': 'true' });
-    if (body.style) stage.setAttribute('style', body.style);
+    const viewFrame = fr ? h('iframe', { class: 'rp-fview', src: 'clip-view', sandbox: 'allow-scripts', referrerpolicy: 'no-referrer', tabindex: '-1', title: T('Screen recording', 'Schermopname') }) : null;
+    const stage = fr ? h('div', { class: 'rp-fstage', inert: '', 'aria-hidden': 'true' }, viewFrame)
+      : h('div', { class: ((body.cls || 'stage') + ' rp-clip').trim(), inert: '', 'aria-hidden': 'true' });
+    if (body.style && !fr) stage.setAttribute('style', body.style);
     // what the player did, drawn over the recording: a finger or pointer, the taps, the keys
     const inp = Array.isArray(body.i) ? body.i : [];
     const P = inp.filter((e) => e[1] !== 'k'), K = inp.filter((e) => e[1] === 'k'), D = P.filter((e) => e[1] === 'd');
@@ -430,7 +439,7 @@
     // a label on the frame: this is a recording, not the game itself
     const tag = h('span', { class: 'rp-tag', 'aria-hidden': 'true' }, App.icon('play'), T('Screen recording', 'Schermopname'));
     // a game in a sandboxed frame (a community game, a game made with AI): the camera and microphone only, no screen
-    const noScreen = !!body.ns;
+    const noScreen = !!body.ns || (!!body.fr && !fr);
     if (noScreen) screen.replaceChildren(h('div', { class: 'rp-nosc' }, App.icon(A && A.mic ? 'mic' : 'camera'),
       h('span', null, T('Only your camera and microphone are recorded in this game.', 'In dit spel worden alleen je camera en microfoon opgenomen.'))));
     const wrap = h('div', { class: 'rp-wrap' + (noScreen ? ' rp-noscreen' : '') }, screen, noScreen ? null : tag, cam ? avEl : null);
@@ -459,25 +468,28 @@
     const count = h('span', { class: 'rp-count' });
     const btn = (path, label, fn, cls) => h('button', { type: 'button', class: 'icon-btn bordered rp-btn ' + (cls || ''), 'aria-label': label, title: label, onclick: fn }, App.icon(path));
     const playBtn = btn('play', T('Play', 'Afspelen'), () => { touched = true; playing ? pause() : play(); }, 'rp-play');
-    const muteBtn = avEl ? btn(avEl.muted ? 'mute' : 'volume', avEl.muted ? T('Sound on', 'Geluid aan') : T('Sound off', 'Geluid uit'), () => setMuted(!avEl.muted, true), 'rp-mute') : null;
+    const muteBtn = sounds.length ? btn(sounds[0].muted ? 'mute' : 'volume', sounds[0].muted ? T('Sound on', 'Geluid aan') : T('Sound off', 'Geluid uit'), () => setMuted(!sounds[0].muted, true), 'rp-mute') : null;
     const skip = (d) => () => { touched = true; seek(v + d); };
 
-    // the sound under the time line: where something was said or sounded, and a tap there goes to it
-    const wave = A ? h('canvas', { class: 'rp-wave' }) : null;
-    const waveBox = A ? h('div', { class: 'rp-wave-box', title: A.mic ? T('Your voice and the game sounds', 'Je stem en de spelgeluiden') : T('The game sounds', 'De spelgeluiden') },
-      h('span', { class: 'rp-wave-ic', 'aria-hidden': 'true' }, App.icon(A.mic ? 'mic' : 'volume')), wave) : null;
+    // the sound under the time line: where something was said or sounded, and a tap there goes to it (the camera and
+    // microphone's recording and the sounds of a game in a frame, together)
+    const W = [A ? [clip.av, A] : null, G ? [clip.ga, G] : null].filter(Boolean), wMic = !!(A && A.mic);
+    const wave = W.length ? h('canvas', { class: 'rp-wave' }) : null;
+    const waveBox = W.length ? h('div', { class: 'rp-wave-box', title: wMic ? T('Your voice and the game sounds', 'Je stem en de spelgeluiden') : T('The game sounds', 'De spelgeluiden') },
+      h('span', { class: 'rp-wave-ic', 'aria-hidden': 'true' }, App.icon(wMic ? 'mic' : 'volume')), wave) : null;
     let bars = null, waveAt = -1;
     if (wave) {
       wave.setAttribute('aria-hidden', 'true');
-      loudness(clip.av).then((l) => {
+      Promise.all(W.map(([b]) => loudness(b))).then((ls) => {
         if (closed) return;
-        if (!l) { waveBox.classList.add('flat'); return; }
+        const got = W.map(([, t], k) => [ls[k], t]).filter(([l]) => l);
+        if (!got.length) { waveBox.classList.add('flat'); return; }
         // per bar of the time line: how loud it was there
         bars = new Float32Array(WAVE_BARS);
         for (let b = 0; b < WAVE_BARS; b++) {
           const r0 = toRec((b * V) / WAVE_BARS), r1 = toRec(((b + 1) * V) / WAVE_BARS);
           let m = 0;
-          for (let r = r0; r <= r1; r += 50) if (r >= A.t0 && r < (A.t1 || Infinity)) m = Math.max(m, l.at(r - A.t0));
+          for (let r = r0; r <= r1; r += 50) for (const [l, t] of got) if (r >= t.t0 && r < (t.t1 || Infinity)) m = Math.max(m, l.at(r - t.t0));
           bars[b] = m;
         }
         waveAt = -1;
@@ -524,7 +536,7 @@
           S.seg(CLIP_SPEEDS, speed, (x) => { speed = x; App.store.set('replay:speed', x); }))));
 
     function setMuted(m, keep) {
-      avEl.muted = m;
+      sounds.forEach((x) => { x.muted = m; });
       if (keep) App.store.set('replay:muted', m);
       muteBtn.replaceChildren(App.icon(m ? 'mute' : 'volume'));
       const label = m ? T('Sound on', 'Geluid aan') : T('Sound off', 'Geluid uit');
@@ -535,7 +547,7 @@
     function start(m) {
       const p = m.play();
       if (p && p.catch) p.catch((e) => {
-        if (!e || e.name !== 'NotAllowedError' || m.muted || m !== avEl) return;
+        if (!e || e.name !== 'NotAllowedError' || m.muted || !sounds.includes(m)) return;
         setMuted(true, false);
         m.play().catch(() => {});
         App.toast(T('Tap the speaker for sound', 'Tik op de luidspreker voor geluid'));
@@ -547,8 +559,10 @@
     const tracks = segs.map((s, n) => (videos[n] ? { el: videos[n], t0: s.t0, t1: s.t1 } : null)).filter(Boolean);
     const avTrack = avEl ? { el: avEl, t0: A.t0, t1: A.t1 } : null;
     if (avTrack) tracks.push(avTrack);
+    const gaTrack = gaEl ? { el: gaEl, t0: G.t0, t1: G.t1 } : null;
+    if (gaTrack) tracks.push(gaTrack);
     const within = (t, rt) => rt >= t.t0 && rt < (t.t1 || Infinity);
-    const clockOf = (rt) => (avTrack && (A.cam || A.mic) && within(avTrack, rt) ? avTrack : tracks.find((t) => t !== avTrack && within(t, rt))) || null;
+    const clockOf = (rt) => (avTrack && (A.cam || A.mic) && within(avTrack, rt) ? avTrack : tracks.find((t) => t !== avTrack && t !== gaTrack && within(t, rt))) || null;
     function follow(t, rt) {
       const m = t.el, on = within(t, rt), want = Math.max(0, (rt - t.t0) / 1000);
       if (on && playing && !dragging) {
@@ -567,6 +581,56 @@
     }
 
     const frameAt = (rt) => lastAt(frames, rt);
+
+    /* ---- the screen of a game in a frame: posted to clip-view.html, which shows it cleaned and runs none of it ---- */
+    const cssList = fr && Array.isArray(body.c) ? body.c : [];
+    let viewOk = false, sentFrame = -1, sentCss = -1, fW = body.w || 360, fH = body.h || 640, fitKey = '';
+    const toView = (m) => { if (viewOk && viewFrame.contentWindow) viewFrame.contentWindow.postMessage(Object.assign({ pdv: 1 }, m), '*'); };
+    const fromView = (e) => {
+      if (!viewFrame || e.source !== viewFrame.contentWindow || !e.data || e.data.pdv !== 1 || e.data.t !== 'boot') return;
+      viewOk = true;
+      sentFrame = sentCss = -1;
+      toView({ k: 'videos', list: segs.map((s, k) => clip.videos[k] || null), segs: segs.map((s) => ({ t0: s.t0, t1: s.t1 })) });
+      render();
+    };
+    if (fr) window.addEventListener('message', fromView);
+    // a server that doesn't serve the page without .html (a self-hosted copy): the page by its full name, and where
+    // that doesn't come up either, a note instead of an empty screen
+    let viewTry = 0, viewTimer = null;
+    const viewCheck = () => {
+      clearTimeout(viewTimer);
+      viewTimer = setTimeout(() => {
+        if (viewOk || closed) return;
+        if (!viewTry++) { viewFrame.src = 'clip-view.html'; viewTimer = setTimeout(viewCheck, 8000); return; }
+        fitKey = 'gone';
+        screen.style.height = '';
+        screen.replaceChildren(h('div', { class: 'rp-nosc' }, App.icon('x'),
+          h('span', null, T("The screen of this replay can't be shown here.", 'Het scherm van deze herhaling kan hier niet worden getoond.'))));
+      }, 800);
+    };
+    if (fr) { viewFrame.addEventListener('load', viewCheck); viewTimer = setTimeout(viewCheck, 8000); }
+    /** The recorded page at its own size, scaled down as a whole to fit the screen (at most 70% of the height). */
+    function fitFrame() {
+      const avail = screen.clientWidth, key = avail + ':' + fW + ':' + fH + ':' + window.innerHeight;
+      if (!avail || key === fitKey || fitKey === 'gone') return;
+      fitKey = key;
+      const k = Math.min(1, avail / fW, Math.max(240, window.innerHeight * 0.7) / fH);
+      Object.assign(stage.style, { width: fW + 'px', height: fH + 'px' });
+      Object.assign(fitBox.style, { width: fW + 'px', height: fH + 'px', transform: 'scale(' + k.toFixed(4) + ')', marginLeft: Math.max(0, Math.round((avail - fW * k) / 2)) + 'px' });
+      screen.style.height = Math.round(fH * k) + 'px';
+    }
+    function showFrame(k, rt) {
+      if (k !== sentFrame && k >= 0) {
+        sentFrame = k;
+        const f = frames[k], look = f[2] || {};
+        if (look.w && look.h && (look.w !== fW || look.h !== fH)) { fW = look.w; fH = look.h; }
+        const c = lastAt(cssList, f[0]);
+        if (c !== sentCss && c >= 0) { sentCss = c; toView({ k: 'css', css: cssList[c][1] }); }
+        toView({ k: 'frame', html: f[1], root: look.r, body: look.b });
+      }
+      if (segs.length) toView({ k: 'time', rt, playing, speed, dragging });
+      fitFrame();
+    }
     function drawInput(rt) {
       if (!inp.length) return;
       // in the stage's own layout (the screen can be shown small, scaled down as a whole)
@@ -631,7 +695,8 @@
     function render() {
       const rt = toRec(v);
       const k = frameAt(rt);
-      if (k !== cur && k >= 0) {
+      if (fr) showFrame(k, rt);
+      else if (k !== cur && k >= 0) {
         cur = k;
         try { morph(stage, frames[k][1], (n) => videos[n] || null); } catch (e) { console.warn('[Playdeck] replay frame', e); }
       }
@@ -698,12 +763,14 @@
       window.removeEventListener('pointerup', letGo);
       window.removeEventListener('pointercancel', letGo);
       window.removeEventListener('resize', redraw);
+      window.removeEventListener('message', fromView);
+      clearTimeout(viewTimer);
       tracks.forEach((x) => (x.el.pause(), x.el.removeAttribute('src'), x.el.load()));
       urls.forEach((u) => URL.revokeObjectURL(u));
     }
     // dragging the time line shows the recording under the finger and carries on playing when let go
     const letGo = () => { if (dragging) { dragging = false; render(); } };
-    const redraw = () => { waveAt = -1; fitNat = -1; fitTall = 0; };
+    const redraw = () => { waveAt = -1; fitNat = -1; fitTall = 0; if (fitKey !== 'gone') fitKey = ''; };
     scrub.addEventListener('pointerdown', () => { touched = true; dragging = true; });
     scrub.addEventListener('change', letGo);
     scrub.addEventListener('input', () => { touched = true; seek(+scrub.value); });
