@@ -391,7 +391,66 @@
     const device = section(T('This device', 'Dit toestel'),
       many ? S.familyBoard(root) : h('p', { class: 'pg-note' }, T('Do others play on this device too? Add them as players: everyone keeps their own progress, and you get a leaderboard for this device.', 'Spelen er meer mensen op dit toestel? Voeg ze toe als speler: iedereen houdt zijn eigen voortgang bij en jullie krijgen een ranglijst voor dit toestel.')),
       h('button', { class: 'btn block', onclick: () => editProfile(null, () => S.screens.profile(root)) }, icon('plus'), T('Add player', 'Speler toevoegen')));
-    return [section(T('Online groups', 'Online groepen'), onlineGroups()), device];
+    return [section(T('Online groups', 'Online groepen'), onlineGroups()), device, playerGroupsSec(root)];
+  }
+
+  /* ---------- player groups (on this device) ----------
+     The groups the player picker saves ("Family", "Friday club", S.party.groups in js/shell/party.js): see, make,
+     change and delete them here too. party.js is loaded on demand, so the section fills in once it is there. */
+  function playerGroupsSec(root) {
+    const sec = section(T('Player groups', 'Spelersgroepen'));
+    const fill = () => {
+      const G = S.party.groups;
+      const list = G.list().sort((a, b) => (b.used || 0) - (a.used || 0));
+      sec.append(...[
+        h('p', { class: 'pg-note' }, T('The people you often play with on this device. Pick a group with one tap when you choose the players, and the group you used last is ready next time.', 'De mensen met wie je vaak op dit toestel speelt. Kies een groep met één tik als je de spelers kiest; de groep die je het laatst gebruikte, staat de volgende keer klaar.')),
+        list.length ? h('div', { class: 'gr-list pgr-list' }, list.map((g) => h('button', { class: 'gr-row pgr-row', onclick: () => editPlayerGroup(g, root) },
+          S.playerGroupArt(g, 'gr-ic'),
+          h('div', { class: 'gr-main' }, h('b', null, g.name), h('small', null, G.members(g).map((m) => m.name).join(', '))),
+          icon('arrowR')))) : null,
+        h('button', { class: 'btn block pgr-new', onclick: () => editPlayerGroup(null, root) }, icon('plus'), T('New player group', 'Nieuwe spelersgroep'))].filter(Boolean)); // append would write null as text
+    };
+    if (S.party) fill();
+    else S.loadParty().then((ok) => { if (ok && S.party && sec.isConnected) fill(); });
+    return sec;
+  }
+  /** Make (g null) or change a player group: its name, icon and players (2 to 16), or delete it. */
+  function editPlayerGroup(g, root) {
+    const G = S.party.groups;
+    let iconName = (g && S.PLAYER_GROUP_ICONS.some(([k]) => k === g.icon) && g.icon) || (g ? 'friends' : G.freeIcon());
+    const grid = h('div', { class: 'gr-icons pgr-icons', role: 'radiogroup', 'aria-label': T('Icon', 'Icoon') },
+      S.PLAYER_GROUP_ICONS.map(([k, en, nl]) => h('button', { type: 'button', class: 'gr-icon-opt' + (k === iconName ? ' on' : ''), role: 'radio', 'aria-checked': String(k === iconName), 'aria-label': T(en, nl), title: T(en, nl), 'data-icon': k, onclick: (ev) => {
+        iconName = k;
+        grid.querySelectorAll('.gr-icon-opt').forEach((b) => { const on = b === ev.currentTarget; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
+      } }, S.art(k))));
+    const me = App.profile.active();
+    const pick = S.party.playerPicker(2, 16, g ? G.members(g) : [{ id: me.id, name: me.name, avatar: me.avatar, color: me.color, profile: me.id }], { plain: true });
+    const name = h('input', { class: 'input', maxlength: 30, value: g ? g.name : '', placeholder: T('Name, e.g. Family', 'Naam, bijv. Familie'), 'aria-label': T('Name of the group', 'Naam van de groep') });
+    const back = () => S.screens.profile(root);
+    App.modal((close) => [
+      h('h2', null, g ? T('Player group', 'Spelersgroep') : T('New player group', 'Nieuwe spelersgroep')),
+      h('div', { class: 'pgr-name' }, name),
+      grid,
+      pick.el,
+      h('div', { class: 'actions' },
+        g ? h('button', { class: 'btn danger-text', onclick: () => {
+          if (!confirm(T(`Delete the group ${g.name}? The players themselves stay.`, `De groep ${g.name} verwijderen? De spelers zelf blijven.`))) return;
+          G.remove(g.id);
+          close();
+          back();
+        } }, T('Delete', 'Verwijder')) : h('button', { class: 'btn', onclick: close }, T('Cancel', 'Annuleer')),
+        h('button', { class: 'btn primary', onclick: () => {
+          const n = name.value.trim();
+          if (!n) { App.toast(T('Give the group a name', 'Geef de groep een naam')); return name.focus(); }
+          if (pick.chosen.length < 2) return App.toast(T('Pick at least 2 players', 'Kies minstens 2 spelers'));
+          if (g) G.update(g.id, { name: n, icon: iconName, players: pick.chosen });
+          else G.save(n, pick.chosen, iconName);
+          close();
+          App.toast(T(`Group ${n} saved`, `Groep ${n} bewaard`));
+          back();
+        } }, T('Save', 'Bewaar'))),
+    ]);
+    if (!g) name.focus(); // now, while nothing else has the focus (the modal then leaves it there)
   }
 
   /** Open a group; its back button returns to the screen you opened it from (profile, Groups, Friends, Daily…). */
