@@ -160,4 +160,6 @@ self.PLAYDECK_GAMES = [
   'bottle-flip',
   'twin-balls',
   'sumo-ring',
+  'same-page',
+  'flick-football',
 ];

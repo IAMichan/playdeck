@@ -16,6 +16,24 @@ places to see what changed:
 
 ### Added
 
+- *What's new* (`#/changelog`, the old Changelog, also opened from the message after an update) now lists the changes
+  to the app itself, not only new games and changes to games: `NEWS` in `js/shell/credits.js`, one line per change in
+  English and Dutch (see [CONTRIBUTING.md](CONTRIBUTING.md#improving-an-existing-game)). What came after a player's
+  last look is marked New (`news-seen`, kept per device).
+- Game Studio (`#/studio`) shows illustrated tiles in the style of the game icons instead of emoji: on the template
+  cards (new in `js/shell/uiart.js`: gift, puzzle, target, quiz; the arcade template uses rocket, each template's `art`
+  in `js/packs/studio.js`) and on a draft's pill while it still has its template's icon.
+- Saved groups of players on one device (`js/shell/party.js`, `S.party.groups`): every player picker (Who's playing,
+  Game night, Take turns, Tournament) can save the chosen profiles and guests as a group ("Family", "Friday club") and
+  fills a group in with one tap; changes can be saved to the group, and groups can be renamed and deleted. The group
+  used last is on by default in the next picker, except when a game passes the players of the round before. Stored
+  under `player-groups` (synced and backed up like the other keys); a member whose profile was deleted comes back as
+  a guest. Profile → Groups lists the player groups too (`playerGroupsSec` in `js/shell/screens.js`), to make, change
+  (name, icon and players) and delete them there. 13 new illustrated icons in the style of the game icons
+  (`js/shell/uiart.js`: heart, pizza, cake, tent, beach, car, ball, coffee, popcorn, cat, rocket, ghost, crown) make
+  up `S.PLAYER_GROUP_ICONS` with five existing ones; a new group gets one no other group has yet. Online groups can pick
+  the 13 new icons too (`S.GROUP_ICONS`); no server change, as `sk_groups.icon` takes any 1 to 12 letters a-z, and a
+  device without the update shows the default icon for them.
 - A calmer top bar in a game (`js/shell/chrome.js`, `css/play.css`): on a phone (below 720 px) it keeps Back, the
   game's name, Undo, Hint and Restart, at a full tap target, and puts the referee, the cloud status, Keep screen on,
   Full screen, How to play and Game settings in a menu behind More (⋯, `S.openGameMenu`); a dot on More shows changes
@@ -316,6 +334,10 @@ places to see what changed:
 
 ### Changed
 
+- App updates never reload in the background any more (`js/shell/main.js`): iOS freezes a hidden app, above all one
+  on the Home Screen, and a reload then got the page but none of its styles and scripts, which stayed so when the
+  player came back. A new version found while hidden now loads when the app is back in view, or waits with its
+  Update button.
 - Camera and microphone in replays work in every game, board games included: with either switched on, a board game
   round is recorded as a clip too (`js/core/clip.js`), *Watch replay* opens that clip, and *Replays* lists the round
   once (the moves stay saved for share links). A board game's own settings now have the *Replay* rows as well.

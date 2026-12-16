@@ -138,6 +138,116 @@
     `<path d="M40.5 4.6c.6 2.8.6 2.8 3.4 3.4-2.8.6-2.8.6-3.4 3.4-.6-2.8-.6-2.8-3.4-3.4 2.8-.6 2.8-.6 3.4-3.4z" fill="#fff" stroke="${K}" stroke-width="1.2" stroke-linejoin="round"/>`;
 
   /** Standalone shapes without a tile, for small spots next to text. */
+  /* ---------- player group icons (S.PLAYER_GROUP_ICONS) ----------
+     What a group of players on one device is about: family, game night, a birthday, a holiday, the sports club… */
+  A.heart = tile(C.pink) + shadow(24, 41.5, 11) +
+    `<path d="M24 38.5C12.5 31 8.5 24.5 8.5 19c0-5 3.8-8.8 8.3-8.8 3.2 0 5.7 1.7 7.2 4.4 1.5-2.7 4-4.4 7.2-4.4 4.5 0 8.3 3.8 8.3 8.8 0 5.5-4 12-15.5 19.5z" fill="${C.red}" ${O}/>` +
+    glint('M13 18.5c0-2.4 1.6-4.2 3.8-4.4');
+  // pizza: a slice, for game night with friends
+  A.pizza = tile(C.green) + shadow(24, 42, 9) +
+    `<path d="M10.5 15.5c8.6-3.6 18.4-3.6 27 0L24 40.5z" fill="${C.yellow}" ${O}/>` +
+    `<path d="M9 12c9.6-4.4 20.4-4.4 30 0l-1.5 4c-8.6-3.7-18.4-3.7-27 0z" fill="${C.woodD}" ${O}/>` +
+    [[19.5, 21.5, 2.8], [28.5, 21, 2.6], [24, 29.5, 2.4]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${C.red}" ${T}/>`).join('') +
+    `<circle cx="23.6" cy="19.6" r=".9" fill="${C.green}" ${N}/><circle cx="21" cy="26.5" r=".9" fill="${C.green}" ${N}/><circle cx="27.2" cy="26" r=".9" fill="${C.green}" ${N}/>`;
+  // cake: a birthday
+  A.cake = tile(C.blue) + shadow(24, 41.5, 15) +
+    `<ellipse cx="24" cy="37.5" rx="15" ry="3" fill="${C.steel}" ${O}/>` +
+    `<rect x="12" y="23" width="24" height="14" rx="2.5" fill="${C.paper}" ${O}/>` +
+    `<path d="M12 28v-2.5A2.5 2.5 0 0 1 14.5 23h19a2.5 2.5 0 0 1 2.5 2.5V29c-1.6 0-1.8 2.6-3.6 2.6s-2-3-3.8-3-2 3-3.8 3-2-3-3.8-3-2 3-3.8 3-2-3.6-3.7-3.6z" fill="${C.pink}" ${O}/>` +
+    [[17, C.yellow], [22.5, C.teal], [28, C.red]].map(([x, c]) => `<rect x="${x}" y="15" width="3" height="8" rx="1" fill="${c}" ${T}/>` +
+      `<path d="M${x + 1.5} 9.2c1.4 1.8 2.2 3 2.2 4.1a2.2 2.2 0 0 1-4.4 0c0-1.1.8-2.3 2.2-4.1z" fill="${C.orange}" ${T}/>`).join('');
+  // tent: camping, a holiday
+  A.tent = tile(C.navy) + shadow(24, 40.5, 17) +
+    `<circle cx="12" cy="11" r="1.3" fill="${C.yellow}" ${N}/><circle cx="37" cy="9" r="1.1" fill="${C.yellow}" ${N}/><circle cx="31" cy="14" r=".9" fill="${C.yellow}" ${N}/>` +
+    line('M24 11.5l-2.2-4M24 11.5l2.2-4', K, 2) +
+    `<path d="M7.5 39L24 11.5 40.5 39z" fill="${C.orange}" ${O}/>` +
+    `<path d="M24 11.5L18 39h12z" fill="${C.yellow}" ${O}/>` +
+    `<path d="M24 26l-4 13h8z" fill="${C.navy}" ${T}/>` + glint('M14 30.5l5-8.5');
+  // beach: a parasol on the sand, a holiday or summer
+  A.beach = tile(C.teal) + shadow(24, 41.5, 14) +
+    `<circle cx="36" cy="11.5" r="4.2" fill="${C.yellow}" ${T}/>` +
+    `<path d="M6.5 40c3-4.6 9.6-7 17.5-7s14.5 2.4 17.5 7z" fill="${C.yellow}" ${O}/>` +
+    dbl('M23.5 20l4.5 17', C.steel, 2) +
+    `<path d="M8 22.5C9 14.5 15.5 9 23.5 9S38 14.5 39 22.5z" fill="${C.red}" ${O}/>` +
+    `<path d="M18 22.5c0-6.6 2.2-11 5.5-13.5 3.3 2.5 5.5 6.9 5.5 13.5z" fill="${C.paper}" ${O}/>` + glint('M12.5 17.5c1.6-2.8 3.8-4.8 6.4-6');
+  // ball: the sports club
+  A.ball = tile(C.green) + shadow(24, 41.5, 11) + `<circle cx="24" cy="24" r="14" fill="${C.paper}" ${O}/>` + (() => {
+    const pt = (r, i) => [fx(24 + r * Math.cos((-90 + i * 72) * Math.PI / 180)), fx(24 + r * Math.sin((-90 + i * 72) * Math.PI / 180))];
+    const pent = [0, 1, 2, 3, 4].map((i) => pt(5.4, i));
+    return [0, 1, 2, 3, 4].map((i) => line(`M${pent[i].join(' ')}L${pt(13.4, i).join(' ')}`, K, 1.6)).join('') +
+      `<path d="M${pent.map((p) => p.join(' ')).join('L')}z" fill="${K}" ${T}/>`;
+  })() + glint('M14.5 18.5a10.5 10.5 0 0 1 4.5-5');
+  // coffee: colleagues, a break at work
+  A.coffee = tile(C.orange) + shadow(22, 41.5, 12) +
+    dbl('M18 11.5c-1.6-1.6 1.6-3.2 0-4.8M24 11.5c-1.6-1.6 1.6-3.2 0-4.8', C.paper, 1.8) +
+    dbl('M33 20h2.5a4.5 4.5 0 0 1 0 9H33', C.blue, 2.4) +
+    `<path d="M11 15h22v17a6 6 0 0 1-6 6H17a6 6 0 0 1-6-6z" fill="${C.blue}" ${O}/>` +
+    `<ellipse cx="22" cy="15.5" rx="10" ry="2.2" fill="${C.woodD}" ${T}/>` +
+    `<path d="M${fx(22)} 30.5c-3.6-2.4-5-4.2-5-6a2.6 2.6 0 0 1 5-1 2.6 2.6 0 0 1 5 1c0 1.8-1.4 3.6-5 6z" fill="${C.paper}" ${T}/>` + glint('M14.5 20v9');
+  // popcorn: a film night
+  A.popcorn = tile(C.navy) + shadow(24, 41.5, 10) +
+    [[15, 18.5, 4], [20.5, 14.5, 4.6], [27, 14, 4.6], [32.5, 18, 4], [24, 19, 4.2]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${C.paper}" ${T}/>`).join('') +
+    `<circle cx="19" cy="13.2" r="1.2" fill="${C.yellow}" ${N}/><circle cx="28.4" cy="12.6" r="1.2" fill="${C.yellow}" ${N}/>` +
+    `<path d="M12.5 20h23l-3.2 19.5H15.7z" fill="${C.paper}" ${O}/>` +
+    `<path d="M17.4 20l1.3 19.5h3.4L21.7 20zM26.3 20l-.4 19.5h3.4l1.3-19.5z" fill="${C.red}" ${N}/>` +
+    `<path d="M12.5 20h23l-3.2 19.5H15.7z" fill="none" ${O}/>`;
+  // rocket: a fast, adventurous bunch
+  A.rocket = tile(C.purple) + shadow(24, 42.5, 7) +
+    `<path d="M19.5 31h9c0 4.2-2 7.4-4.5 9.4-2.5-2-4.5-5.2-4.5-9.4z" fill="${C.orange}" ${O}/>` +
+    `<path d="M21.8 31h4.4c0 2.4-1 4.4-2.2 5.6-1.2-1.2-2.2-3.2-2.2-5.6z" fill="${C.yellow}" ${N}/>` +
+    `<path d="M17.5 24l-5.5 7v5l6.5-3.6zM30.5 24l5.5 7v5l-6.5-3.6z" fill="${C.red}" ${O}/>` +
+    `<path d="M24 6.5c6.2 5 8.4 12.4 7 25H17c-1.4-12.6.8-20 7-25z" fill="${C.paper}" ${O}/>` +
+    `<circle cx="24" cy="19" r="3.8" fill="${C.blue}" ${O}/>` + glint('M20.5 14c.8-2 2-3.6 3.4-5');
+  // cat: a home with pets
+  A.cat = tile(C.yellow) + shadow(24, 42, 13) +
+    `<path d="M11.5 19.5L12.5 8l7.5 6h8l7.5-6 1 11.5c2 2.8 2.7 5.6 2.2 8.6-1 6.7-7 11-14.7 11s-13.7-4.3-14.7-11c-.5-3 .2-5.8 2.2-8.6z" fill="${C.orange}" ${O}/>` +
+    `<path d="M14.6 12.4l.4 4.8 3.2-2.4zM33.4 12.4l-.4 4.8-3.2-2.4z" fill="${C.pink}" ${N}/>` +
+    `<ellipse cx="19" cy="25" rx="1.9" ry="2.5" fill="${K}" ${N}/><ellipse cx="29" cy="25" rx="1.9" ry="2.5" fill="${K}" ${N}/>` +
+    `<path d="M22.4 29h3.2L24 31z" fill="${C.pink}" ${T}/>` + line('M24 31v1.4c-1 1.4-2.6 1.4-3.6.6M24 32.4c1 1.4 2.6 1.4 3.6.6', K, 1.3) +
+    line('M7 28.5l7.5 1M7.5 32.5l7-1.4M41 28.5l-7.5 1M40.5 32.5l-7-1.4', K, 1.2);
+  // ghost: a spooky or silly bunch
+  A.ghost = tile(C.navy) + shadow(24, 42, 12) +
+    `<path d="M12 38.5V22a12 12 0 0 1 24 0v16.5l-4-3-4 3-4-3-4 3-4-3z" fill="${C.paper}" ${O}/>` +
+    `<ellipse cx="19.5" cy="22.5" rx="2.2" ry="3" fill="${K}" ${N}/><ellipse cx="28.5" cy="22.5" rx="2.2" ry="3" fill="${K}" ${N}/>` +
+    `<ellipse cx="24" cy="29.5" rx="2.2" ry="2.6" fill="${K}" ${N}/>` +
+    `<circle cx="16" cy="27.5" r="1.6" fill="${C.pink}" ${N}/><circle cx="32" cy="27.5" r="1.6" fill="${C.pink}" ${N}/>` + glint('M15.5 17.5a9 9 0 0 1 4-4.5');
+  // crown: the champions
+  A.crown = tile(C.red) + shadow(24, 41.5, 14) +
+    `<path d="M10 32L8 14.5l8.5 7L24 9l7.5 12.5 8.5-7L38 32z" fill="${C.yellow}" ${O}/>` +
+    `<rect x="9.5" y="31.5" width="29" height="6.5" rx="1.8" fill="${C.orange}" ${O}/>` +
+    `<circle cx="16" cy="34.75" r="1.8" fill="${C.blue}" ${T}/><circle cx="24" cy="34.75" r="1.8" fill="${C.green}" ${T}/><circle cx="32" cy="34.75" r="1.8" fill="${C.purple}" ${T}/>` +
+    `<circle cx="8" cy="14.5" r="2" fill="${C.paper}" ${T}/><circle cx="24" cy="9" r="2" fill="${C.paper}" ${T}/><circle cx="40" cy="14.5" r="2" fill="${C.paper}" ${T}/>` + glint('M14.5 22.5l1.4 6.5');
+  // car: a road trip
+  A.car = tile(C.teal) + shadow(24, 37.5, 17) +
+    `<path d="M7.5 32v-4.5c0-2 1.4-3.2 3.4-3.7l4.6-1.1 4.2-6c.8-1.2 2-1.7 3.3-1.7h6.6c1.4 0 2.6.6 3.4 1.8l3.8 5.6 2.4.6c2 .5 3.3 1.8 3.3 3.8V32z" fill="${C.red}" ${O}/>` +
+    `<path d="M18.8 23l3-4.4c.3-.4.7-.6 1.2-.6h2.4V23zM28.4 18h2c.6 0 1.1.3 1.4.8l2.8 4.2h-6.2z" fill="${C.steel}" ${T}/>` +
+    `<circle cx="15" cy="32" r="4.4" fill="${K}" ${N}/><circle cx="33" cy="32" r="4.4" fill="${K}" ${N}/>` +
+    `<circle cx="15" cy="32" r="1.8" fill="${C.steel}" ${N}/><circle cx="33" cy="32" r="1.8" fill="${C.steel}" ${N}/>` +
+    `<rect x="38.5" y="26" width="3" height="2.2" rx="1" fill="${C.yellow}" ${T}/>` + glint('M12 26.5h5');
+
+  /* ---------- Game Studio templates (js/packs/studio.js); the arcade template uses A.rocket ---------- */
+  // gift: a wrapped present, for wrapping an existing game in the Playdeck harness
+  A.gift = tile(C.blue) + shadow(24, 41.5, 15) +
+    `<path d="M24 16.5c-2.4-4.6-8.6-6.6-9.6-3.2-.8 2.8 4.6 3.6 9.6 3.2zM24 16.5c2.4-4.6 8.6-6.6 9.6-3.2.8 2.8-4.6 3.6-9.6 3.2z" fill="${C.yellow}" ${O}/>` +
+    `<rect x="11" y="22.5" width="26" height="16" rx="2" fill="${C.red}" ${O}/>` +
+    `<rect x="9" y="16.5" width="30" height="7" rx="2" fill="${C.red}" ${O}/>` +
+    `<path d="M21.5 16.5h5v7h-5zM21.5 23.5h5v15h-5z" fill="${C.yellow}" ${T}/>` + glint('M13 19.5h5');
+  // puzzle: one jigsaw piece, for the grid puzzle template
+  A.puzzle = tile(C.green) + shadow(24, 41.5, 12) +
+    `<path d="M11 17h7.5a3.6 3.6 0 1 1 5 0H31v7.5a3.6 3.6 0 1 1 0 5V37H11v-7.5a3.6 3.6 0 1 0 0-5z" fill="${C.yellow}" ${O}/>` +
+    glint('M14.5 20.5h3');
+  // target: a dart in the bullseye, for the reaction game template
+  A.target = tile(C.navy) + shadow(22, 41.5, 13) +
+    `<circle cx="22" cy="26" r="13" fill="${C.red}" ${O}/><circle cx="22" cy="26" r="9" fill="${C.paper}" ${T}/>` +
+    `<circle cx="22" cy="26" r="5" fill="${C.red}" ${T}/>` +
+    dbl('M22.5 25.5L35 13', C.steel, 1.8) +
+    `<path d="M33 11.5l4-4.5 1 3.5 3.5 1-4.5 4z" fill="${C.yellow}" ${T}/>` + glint('M13 22a9.5 9.5 0 0 1 4.5-5.5');
+  // quiz: a speech bubble with a question mark
+  A.quiz = tile(C.orange) + shadow(24, 41.5, 12) +
+    `<path d="M13 9.5h22a4 4 0 0 1 4 4v15a4 4 0 0 1-4 4H22l-7.5 6.5v-6.5H13a4 4 0 0 1-4-4v-15a4 4 0 0 1 4-4z" fill="${C.paper}" ${O}/>` +
+    dbl('M19.6 17.4a4.4 4.4 0 1 1 6.2 4c-1.2.6-1.8 1.4-1.8 2.8', C.purple, 2.6) +
+    `<circle cx="24" cy="28.4" r="1.9" fill="${C.purple}" ${T}/>`;
+
   const FREE = {
     flame: `<path d="M24 4c2.5 7 11 11 11 22a11 11 0 0 1-22 0c0-5.6 3.2-9 5.4-11 0 3.4 1.2 5.6 3.2 6.6C21.6 14 21 9 24 4z" fill="${C.orange}" ${O}/>` +
       `<path d="M24 23c1.2 3.4 5.4 5.4 5.4 9.6a5.4 5.4 0 0 1-10.8 0c0-3 1.8-5 3-6 .4 1.4 1 2.4 2 3 0-2.4-.4-4.4.4-6.6z" fill="${C.yellow}" ${T}/>`,
@@ -162,9 +272,18 @@
       `<g transform="translate(9.6 9.6) scale(1.2)" fill="none" stroke="${C.paper}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</g>`;
   }
 
-  /** Icons a group can pick (stored by name in sk_groups.icon); anything else shows the default. */
+  /** Icons a player group on this device can pick (S.party.groups, stored by name); anything else shows 'friends'. */
+  S.PLAYER_GROUP_ICONS = [['friends', 'Friends', 'Vrienden'], ['home', 'Home', 'Thuis'], ['heart', 'Family', 'Familie'], ['pizza', 'Game night', 'Spelavond'],
+    ['cake', 'Birthday', 'Verjaardag'], ['tent', 'Camping', 'Kamperen'], ['beach', 'Holiday', 'Vakantie'], ['car', 'Road trip', 'Op reis'],
+    ['ball', 'Sports club', 'Sportclub'], ['coffee', 'Colleagues', 'Collega\'s'], ['popcorn', 'Film night', 'Filmavond'], ['cat', 'Pets', 'Huisdieren'],
+    ['rocket', 'Rocket', 'Raket'], ['ghost', 'Ghost', 'Spookje'], ['crown', 'Champions', 'Kampioenen'], ['trophy', 'Trophy', 'Beker'], ['dice', 'Dice', 'Dobbelsteen'], ['star', 'Star', 'Ster']];
+  /** Icons an online group can pick (stored by name in sk_groups.icon, any 1 to 12 letters a-z); anything else shows
+      the default, so a device that doesn't know a newer icon yet shows 'groups'. The first twelve, then the ones the
+      player groups brought (without the five both lists have). */
   S.GROUP_ICONS = [['home', 'Home', 'Thuis'], ['groups', 'Group', 'Groep'], ['friends', 'Friends', 'Vrienden'], ['trophy', 'Trophy', 'Beker'], ['star', 'Star', 'Ster'], ['dice', 'Dice', 'Dobbelsteen'],
-    ['bolt', 'Lightning', 'Bliksem'], ['flag', 'Flag', 'Vlag'], ['online', 'World', 'Wereld'], ['swords', 'Duel', 'Duel'], ['robot', 'Robot', 'Robot'], ['clock', 'Clock', 'Klok']];
+    ['bolt', 'Lightning', 'Bliksem'], ['flag', 'Flag', 'Vlag'], ['online', 'World', 'Wereld'], ['swords', 'Duel', 'Duel'], ['robot', 'Robot', 'Robot'], ['clock', 'Clock', 'Klok']]
+    .concat(S.PLAYER_GROUP_ICONS.filter(([k]) => !['friends', 'home', 'trophy', 'dice', 'star'].includes(k)));
+  S.playerGroupArt = (g, cls) => S.art(S.PLAYER_GROUP_ICONS.some(([k]) => k === (g && g.icon)) ? g.icon : 'friends', cls);
   S.groupArt = (g, cls) => S.art(S.GROUP_ICONS.some(([k]) => k === (g && g.icon)) ? g.icon : 'groups', cls);
   /** A group's icon and name side by side, for tabs, titles and headings. */
   S.groupLabel = (g, cls) => h('span', { class: 'gr-label ' + (cls || '') }, S.groupArt(g, 'gr-label-ic'), h('span', null, g.name));

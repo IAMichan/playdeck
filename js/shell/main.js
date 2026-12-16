@@ -26,7 +26,7 @@
      #/tournament · #/replay[/<code>|/local/<id>] · #/relay[/<code>] (tournaments, replays and board games via AirDrop, loaded on demand, see party.js)
      #/event (weekly event and season, see event.js) · #/stats[/<id>] (statistics per game, see stats.js)
      #/stickers (the sticker book, see stickers.js) */
-  const TITLES = { daily: T('Daily', 'Dagelijks'), duel: 'Duel', profile: T('Profile', 'Profiel'), group: T('Group', 'Groep'), groups: T('Groups', 'Groepen'), achievements: T('Achievements', 'Prestaties'), friends: T('Friends', 'Vrienden'), party: T('Game night', 'Spelavond'), nearby: T('Nearby', 'Dichtbij'), online: 'Online', join: 'Online', turns: T('At your pace', 'Op je gemak'), turn: T('At your pace', 'Op je gemak'), settings: T('Settings', 'Instellingen'), changelog: T('Changelog', 'Wijzigingen'), credits: 'Credits',
+  const TITLES = { daily: T('Daily', 'Dagelijks'), duel: 'Duel', profile: T('Profile', 'Profiel'), group: T('Group', 'Groep'), groups: T('Groups', 'Groepen'), achievements: T('Achievements', 'Prestaties'), friends: T('Friends', 'Vrienden'), party: T('Game night', 'Spelavond'), nearby: T('Nearby', 'Dichtbij'), online: 'Online', join: 'Online', turns: T('At your pace', 'Op je gemak'), turn: T('At your pace', 'Op je gemak'), settings: T('Settings', 'Instellingen'), changelog: T('What\'s new', 'Wat is nieuw'), credits: 'Credits',
     together: T('Together', 'Samen'), make: T('Make', 'Maken'), edit: 'Editor', test: T('Test', 'Testen'), gallery: T('Gallery', 'Galerij'), c: T('Creation', 'Creatie'), play: T('Creation', 'Creatie'),
     build: T('Build with AI', 'Bouwen met AI'), tournament: T('Tournament', 'Toernooi'), replay: T('Replay', 'Herhaling'), relay: 'AirDrop',
     event: T('Weekly event', 'Weekevenement'), stats: T('Statistics', 'Statistieken'), stickers: T('Sticker book', 'Stickerboek'), tv: T('Big screen', 'Groot scherm'), watch: T('Watch', 'Meekijken') };
@@ -277,7 +277,7 @@
      sw.js installs a new version itself; the page runs the old code until a reload. The browser only looks for one
      when a page opens, so the page also looks when it comes back into view, when the connection returns and every
      half hour (quietCheck). A new version is noticed by updatefound or controllerchange, and loads by itself at a
-     calm moment: before the first tap after a start or return, in the background, or on the way to a calm screen.
+     calm moment: before the first tap after a start or return (never in the background), or on the way to a calm screen.
      During a game, lobby, editor or dialog a toast with an Update button waits instead. */
   let reg = null, pending = false, version = null, lastCheck = 0, touched = false;
   const swOk = 'serviceWorker' in navigator && location.protocol !== 'file:';
@@ -337,14 +337,25 @@
     App.toast(T('Playdeck has been updated. See what changed.', 'Playdeck is bijgewerkt. Zie hier wat er veranderd is.'), 10000,
       { label: T("What's new", 'Wat is nieuw'), run: () => S.go('#/changelog') });
   };
+  let prompted = false;
+  /** The toast with the Update button, once. */
+  const prompt = () => {
+    if (prompted) return;
+    prompted = true;
+    App.toast(T('A new version is ready.', 'Er staat een nieuwe versie klaar.'), Infinity, { label: T('Update', 'Bijwerken'), run: apply });
+    S.render();
+  };
   const announce = () => {
     if (pending) return;
     pending = true;
     window.dispatchEvent(new Event('pd-update')); // Settings shows its Update button (settings.js)
-    // nobody tapped yet (just started or back in view), or the app is in the background: load it straight away
-    if ((!touched || document.visibilityState === 'hidden') && calmNow() && reload()) return;
-    App.toast(T('A new version is ready.', 'Er staat een nieuwe versie klaar.'), Infinity, { label: T('Update', 'Bijwerken'), run: apply });
-    S.render();
+    // Never reload in the background: iOS freezes a hidden app (above all one on the Home Screen), and a reload then
+    // gets its page but none of its styles and scripts, which stays that way when the player comes back. The update
+    // waits until the app is in view again (visibilitychange below).
+    if (document.visibilityState === 'hidden') return;
+    // nobody tapped yet (just started or back in view): load it straight away
+    if (!touched && calmNow() && reload()) return;
+    prompt();
   };
   /** A new worker: announce it once it is active (sw.js activates it right after installing). Not on 'installed': a
       reload then still gets its page from the old worker, so it opens the old version, says it was updated and
@@ -398,9 +409,10 @@
     addEventListener('pointerdown', tap, { capture: true, passive: true });
     addEventListener('keydown', tap, { capture: true, passive: true });
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') { if (pending && calmNow()) reload(); return; }
-      // back in view: what is waiting loads first, before the player starts something
+      if (document.visibilityState === 'hidden') return; // no reload in the background (see announce)
+      // back in view: what is waiting loads first, before the player starts something; else its Update button
       if (pending && calmNow() && reload()) return;
+      if (pending) prompt();
       touched = false; // a version found in the next moments loads straight away too, until the first tap
       quietCheck(5 * 60000);
     });

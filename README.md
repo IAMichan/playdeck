@@ -9,14 +9,14 @@
 [![Website](https://img.shields.io/website?url=https%3A%2F%2Fplaydeck.infaris.app&label=playdeck.infaris.app)](https://playdeck.infaris.app)
 [![License: MIT](https://img.shields.io/github/license/IAMichan/playdeck)](LICENSE)
 <br>
-[![Games](https://img.shields.io/badge/games-154-E5382B)](#games)
+[![Games](https://img.shields.io/badge/games-156-E5382B)](#games)
 [![PWA](https://img.shields.io/badge/PWA-works_offline-5A0FC8?logo=pwa)](https://playdeck.infaris.app)
 [![No dependencies](https://img.shields.io/badge/runtime_dependencies-0-brightgreen)](package.json)
 [![Tested with Playwright](https://img.shields.io/badge/tested_with-Playwright-2EAD33?logo=playwright)](tests)
 [![Biome](https://img.shields.io/badge/lint-Biome-60A5FA?logo=biome)](biome.json)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](CONTRIBUTING.md)
 
-**Free, open-source browser games that work offline: 154 puzzle, word, party, arcade, board and card games in one
+**Free, open-source browser games that work offline: 156 puzzle, word, party, arcade, board and card games in one
 installable web app, to play alone, together on one device, with someone next to you without internet, or online with
 friends.**
 
@@ -37,13 +37,13 @@ friends.**
 
 ## Features
 
-- **154 games in seven categories**: logic, puzzle, words, trivia, arcade, board and cards. Sudoku, Murderdoku,
+- **156 games in seven categories**: logic, puzzle, words, trivia, arcade, board and cards. Sudoku, Murderdoku,
   Nonogram, Solitaire, Chess, Four in a Row, Word Hunt, Snake, Pool and many more.
 - **Works offline.** Install it from the browser (Add to Home Screen / Install app); after the first visit every game
   runs without a connection.
 - **Daily challenge**: the same puzzle for everyone each day (116 games), with a streak and a shareable result.
 - **Duels**: play a round and challenge someone with a link or QR code. They get exactly the same puzzle.
-- **Levels**: over 5,300 fixed levels with stars and unlocking, in 135 games, then endless levels that keep getting harder in 76 of them.
+- **Levels**: over 5,400 fixed levels with stars and unlocking, in 136 games, then endless levels that keep getting harder in 76 of them.
 - **Play together**: taking turns or split screen on one device, game night for 2 to 8 players, **Nearby** for 2 to 6
   devices over WebRTC without internet (pair by QR code, works on a phone's hotspot), **Online** rooms with friends,
   and **At your pace**: turn-based games where each player moves whenever it suits them, with a push notification.
@@ -141,7 +141,7 @@ supports besides solo play; games with a score also get duels, leaderboards and 
 | [Paint Roll](js/games/paint-roll.js) | Roll the paint ball through the maze until every square of the floor is painted. | daily · 60 levels + endless |
 | [Color Blast](js/games/color-blast.js) | Tap groups of coloured blocks to pop them; big groups leave rockets and bombs behind. | daily · 30 levels + endless |
 
-### Words (13)
+### Words (14)
 
 | Game | What it is | Also |
 |---|---|---|
@@ -158,6 +158,7 @@ supports besides solo play; games with a score also get duels, leaderboards and 
 | [Hot Potato](js/games/hot-potato.js) | Say a word that fits the card and pass the phone before the potato blows! | 2–12 players |
 | [Explain It](js/games/explain-it.js) | Teams race the clock: explain five words without saying them, your team shouts the answers. | 4–16 players |
 | [Word Groups](js/games/word-groups.js) | Sort sixteen words into four hidden groups of four, with only a few mistakes allowed. | daily · 60 levels + endless · Make |
+| [Same Page](js/games/same-page.js) | One clue, one scale between two opposites: can your group find the hidden spot the clue giver has in mind? | 2–12 players |
 
 ### Arcade (44)
 
@@ -208,7 +209,7 @@ supports besides solo play; games with a score also get duels, leaderboards and 
 | [Twin Balls](js/games/twin-balls.js) | Steer two balls at once, one with each hand: collect the circles and dodge the squares. | daily · 30 levels + endless |
 | [Sumo Ring](js/games/sumo-ring.js) | Push the other balls off a shrinking platform in the sky. Last one standing wins. | daily · 30 levels + endless · 2 players · vs computer |
 
-### Board (28)
+### Board (29)
 
 | Game | What it is | Also |
 |---|---|---|
@@ -240,6 +241,7 @@ supports besides solo play; games with a score also get duels, leaderboards and 
 | [Amazons](js/games/amazons.js) | Move like a queen, then shoot an arrow that burns a square for good: the last one who can move wins. | daily · 30 levels · vs computer · Nearby & Online · At your pace |
 | [Dodgem](js/games/dodgem.js) | Race your cars across the little board before your opponent, but never box them in. | daily · 30 levels · vs computer · Nearby & Online · At your pace |
 | [Gomoku](js/games/gomoku.js) | Place stones on a big board and be the first to get five in a row. | daily · 30 levels · vs computer · Nearby & Online · At your pace |
+| [Flick Football](js/games/flick-football.js) | Take turns flicking one of your discs to knock the ball into the other goal. | 30 levels · vs computer · Nearby & Online · At your pace |
 
 ### Cards (17)
 
