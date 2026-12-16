@@ -400,10 +400,14 @@ the player sees in the stage (`root`) and draw a playing field on one canvas. A 
 something away passes `replay: false` to `App.register`.
 
 Games that run in a sandboxed frame, community games ([game-packs.md](game-packs.md)) and games made with AI, are
-recorded through `App.clips.framed()` (or `S.frameClip()`, which loads js/core/clip.js first): with the camera or
-microphone on, a round (from the game being ready to its finish or game over) keeps the camera and microphone, with
-no screen, as the app can't look into the frame. Their clips carry the game's name and route (`meta.x`, `n`, `go`).
-The studio of Build with AI, where a game is made, records nothing.
+recorded too, through `App.clips.framed()` (or `S.frameClip()`, which loads js/core/clip.js first), a round from the
+game being ready to its finish or game over. The app can't look into the frame, so it sends the frame a recorder
+(`frameRecorder`, run by `pack.html` and `sandbox.html`) with a `MessageChannel` port: it posts the frame's page
+the way a stage is recorded (snapshots without scripts, styles, taps and keys, the largest canvas as a video). Every
+message is checked and capped, as the game can post anything there too; the replay shows that screen only in
+`clip-view.html`, a sandboxed frame that runs no script of the recording and cleans what it shows (body `fr: 1`,
+`c`: the styles over time). The camera and microphone are recorded by the app, as for every game. Their clips carry
+the game's name and route (`meta.x`, `n`, `go`). The studio of Build with AI, where a game is made, records nothing.
 
 During a round the player can **look back** (the referee button in the top bar): the shell shows the round so far and
 holds the game meanwhile with `ctx.hold(true)`, which makes every `ctx.loop` wait, skips every `ctx.interval` and stops every `ctx.timer` and

@@ -14,8 +14,11 @@
      it; in Settings it can be hidden for good.
    Started by js/shell/view.js for every round, kept when the round ends with ctx.finish(), thrown away otherwise.
    A game that runs in a sandboxed frame (a community game, js/packs/ui.js; a game made with AI, js/builder/studio.js)
-   can't be looked into from here: App.clips.framed() records its rounds with the camera and microphone (and the
-   sounds the app plays for it) while the player switched those on, and no screen.
+   can't be looked into from here: App.clips.framed() records its rounds. The app sends the frame a small recorder
+   (frameRecorder below, run by pack.html and sandbox.html) with a MessageChannel; it records the frame's own page the
+   way this file records a stage and posts it back. The game runs in that same frame, so nothing it posts is trusted:
+   every message is checked and capped (fromFrame), and js/shell/replay.js shows that screen only inside another
+   sandboxed frame (clip-view.html) that runs no script of the game and cleans what it shows.
    The HTML (gzipped where the browser can) and the videos go to IndexedDB (store 'clips', js/core/idb.js); the list
    (App.clips.list(), the last CLIP_GAME per game and CLIP_ALL in total, per profile) stays on this device and is not
    synced (js/core/cloud.js). js/shell/replay.js plays a clip back (#/replay/clip/<id>).
@@ -29,6 +32,7 @@
   const MAX_TIME = 20 * 60 * 1000; // a round longer than 20 minutes keeps its first 20
   const MAX_HTML = 40e6, MAX_VIDEO = 120e6, MAX_AV = 90e6, MAX_TOTAL = 400e6; // characters of HTML per clip; bytes of canvas video, of camera and sound per clip; bytes of all clips
   const MAX_INPUT = 80000; // recorded taps, moves and keys per clip
+  const MAX_FRAME = 2e6, MAX_CSS = 1e6; // characters of one snapshot and of the styles a game in a frame posts
   const KEYS = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Enter: '↵', Backspace: '⌫', Delete: '⌦', ' ': '␣', Escape: 'Esc', Tab: '⇥' };
   const AFTER = 1200; // ms recorded after finish(), so the last move and its animation are in it
   const DB = () => self.PlaydeckDB;
@@ -141,16 +145,18 @@
   /** Whether this round is recorded. */
   function wanted(game, session) {
     if (!can(game)) return false;
-    if ((board(game) || game.frame) && !want.cam(game) && !want.mic(game)) return false;
+    if (board(game) && !want.cam(game) && !want.mic(game)) return false;
     if (!session || session.sandbox || session.tutorial || session.probe || /^(replay|tv)$/.test(session.mode)) return false;
     return !!(self.PlaydeckDB && typeof MutationObserver !== 'undefined' && typeof indexedDB !== 'undefined');
   }
 
-  /** Starts recording stage. Returns { finish(o) → id, stop() }, or null when this round isn't recorded. */
-  function start(game, stage, session) {
+  /** Starts recording stage. Returns { finish(o) → id, stop() }, or null when this round isn't recorded.
+      opts.port: a game in a frame, whose screen comes from frameRecorder through this port. */
+  function start(game, stage, session, opts) {
     if (!wanted(game, session)) return null;
+    const port = (opts && opts.port) || null;
     const t0 = performance.now();
-    const screen = !game.frame; // a game in a frame: the camera and microphone only
+    const screen = !game.frame; // a game in a frame: its screen comes from the frame (port), if at all
     let hiddenAt = document.hidden ? t0 : null, hiddenFor = 0;
     const now = () => Math.round((hiddenAt != null ? hiddenAt : performance.now()) - t0 - hiddenFor);
     const frames = []; // [ms, html]
@@ -332,7 +338,7 @@
         let a = sound || mt ? App.audio && App.audio() : null;
         // a game in a frame gets the taps, not this page: a sound context that is still asleep would record nothing,
         // so the microphone goes straight in and the app's sounds are left out
-        if (a && !screen && a.ctx.state !== 'running') { a.ctx.resume().catch(() => {}); if (a.ctx.state !== 'running') a = null; }
+        if (a && game.frame && a.ctx.state !== 'running') { a.ctx.resume().catch(() => {}); if (a.ctx.state !== 'running') a = null; }
         let src = null, dest = null;
         if (a && a.ctx.createMediaStreamDestination) {
           try {
@@ -403,6 +409,104 @@
     }
     startAv();
 
+    /* ---- the screen of a game in a frame: what frameRecorder posts through the port. The game runs in that frame
+       too and can post anything, so every message is checked and capped; too many bad ones close the port. ---- */
+    const fsegs = {}, looks = { css: [], cssChars: 0 };
+    let fw = 0, fh = 0, strikes = 0, frameOff = !port, skew = null, lastStamp = 0, lastSent = -1e9;
+    /** When something happened in the frame, on this clock: the frame says when it posted (its own clock); the
+        smallest gap seen between the two clocks is the best guess, so a busy moment here doesn't bunch things up. */
+    const stamp = (m, at) => {
+      if (!Number.isFinite(m.at)) return at;
+      const gap = at - m.at;
+      if (skew == null || gap < skew) skew = gap;
+      return (lastStamp = Math.round(Math.max(lastStamp, Math.min(at, m.at + skew))));
+    };
+    const strike = () => { if (++strikes > 40) closePort(); };
+    const dim = (n) => Number.isFinite(n) && n >= 1 && n <= 20000;
+    const attrsOf = (a) => (a && typeof a === 'object' && typeof a.c === 'string' && typeof a.s === 'string' && a.c.length + a.s.length <= 4000 ? { c: a.c, s: a.s } : { c: '', s: '' });
+    function fromFrame(e) {
+      const m = e.data;
+      if (!m || typeof m !== 'object' || typeof m.k !== 'string') return strike();
+      if (m.k === 'vd' || m.k === 've') return fromVideo(m); // the last of a video still comes in after the stop
+      if (done || hiddenAt != null || frameOff) return;
+      const at = stamp(m, now());
+      if (at > MAX_TIME) { cut = true; return stopRecording(); }
+      if (m.k === 'f') {
+        if (typeof m.html !== 'string' || m.html.length > MAX_FRAME || !dim(m.w) || !dim(m.h)) return strike();
+        if (chars + m.html.length > MAX_HTML) { cut = true; return stopRecording(); }
+        fw = Math.round(m.w); fh = Math.round(m.h);
+        const f = [at, m.html, { w: fw, h: fh, r: attrsOf(m.root), b: attrsOf(m.body) }];
+        const prev = frames[frames.length - 1], sent = Number.isFinite(m.at) ? m.at : at;
+        // posted closer together than the recorder may (it waits GAP): the newer one takes its place
+        if (prev && sent - lastSent < GAP / 2) { chars -= prev[1].length; frames[frames.length - 1] = f; } else frames.push(f);
+        lastSent = sent;
+        chars += m.html.length;
+        return;
+      }
+      if (m.k === 'css') {
+        if (typeof m.css !== 'string' || m.css.length > MAX_CSS) return strike();
+        if (looks.cssChars + m.css.length > MAX_HTML / 4) return;
+        looks.css.push([at, m.css]);
+        looks.cssChars += m.css.length;
+        return;
+      }
+      if (m.k === 'i') {
+        // [frame ms, 'd'|'m'|'u', x, y, touch] and [frame ms, 'k', key]: placed on this clock from the moment of posting
+        if (!Array.isArray(m.e) || m.e.length > 400 || !Number.isFinite(m.at)) return strike();
+        for (const x of m.e) {
+          if (inputs.length >= MAX_INPUT) break;
+          if (!Array.isArray(x) || !Number.isFinite(x[0])) return strike();
+          const t = Math.max(0, Math.min(at, Math.round(at - (m.at - x[0]))));
+          if (/^[dmu]$/.test(x[1]) && Number.isFinite(x[2]) && Number.isFinite(x[3]) && Math.abs(x[2]) < 1e5 && Math.abs(x[3]) < 1e5) inputs.push([t, x[1], Math.round(x[2]), Math.round(x[3]), x[4] ? 1 : 0]);
+          else if (x[1] === 'k' && typeof x[2] === 'string' && x[2].length <= 4) inputs.push([t, 'k', x[2]]);
+          else return strike();
+        }
+        return;
+      }
+      if (m.k === 'vs') {
+        // a canvas video starts: its pieces follow as 'vd', its end as 've'
+        if (!Number.isInteger(m.n) || m.n < 0 || m.n >= 200 || fsegs[m.n] || typeof m.type !== 'string' || !/^video\/[\w.+-]+(;[\w.,=+ -]*)?$/.test(m.type) || m.type.length > 100) return strike();
+        const s = { t0: at, t1: null, type: m.type, chunks: [], bytes: 0, rec: { state: 'inactive' }, canvas: null, stopped: null, end: null, n: m.n };
+        s.stopped = new Promise((resolve) => { s.end = resolve; });
+        fsegs[m.n] = s;
+        segs.push(s);
+        return;
+      }
+      strike();
+    }
+    function fromVideo(m) {
+      const s = Number.isInteger(m.n) ? fsegs[m.n] : null;
+      if (!s || s.ended) return strike();
+      if (m.k === 've') { if (s.t1 == null) s.t1 = now(); s.ended = true; return s.end(); }
+      if (!(m.data instanceof Blob) || m.data.size > 30e6) return strike();
+      if (videoBytes + m.data.size > MAX_VIDEO) return;
+      s.chunks.push(m.data);
+      s.bytes += m.data.size;
+      videoBytes += m.data.size;
+    }
+    let portTimer = null;
+    function closePort() {
+      if (!port || frameOff === 'closed') return;
+      frameOff = 'closed';
+      clearTimeout(portTimer);
+      try { port.close(); } catch (_e) { /* closed */ }
+      // a video that never said it ended ends here
+      Object.keys(fsegs).forEach((n) => { const s = fsegs[n]; if (!s.ended) { s.ended = true; if (s.t1 == null) s.t1 = now(); s.end(); } });
+    }
+    if (port) {
+      port.onmessage = fromFrame;
+      try { port.start(); } catch (_e) { /* started by onmessage */ }
+    }
+    /** The round is over for the frame: it stops, sends the last of its videos, and the port closes a moment later. */
+    function stopFrame() {
+      if (!port || frameOff === 'closed') return;
+      try { port.postMessage({ k: 'stop' }); } catch (_e) { /* closed */ }
+      const at = now();
+      Object.keys(fsegs).forEach((n) => { if (fsegs[n].t1 == null) fsegs[n].t1 = at; });
+      frameOff = true;
+      portTimer = setTimeout(closePort, 2500);
+    }
+
     let held = false; // the referee looks back: nothing new is recorded meanwhile
     const vis = () => {
       const away = document.hidden || held;
@@ -433,6 +537,7 @@
       window.removeEventListener('keydown', onKey, true);
       endSeg();
       endAv();
+      stopFrame();
     }
     function stopRecording() {
       if (done) return;
@@ -453,7 +558,8 @@
       if (info.replay) meta.r = info.replay; // the same round's board game replay (App.replays): listed once, as this clip
       const body = { v: 2, w: Math.round(rect.width), h: Math.round(rect.height), cls: stage.className, style: stage.getAttribute('style') || '', f: frames, s: segs.map((s) => ({ t0: s.t0, t1: s.t1 })), i: inputs };
       if (x) body.a = { t0: x.t0, t1: x.t1, cam: x.cam, mic: x.mic };
-      if (!screen) body.ns = 1; // no screen recorded
+      if (port && frames.length) Object.assign(body, { fr: 1, w: fw, h: fh, c: looks.css, cls: '', style: '' }); // the screen of a game in a frame
+      else if (!screen) body.ns = 1; // no screen recorded
       const p = Promise.all(segs.map((s) => s.stopped).concat(x ? [x.stopped] : [])).then(() => pack(JSON.stringify(body))).then((html) => {
         // stored as ArrayBuffers: not every WebKit keeps Blobs in IndexedDB
         const blobs = [html.data, x && x.bytes ? new Blob(x.chunks) : null].concat(segs.map((s) => (s.bytes ? new Blob(s.chunks) : null)));
@@ -523,21 +629,212 @@
     };
   }
 
+  /* ---- the recorder for a game in a sandboxed frame ----
+     Runs INSIDE the frame, not here: framed() sends it as source text, pack.html and sandbox.html run it with the port
+     of a MessageChannel. It does for the frame's own page what start() does for a stage: a snapshot of the page when
+     it changes (at most 20 a second; no scripts; canvases as pictures, the largest one as a video), the styles when
+     they change, and the taps and keys, all posted to the app. Plain old JavaScript, as it runs in any game's page. */
+  const frameRecorder = function (port) {
+    'use strict';
+    var GAP = 50, PIC_GAP = 150, MOVE_GAP = 30;
+    var KEYS = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Enter: '↵', Backspace: '⌫', Delete: '⌦', ' ': '␣', Escape: 'Esc', Tab: '⇥' };
+    var d = document, done = false, timer = null, lastAt = -1e9, last = null, lastLook = '', lastCss = null;
+    var send = function (m, tr) { m.at = performance.now(); try { port.postMessage(m, tr || []); } catch (_e) { /* closed */ } };
+    var vtype = (function () {
+      if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported) return null;
+      var l = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4;codecs=avc1', 'video/mp4'];
+      for (var i = 0; i < l.length; i++) if (MediaRecorder.isTypeSupported(l[i])) return l[i];
+      return null;
+    })();
+    var seg = null, nSeg = 0, videoOff = !vtype, pics = new WeakMap();
+    // copies are made in a document without a window: a copy in this page would load its pictures all over again
+    var inert = d.implementation.createHTMLDocument('');
+    function mainCanvas() {
+      var best = null, area = 120 * 120;
+      d.querySelectorAll('canvas').forEach(function (c) { var a = c.clientWidth * c.clientHeight; if (a >= area) { best = c; area = a; } });
+      return best;
+    }
+    function endSeg() {
+      if (!seg) return;
+      try { if (seg.rec.state !== 'inactive') seg.rec.stop(); } catch (_e) { /* stopped */ }
+      seg = null;
+    }
+    function videoFor(c) {
+      if (videoOff) return null;
+      if (seg && seg.canvas === c && c.isConnected) return seg;
+      endSeg();
+      if (!c || typeof c.captureStream !== 'function') return null;
+      try {
+        var rec = new MediaRecorder(c.captureStream(60), { mimeType: vtype, videoBitsPerSecond: 2500000 });
+        var s = { n: nSeg++, rec: rec, canvas: c };
+        rec.ondataavailable = function (e) { if (e.data && e.data.size) send({ k: 'vd', n: s.n, data: e.data }); };
+        rec.onstop = function () { send({ k: 've', n: s.n }); };
+        send({ k: 'vs', n: s.n, type: rec.mimeType || vtype });
+        rec.start(1000);
+        if (d.hidden) rec.pause();
+        seg = s;
+        return s;
+      } catch (_e) { videoOff = true; return null; }
+    }
+    function picture(c, at) {
+      var p = pics.get(c);
+      if (p && at - p.at < PIC_GAP) return p.src;
+      var src = '';
+      try {
+        var w = Math.min(c.width, 480), hh = Math.round((c.height * w) / (c.width || 1));
+        if (w > 0 && hh > 0) {
+          var k = d.createElement('canvas');
+          k.width = w; k.height = hh;
+          k.getContext('2d').drawImage(c, 0, 0, w, hh);
+          src = k.toDataURL('image/jpeg', 0.6);
+        }
+      } catch (_e) { src = ''; }
+      pics.set(c, { at: at, src: src });
+      return src;
+    }
+    function styles() {
+      var t = '';
+      d.querySelectorAll('style').forEach(function (s) { t += s.textContent + '\n'; });
+      try {
+        (d.adoptedStyleSheets || []).forEach(function (sh) { for (var i = 0; i < sh.cssRules.length; i++) t += sh.cssRules[i].cssText + '\n'; });
+      } catch (_e) { /* none */ }
+      return t;
+    }
+    var attrs = function (el) { return { c: (el && el.getAttribute('class')) || '', s: (el && el.getAttribute('style')) || '' }; };
+    function serialize(at) {
+      var body = d.body;
+      if (!body) return null;
+      var main = mainCanvas();
+      var v = main ? videoFor(main) : (endSeg(), null);
+      var fix = body.querySelectorAll('canvas,input,textarea,select');
+      var clone = inert.importNode(body, true);
+      var copies = clone.querySelectorAll('canvas,input,textarea,select');
+      for (var k = 0; k < fix.length; k++) {
+        var el = fix[k], c = copies[k];
+        if (!c) continue;
+        var tag = el.tagName;
+        if (tag !== 'CANVAS' && el === d.activeElement) c.setAttribute('data-clip-focus', '');
+        if (tag === 'CANVAS') {
+          if (el === main && v) {
+            c.setAttribute('data-clip-v', String(v.n));
+            c.setAttribute('data-clip-w', String(el.clientWidth));
+            c.setAttribute('data-clip-h', String(el.clientHeight));
+            continue;
+          }
+          var img = inert.createElement('img'), src = picture(el, at);
+          for (var i = 0; i < el.attributes.length; i++) { var a = el.attributes[i]; if (a.name !== 'width' && a.name !== 'height') img.setAttribute(a.name, a.value); }
+          img.setAttribute('data-clip-c', '');
+          img.setAttribute('alt', '');
+          if (src) img.setAttribute('src', src);
+          if (!el.style.width) img.style.width = el.clientWidth + 'px';
+          if (!el.style.height) img.style.height = el.clientHeight + 'px';
+          c.replaceWith(img);
+        } else if (tag === 'INPUT') {
+          if (el.type === 'checkbox' || el.type === 'radio') { if (el.checked) c.setAttribute('checked', ''); else c.removeAttribute('checked'); }
+          else if (el.type !== 'password' && el.type !== 'file') c.setAttribute('value', el.value);
+        } else if (tag === 'TEXTAREA') c.textContent = el.value;
+        else if (tag === 'SELECT') for (var j = 0; j < c.options.length; j++) { if (el.options[j] && el.options[j].selected) c.options[j].setAttribute('selected', ''); else c.options[j].removeAttribute('selected'); }
+      }
+      clone.querySelectorAll('script,noscript,template').forEach(function (s) { s.remove(); });
+      return clone.innerHTML;
+    }
+    function snap() {
+      timer = null;
+      if (done || d.hidden) return;
+      var at = performance.now();
+      lastAt = at;
+      var html;
+      try { html = serialize(at); } catch (_e) { return; }
+      if (html == null) return;
+      var css = styles();
+      if (css !== lastCss) { lastCss = css; send({ k: 'css', css: css }); }
+      var root = attrs(d.documentElement), body = attrs(d.body), look = JSON.stringify([root, body, innerWidth, innerHeight]);
+      if (html === last && look === lastLook) return;
+      last = html; lastLook = look;
+      send({ k: 'f', html: html, w: innerWidth, h: innerHeight, root: root, body: body });
+    }
+    function soon() {
+      if (timer || done) return;
+      timer = setTimeout(snap, Math.max(0, GAP - (performance.now() - lastAt)));
+    }
+    var obs = new MutationObserver(soon);
+    obs.observe(d.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
+    var tick = setInterval(function () { if (d.querySelector('canvas')) soon(); }, PIC_GAP);
+    var FIELD = ['input', 'change', 'focusin', 'focusout'];
+    FIELD.forEach(function (n) { d.addEventListener(n, soon, true); });
+    addEventListener('resize', soon);
+    // taps, drags and keys: [ms, 'd'|'m'|'u', x, y, touch] in the page's own pixels, [ms, 'k', key]; sent in batches
+    var batch = [], flushT = null, pressed = 0, lastMove = -1e9;
+    function flush() { flushT = null; if (batch.length) { send({ k: 'i', e: batch }); batch = []; } }
+    function push(e) { batch.push(e); if (batch.length >= 300) flush(); else if (!flushT) flushT = setTimeout(flush, 100); }
+    function onPointer(e) {
+      if (done || d.hidden || e.isPrimary === false) return;
+      var kind = e.type === 'pointerdown' ? 'd' : e.type === 'pointermove' ? 'm' : 'u';
+      if (kind === 'u' && !pressed) return;
+      var at = performance.now();
+      if (kind === 'm') { if (at - lastMove < MOVE_GAP) return; lastMove = at; }
+      pressed = kind === 'd' ? 1 : kind === 'u' ? 0 : pressed;
+      push([at, kind, Math.round(e.clientX), Math.round(e.clientY), e.pointerType === 'mouse' ? 0 : 1]);
+    }
+    function onKey(e) {
+      if (done || d.hidden || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      if (e.target && e.target.type === 'password') return;
+      var key = e.key && e.key.length === 1 ? e.key.toUpperCase() : KEYS[e.key];
+      if (key) push([performance.now(), 'k', key]);
+    }
+    var PE = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'];
+    PE.forEach(function (n) { addEventListener(n, onPointer, { capture: true, passive: true }); });
+    addEventListener('keydown', onKey, true);
+    function onVis() {
+      if (seg) try { if (d.hidden) seg.rec.pause(); else seg.rec.resume(); } catch (_e) { /* not recording */ }
+      if (!d.hidden) soon();
+    }
+    d.addEventListener('visibilitychange', onVis);
+    function stop() {
+      if (done) return;
+      snap();
+      done = true;
+      flush();
+      clearTimeout(timer);
+      clearTimeout(flushT);
+      clearInterval(tick);
+      obs.disconnect();
+      FIELD.forEach(function (n) { d.removeEventListener(n, soon, true); });
+      removeEventListener('resize', soon);
+      PE.forEach(function (n) { removeEventListener(n, onPointer, { capture: true, passive: true }); });
+      removeEventListener('keydown', onKey, true);
+      d.removeEventListener('visibilitychange', onVis);
+      endSeg();
+    }
+    port.onmessage = function (e) { if (e.data && e.data.k === 'stop') stop(); };
+    // the page gone (a restart makes a new frame): the app keeps what it has
+    addEventListener('pagehide', stop);
+    soon();
+  };
+  /** frameRecorder as source text, for the frame to run. */
+  const RECORDER = '(' + frameRecorder + ')';
+
   /** A game in a sandboxed frame (game: { id, name, href, frame: true }; ids like 'pack:<id>' and 'ai:<id>' stay apart
       from the app's games). One per open game screen, so the camera stays ready from round to round:
       begin() as a round starts (a round that was still running is thrown away, a finished one saved now),
-      finish(o) → the clip's id or null as it ends, close() when the player leaves the game. */
+      finish(o) → the clip's id or null as it ends, close() when the player leaves the game.
+      begin(send): send(message, transfer) posts to the game's frame, which runs message.src (frameRecorder) with
+      message.port; without it, or without MessageChannel, only the camera and microphone are recorded. */
   function framed(game) {
     const g = Object.assign({}, game, { frame: true });
     let rec = null, last = null, closed = false;
     framedOpen++;
     return {
-      begin() {
+      begin(send) {
         if (closed) return;
         if (last) { last.stop(); last = null; }
         if (rec) rec.stop();
         rec = null;
-        try { rec = start(g, document.createElement('div'), { mode: 'solo' }); } catch (e) { console.warn('[Playdeck] clip', e); }
+        const ch = typeof send === 'function' && typeof MessageChannel !== 'undefined' ? new MessageChannel() : null;
+        try { rec = start(g, document.createElement('div'), { mode: 'solo' }, ch ? { port: ch.port1 } : null); } catch (e) { console.warn('[Playdeck] clip', e); }
+        if (!ch) return;
+        if (!rec) { ch.port1.close(); return; }
+        try { send({ src: RECORDER, port: ch.port2 }, [ch.port2]); } catch (e) { console.warn('[Playdeck] clip: frame not reached', e); }
       },
       finish(o) {
         if (!rec) return null;

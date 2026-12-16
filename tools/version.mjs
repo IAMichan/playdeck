@@ -18,7 +18,7 @@ const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return
 /** All files that make up the site (and therefore belong in the hash). */
 export function siteFiles() {
   return ['js', 'css', 'fonts', 'icons', 'locales'].filter((d) => existsSync(join(root, d))).flatMap((d) => walk(join(root, d)))
-    .concat(['index.html', 'sandbox.html', 'pack.html', 'pack-fetch.html', 'manifest.webmanifest', 'sw.js'].map((f) => join(root, f)));
+    .concat(['index.html', 'sandbox.html', 'pack.html', 'pack-fetch.html', 'clip-view.html', 'manifest.webmanifest', 'sw.js'].map((f) => join(root, f)));
 }
 
 export function siteVersion() {

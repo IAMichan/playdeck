@@ -283,6 +283,8 @@
   function makePlayer(stage, p, hooks) {
     let frame = null, booted = false, timer = null, htmlText = '', next = null;
     const clip = hooks.clip || null;
+    // the recorder of a replay goes to the frame that plays now (js/core/clip.js, frameRecorder)
+    const toFrame = (msg, transfer) => { if (frame && frame.contentWindow) frame.contentWindow.postMessage(Object.assign({ pd: 'rec' }, msg), '*', transfer); };
     const mine = new WeakSet(); // every frame this player made: a replaced frame still sends its last storage
     const onMsg = (e) => {
       if (!e.data || e.data.pd !== 1 || !e.source || !mine.has(e.source)) return;
@@ -291,12 +293,12 @@
       if (!frame || e.source !== frame.contentWindow) return;
       switch (d.t) {
         case 'boot': booted = true; clearTimeout(timer); frame.contentWindow.postMessage({ pd: 'run', html: htmlText, store: B.gameStore(p.id) }, '*'); break;
-        case 'ready': clearTimeout(next); if (clip) clip.begin(); hooks.ready && hooks.ready(); break;
+        case 'ready': clearTimeout(next); if (clip) clip.begin(toFrame); hooks.ready && hooks.ready(); break;
         case 'error': hooks.error && hooks.error({ msg: String(d.msg || ''), line: d.line | 0 }); break;
         case 'score': hooks.score && hooks.score(d.score); break;
         case 'over': {
           const id = clip ? clip.finish({ win: d.win === true ? true : d.win === false ? false : undefined, score: Number.isFinite(d.score) ? d.score : undefined }) : null;
-          if (clip) { const f = frame; clearTimeout(next); next = setTimeout(() => { if (frame === f) clip.begin(); }, 1500); }
+          if (clip) { const f = frame; clearTimeout(next); next = setTimeout(() => { if (frame === f) clip.begin(toFrame); }, 1500); }
           hooks.over && hooks.over(d, id);
           break;
         }

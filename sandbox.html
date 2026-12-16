@@ -7,6 +7,7 @@
        - gives the game a localStorage that works (kept by the app per game, since the opaque origin has none),
        - reports errors to the app, so the player can ask the AI to fix them,
        - offers window.playdeck.score(n) and window.playdeck.gameOver({ score, win }) for the best score,
+       - runs the recorder the app sends for a replay (js/core/clip.js, frameRecorder), which posts this page back,
        - in a test run (probe: before publishing, js/builder/studio.js) keeps nothing, then looks at the game: does it
          show something, and does it change when it is tapped, clicked and played with the keyboard. -->
 <html lang="en">
@@ -117,6 +118,12 @@
       gameOver: function (r) { r = r || {}; var n = Number(r.score); up({ t: 'over', score: isFinite(n) ? n : null, win: r.win === undefined ? null : !!r.win }); },
     });
     addEventListener('load', function () { up({ t: 'ready' }); if (probe) setTimeout(runProbe, 300); });
+    // the replay (js/core/clip.js): the app sends a recorder, as source text, with a port to post this page to
+    addEventListener('message', function (e) {
+      var m = e.data;
+      if (probe || e.source !== parent || !m || m.pd !== 'rec' || typeof m.src !== 'string' || !m.port) return;
+      try { (0, eval)(m.src)(m.port); } catch (err) { /* no replay of the screen */ }
+    });
     // the test run: what the game shows (elements with a size, text, canvas pixels), then taps, clicks and keys, and
     // whether anything changed. Synthetic events: a game that only listens to trusted ones counts as not responding.
     // Like a player it first waits until there is something to see (a game may build its screen a moment after
