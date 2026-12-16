@@ -123,11 +123,11 @@ test('Word Spies one device: starting team, unlimited guessing, the other team\'
   await expect(page.locator('.modal .ws-card')).toHaveCount(0);
   await page.locator('.modal').getByRole('button', { name: 'Done' }).click();
 
-  // nothing to enter: the team guesses at once, and stopping needs a guess first
+  // nothing to enter: the team guesses at once, and can pass at any moment
   await expect(ws.locator('.ws-panel input')).toHaveCount(0);
   const pass = ws.locator('.ws-acts .ws-act').nth(1);
   await expect(pass).toHaveAccessibleName('Pass turn to ' + secondName);
-  await expect(pass).toBeDisabled();
+  await expect(pass).toBeEnabled(); // passing works at any moment, also before a guess
   // the words are bigger: a short word on a phone-sized grid is at least 15px
   expect(await page.evaluate(() => Math.max(...[...document.querySelectorAll('#app .ws > .ws-grid .ws-card')].map((c) => parseFloat(getComputedStyle(c).fontSize))))).toBeGreaterThanOrEqual(15);
   await expect(ws.locator('.ws-panel')).not.toContainText('null');
@@ -149,7 +149,11 @@ test('Word Spies one device: starting team, unlimited guessing, the other team\'
   await expect(page.locator('#app .ws > .ws-grid .ws-card:not(.rev)').first()).toBeDisabled();
   await ws.locator('.ws-acts .ws-act').nth(1).click();
   await expect(ws.locator('.ws-panel .ws-turn')).toHaveText(firstName + ' is up');
-  await expect(ws.locator('.ws-acts .ws-act').nth(1)).toBeDisabled(); // no guess yet: no passing
+  // passing without a guess is fine too: there and back
+  await ws.locator('.ws-acts .ws-act').nth(1).click();
+  await expect(ws.locator('.ws-panel .ws-turn')).toHaveText(secondName + ' is up');
+  await ws.locator('.ws-acts .ws-act').nth(1).click();
+  await expect(ws.locator('.ws-panel .ws-turn')).toHaveText(firstName + ' is up');
   // the first team hands the turn back with one wrong word, so the second team is up again
   await tap(key.indexOf('n', bystander + 1));
   await ws.locator('.ws-acts .ws-act').nth(1).click();

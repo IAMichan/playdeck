@@ -416,7 +416,7 @@
       <li>Only the handlers know which word is which: they look at the <b>key</b> under the grid. Optional: with <b>Key on your phone</b> each handler scans a QR code and keeps the key on their own phone, so nobody has to look at the shared screen for it.</li></ul>
       <h3>A turn</h3><ul><li>The handler says <b>one hint word</b> out loud that fits as many of the team's agents as possible. Nothing needs to be typed or picked on the screen.</li>
       <li>The guessers talk it over and tap a word, then tap it again to reveal it. <b>Own agent</b>: guess on. <b>Bystander</b>: the turn ends. <b>The other team's agent</b>: the turn ends and that agent counts for them.</li>
-      <li>There is <b>no limit</b>: keep guessing until you hit a wrong word. You must make at least one guess, and after that you may stop yourself.</li>
+      <li>There is <b>no limit</b>: keep guessing until you hit a wrong word, or pass the turn whenever you like, also without guessing.</li>
       <li>Turns switch <b>by hand</b>: after a wrong word, or when you want to stop, tap <b>Pass turn</b>.</li></ul>
       <h3>Winning</h3><ul><li>The first team whose agents are all revealed wins, even when the other team revealed the last one.</li>
       <li>Reveal the <b>traitor</b> and your team loses at once.</li></ul>
@@ -433,7 +433,7 @@
       <li>Alleen de contactpersonen weten wat wat is: zij kijken op de <b>sleutel</b> onder het raster. Hoeft niet, maar kan: met <b>Sleutel op je telefoon</b> scant elke contactpersoon een QR-code en heeft de sleutel op de eigen telefoon, zodat niemand daarvoor op het gedeelde scherm hoeft te kijken.</li></ul>
       <h3>Een beurt</h3><ul><li>De contactpersoon zegt hardop <b>één hintwoord</b> dat bij zoveel mogelijk agenten van het team past. Op het scherm hoef je niets in te typen of te kiezen.</li>
       <li>De raders overleggen en tikken een woord aan, en nog eens om het om te draaien. <b>Eigen agent</b>: raad verder. <b>Omstander</b>: de beurt is voorbij. <b>Agent van het andere team</b>: de beurt is voorbij en die agent telt voor hen.</li>
-      <li>Er is <b>geen maximum</b>: raad door tot je een fout woord kiest. Je moet minstens één keer raden; daarna mag je ook zelf stoppen.</li>
+      <li>Er is <b>geen maximum</b>: raad door tot je een fout woord kiest, of wissel de beurt wanneer je wilt, ook zonder te raden.</li>
       <li>De beurt wissel je <b>zelf</b>: na een fout woord, of als je wilt stoppen, tik je op <b>Beurt wisselen</b>.</li></ul>
       <h3>Winnen</h3><ul><li>Het team waarvan als eerste alle agenten zijn omgedraaid, wint. Ook als het andere team de laatste omdraaide.</li>
       <li>Draai je de <b>verrader</b> om, dan verliest je team meteen.</li></ul>
@@ -449,7 +449,7 @@
       { keys: ['Arrows', 'Tab'], pad: 'dpad', do: T('Move between words and buttons', 'Tussen woorden en knoppen bewegen') },
       { keys: 'Enter', pad: 'A', touch: T('Tap a word twice', 'Tik twee keer op een woord'), do: T('Select a word, then reveal it', 'Woord kiezen en dan omdraaien') },
       { keys: 'Esc', do: T('Deselect the word', 'Woord niet meer kiezen') },
-      { keys: 'Enter', pad: 'A', touch: T('Tap Pass turn', 'Tik op Beurt wisselen'), do: T('Hand the turn to the other team (after a wrong word or at least one guess)', 'De beurt aan het andere team geven (na een fout woord of minstens één poging)') },
+      { keys: 'Enter', pad: 'A', touch: T('Tap Pass turn', 'Tik op Beurt wisselen'), do: T('Hand the turn to the other team, at any moment', 'De beurt aan het andere team geven, op elk moment') },
       { keys: 'Enter', pad: 'A', touch: T('Tap Key', 'Tik op Sleutel'), do: T('Show the key to the handler', 'De sleutel aan de contactpersoon tonen') },
     ],
     css,
@@ -615,8 +615,8 @@
       }
       const kindName = (k) => (k === RED ? T('red agent', 'rode agent') : k === BLUE ? T('blue agent', 'blauwe agent') : k === NEUTRAL ? T('bystander', 'omstander') : T('traitor', 'verrader'));
 
-      /** Passing is by hand: after a wrong word, or after at least one guess. */
-      const canPass = () => st.phase === 'pass' || (st.phase === 'guess' && st.run > 0);
+      /** Passing is by hand, at any moment of the game (also before a guess); after a wrong word it is the only way on. */
+      const canPass = () => st.phase !== 'over';
       function tap(i) {
         if (st.phase !== 'guess' || st.rev[i]) return;
         if (sel !== i) { if (sel >= 0) cards[sel].classList.remove('sel'); sel = i; ctx.sfx.tap(); render(); return; }
