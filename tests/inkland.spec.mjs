@@ -72,6 +72,9 @@ test('Nearby: every device runs the same ticks and ends up in the same state; a 
     await flush();
     rooms[0].start({ seed: 7, options: { fill: '2', mins: '2', ai: 'normal' } });
     await flush();
+    // the devices take over #app: a redraw of the home screen still queued by a late file (packs, votes) must not
+    // wipe them, and that redraw only runs on the home address (js/shell/main.js, renderNow). No hashchange: no route
+    history.replaceState(null, '', '#/devices');
     const app = document.getElementById('app');
     app.replaceChildren();
     rooms.forEach((room, i) => {

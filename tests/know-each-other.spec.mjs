@@ -215,6 +215,9 @@ async function mountRooms(page, { tv = false, count = 3, seed = 11, options = { 
     await flush();
     rooms[0].start({ seed, options });
     await flush();
+    // the devices take over #app: a redraw of the home screen still queued by a late file (packs, votes) must not
+    // wipe them, and that redraw only runs on the home address (js/shell/main.js, renderNow). No hashchange: no route
+    history.replaceState(null, '', '#/devices');
     const app = document.getElementById('app');
     app.replaceChildren();
     rooms.forEach((room, i) => {

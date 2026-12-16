@@ -83,7 +83,7 @@ test('the home screen starts without loading game files, and a game loads when i
   await skipIntros(page);
   const loaded = [];
   // only the page's own requests: the service worker meanwhile caches every game for offline play
-  page.on('request', (r) => { if (r.serviceWorker()) return; const m = /\/js\/games\/([a-z0-9-]+)\.js$/.exec(r.url()); if (m && m[1] !== 'registry' && m[1] !== 'meta') loaded.push(m[1]); });
+  page.on('request', (r) => { if (r.serviceWorker()) return; const m = /\/js\/games\/([a-z0-9-]+)\.js$/.exec(r.url()); if (m && m[1] !== 'registry' && !/^meta(-[a-z]+)?$/.test(m[1])) loaded.push(m[1]); }); // meta(-en|-nl|-extra): the list, no game
   await page.goto('./#/');
   await expect(page.locator('.shelves .tile').first()).toBeVisible();
   expect(await page.evaluate(() => App.lazy)).toBe(true);
