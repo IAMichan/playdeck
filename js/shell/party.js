@@ -62,12 +62,14 @@
 
   /* ---------- choosing players ---------- */
   /** opts.last: start with the group used last instead of initial (default true; false when a game passes the
-      players of the round before, as 'pick again'). */
+      players of the round before, as 'pick again'). opts.plain: only the players, without the groups (editing a
+      group on the profile, js/shell/screens.js). */
   function playerPicker(min, max, initial, opts) {
     const chosen = (initial || []).slice();
     const box = h('div', { class: 'pp' });
     let using = null; // the id of the group picked last, to offer saving changes to it
-    const lastGroup = !(opts && opts.last === false) && groups.last();
+    const plain = !!(opts && opts.plain);
+    const lastGroup = !plain && !(opts && opts.last === false) && groups.last();
     if (lastGroup) {
       chosen.splice(0, chosen.length, ...groups.members(lastGroup).slice(0, max));
       using = lastGroup.id;
@@ -89,7 +91,7 @@
     }
     function groupsRow() {
       const list = groups.list().sort((a, b) => (b.used || 0) - (a.used || 0));
-      if (!list.length) return null;
+      if (plain || !list.length) return null;
       if (editing) {
         return h('div', { class: 'pp-groups editing' },
           h('div', { class: 'pp-gh' }, h('b', null, T('Groups', 'Groepen')),
@@ -118,7 +120,7 @@
         })));
     }
     function saveRow() {
-      if (editing || chosen.length < 2) return null;
+      if (plain || editing || chosen.length < 2) return null;
       const list = groups.list();
       if (list.some((g) => groups.same(g, chosen))) return null; // these players are a group already
       const was = using && list.find((g) => g.id === using);
@@ -147,7 +149,8 @@
       const profiles = App.profile.list();
       const isOn = (p) => chosen.some((c) => c.id === p.id);
       const guests = chosen.filter((c) => c.guest);
-      box.replaceChildren(
+      // replaceChildren would write null as text: leave out the parts that aren't there
+      box.replaceChildren(...[
         groupsRow(),
         h('div', { class: 'pp-list' },
           profiles.map((p) => h('button', { class: 'pf-chip' + (isOn(p) ? ' active' : ''), onclick: () => {
@@ -159,7 +162,7 @@
           guests.map((g) => h('button', { class: 'pf-chip active', title: T('Remove', 'Verwijder'), onclick: () => { chosen.splice(chosen.indexOf(g), 1); draw(); } }, App.profile.avatar(g, 26), g.name, icon('x', 'pp-x')))),
         chosen.length < max ? addGuest() : null,
         h('p', { class: 'pg-note' }, T(`${chosen.length} of ${max} players`, chosen.length + ' van ' + max + ' spelers') + (chosen.length < min ? T(` · pick at least ${min}`, ' · kies er minstens ' + min) : '')),
-        saveRow());
+        saveRow()].filter(Boolean));
     };
     function addGuest() {
       const input = h('input', { class: 'input', placeholder: T("Guest's name", 'Naam van een gast'), maxlength: 16 });

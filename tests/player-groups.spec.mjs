@@ -106,3 +106,65 @@ test('the group used last is on by default, unless a game passes the players of 
   await expect(page.locator('.modal .pp-group.active')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('player groups can be made, changed and deleted on the profile', async ({ page }) => {
+  const errors = watchErrors(page);
+  await skipIntros(page);
+  await page.goto('./#/profile/groups');
+  const sec = page.locator('section', { has: page.locator('.pgr-new') });
+  await expect(sec.locator('.pgr-row')).toHaveCount(0);
+  await expect(sec).not.toContainText('null');
+
+  // a new group: a name and players
+  await sec.locator('.pgr-new').click();
+  const modal = page.locator('.modal');
+  await expect(modal.locator('.pp-groups')).toHaveCount(0); // only the players in here
+  await modal.locator('.pgr-name input').fill('Familie');
+  await modal.locator('.pp-guest input').fill('Sam');
+  await modal.locator('.pp-guest button').click();
+  await modal.locator('.btn.primary').click();
+  await expect(modal).toHaveCount(0);
+  await expect(sec.locator('.pgr-row')).toHaveCount(1);
+  await expect(sec.locator('.pgr-row')).toContainText('Familie');
+  await expect(sec.locator('.pgr-row small')).toContainText('Sam');
+
+  // change it: rename and add a player
+  await sec.locator('.pgr-row').click();
+  await expect(modal.locator('.pgr-name input')).toHaveValue('Familie');
+  await modal.locator('.pgr-name input').fill('Thuis');
+  await modal.locator('.pp-guest input').fill('Noor');
+  await modal.locator('.pp-guest button').click();
+  await modal.locator('.btn.primary').click();
+  await expect(sec.locator('.pgr-row')).toContainText('Thuis');
+  await expect(sec.locator('.pgr-row small')).toContainText('Noor');
+  const g = (await page.evaluate(() => App.shell.party.groups.list()))[0];
+  expect(g.name).toBe('Thuis');
+  expect(g.players.map((p) => p.name).slice(1)).toEqual(['Sam', 'Noor']);
+
+  // the group made here is ready in the next player picker
+  await page.goto('./#/party');
+  await expect(page.locator('.pp .pp-group.active')).toHaveText(/Thuis/);
+
+  // delete it
+  await page.goto('./#/profile/groups');
+  await sec.locator('.pgr-row').click();
+  page.once('dialog', (d) => d.accept());
+  await modal.locator('.btn.danger-text').click();
+  await expect(sec.locator('.pgr-row')).toHaveCount(0);
+  expect(await page.evaluate(() => App.shell.party.groups.list())).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('the player picker never shows an empty part as text', async ({ page }) => {
+  await skipIntros(page);
+  await page.goto('./#/');
+  // no groups, one player (no save button), and full at 2 (no guest field)
+  await page.evaluate(() => App.shell.pickPlayers({ name: 'Test', players: { min: 2, max: 2 } }, () => {}));
+  const pp = page.locator('.modal .pp');
+  await expect(pp).toBeVisible();
+  await expect(pp).not.toContainText('null');
+  await pp.locator('.pp-guest input').fill('Sam');
+  await pp.locator('.pp-guest button').click();
+  await expect(pp.locator('.pp-guest')).toHaveCount(0);
+  await expect(pp).not.toContainText('null');
+});

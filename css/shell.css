@@ -327,6 +327,12 @@ button.gr-member:hover { background: var(--surface-2); }
 .pp-gacts { display: flex; flex-wrap: wrap; gap: 8px; }
 .pp-gsave { max-width: none; }
 .pp-gsave .input { flex: 1; min-width: 0; }
+/* player groups on the profile (js/shell/screens.js playerGroupsSec) */
+.pgr-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.pgr-ic { width: 40px; height: 40px; }
+.pgr-ic svg { width: 20px; height: 20px; }
+.pgr-name { margin-top: 12px; }
+.pgr-name .input { width: 100%; max-width: none; }
 .party-games { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
 .party-g { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); cursor: pointer; text-align: left; transition: border-color .15s, background .15s; }
 @media (hover: hover) { .party-g:hover { border-color: var(--line-2); } }

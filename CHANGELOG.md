@@ -21,7 +21,8 @@ places to see what changed:
   fills a group in with one tap; changes can be saved to the group, and groups can be renamed and deleted. The group
   used last is on by default in the next picker, except when a game passes the players of the round before. Stored
   under `player-groups` (synced and backed up like the other keys); a member whose profile was deleted comes back as
-  a guest.
+  a guest. Profile → Groups lists the player groups too (`playerGroupsSec` in `js/shell/screens.js`), to make, change
+  (name and players) and delete them there.
 - A calmer top bar in a game (`js/shell/chrome.js`, `css/play.css`): on a phone (below 720 px) it keeps Back, the
   game's name, Undo, Hint and Restart, at a full tap target, and puts the referee, the cloud status, Keep screen on,
   Full screen, How to play and Game settings in a menu behind More (⋯, `S.openGameMenu`); a dot on More shows changes
