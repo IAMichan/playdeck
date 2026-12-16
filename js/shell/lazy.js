@@ -108,7 +108,8 @@
   S.lazy = function (name) {
     if (lazyMod[name]) return lazyMod[name];
     S.loadCss('css/' + name + '.css', name);
-    lazyMod[name] = App.loadScript('js/shell/' + name + '.js').then((ok) => {
+    // tournaments, replays and relays use party.js (S.party.playerPicker, S.pickPlayers): load it first
+    lazyMod[name] = S.loadParty().then(() => App.loadScript('js/shell/' + name + '.js')).then((ok) => {
       if (ok && S[name]) return true;
       lazyMod[name] = null;
       return false;
@@ -226,6 +227,10 @@
   S.openFeedback = (kind) => S.loadSettings().then((ok) => { if (ok && S.openFeedback) S.openFeedback(kind); });
   S.pickPlayers = (game, cb, initial) => S.loadParty().then((ok) => { if (ok && S.pickPlayers) S.pickPlayers(game, cb, initial); });
   S.loadBackup = () => App.loadScript('js/shell/backup.js').then((ok) => (ok && S.loadBackup ? S.loadBackup() : false));
+  // after an import or undo the app restarted: backup.js says so (and offers Undo), so load it right away
+  try { if (sessionStorage.getItem('playdeck-backup:done')) App.loadScript('js/shell/backup.js'); } catch {}
+  const openGroupStub = (id) => S.loadScreens().then((ok) => (ok && S.openGroup !== openGroupStub ? S.openGroup(id) : S.go('#/group/' + id)));
+  S.openGroup = openGroupStub;
   const outboxCount = () => {
     try {
       const p = App.profile && App.profile.active && App.profile.active();

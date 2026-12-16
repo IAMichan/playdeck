@@ -123,7 +123,7 @@
       S.syncChip(true),
       S.wakeBtn ? extra(S.wakeBtn()) : null,
       S.fullscreenBtn ? extra(S.fullscreenBtn()) : null,
-      extra(h('button', { class: 'icon-btn', title: T('How to play', 'Uitleg'), 'aria-label': T('How to play', 'Uitleg'), onclick: () => S.openHelp(game) }, icon('help'))),
+      extra(h('button', { class: 'icon-btn tb-help', title: T('How to play', 'Uitleg'), 'aria-label': T('How to play', 'Uitleg'), onclick: () => S.openHelp(game) }, icon('help'))),
       extra(h('button', { class: 'icon-btn', title: T('Settings', 'Instellingen'), 'aria-label': T('Game settings', 'Spelinstellingen'), 'aria-haspopup': 'dialog', onclick: () => S.openGameOptions(game, document.querySelector('.game-main .stage')) }, icon('settings'))),
       moreBtn(game, session)));
   };
