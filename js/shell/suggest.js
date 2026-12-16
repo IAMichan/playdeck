@@ -32,12 +32,8 @@
   /** A number in [0, 1) from text: the same all day, different the next. */
   const hash01 = (k) => { let x = 2166136261; for (let i = 0; i < k.length; i++) x = Math.imul(x ^ k.charCodeAt(i), 16777619); return (x >>> 0) / 4294967296; };
   const together = (g) => !!((g.players && g.players.max >= 3) || g.multiplayer || g.surprise === false);
-  let myVoteMemo = null, myVoteQueued = false;
-  const myVote = (id) => {
-    if (App.votes) return App.votes.mine(id);
-    if (!myVoteMemo) { myVoteMemo = P.get('votes', null) || {}; if (!myVoteQueued) { myVoteQueued = true; queueMicrotask(() => { myVoteMemo = null; myVoteQueued = false; }); } }
-    return myVoteMemo[id] || 0;
-  };
+  // read fresh: the profile can change your votes within the same turn (a sync, another profile)
+  const myVote = (id) => (App.votes ? App.votes.mine(id) : (P.get('votes', null) || {})[id] || 0);
 
   /* ---------- what each game is ---------- */
   let vecs = null, vecKey = '';
@@ -87,15 +83,20 @@
   }
 
   /* ---------- players like you (from the server) ---------- */
-  let relMemo = null, relQueued = false;
-  function clearRelMemo() { relMemo = null; relQueued = false; }
+  // parsed once per text: a write by anyone (another tab, a test) is a new text and is read again
+  let relText, relData = {};
+  function clearRelMemo() { relText = undefined; }
   const read = () => { try { return JSON.parse(localStorage.getItem('playdeck-cache:related')) || null; } catch (e) { return null; } };
   const related = () => {
-    if (relMemo) return relMemo;
-    const c = read();
-    relMemo = (c && c.data) || {};
-    if (!relQueued) { relQueued = true; queueMicrotask(clearRelMemo); }
-    return relMemo;
+    let t = null;
+    try { t = localStorage.getItem('playdeck-cache:related'); } catch (e) {}
+    if (t !== relText) {
+      relText = t;
+      let c = null;
+      try { c = JSON.parse(t); } catch (e) {}
+      relData = (c && c.data) || {};
+    }
+    return relData;
   };
   function refreshRelated() {
     const c = read();

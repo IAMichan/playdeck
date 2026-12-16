@@ -39,8 +39,8 @@
 
   /* ---------- thumbs up or down per game ---------- */
   let flushing = null;
-  let totalsMemo = null, myVotesMemo = null, cacheQueued = false;
-  function clearVoteCache() { totalsMemo = null; myVotesMemo = null; cacheQueued = false; }
+  let totalsMemo = null, cacheQueued = false;
+  function clearVoteCache() { totalsMemo = null; cacheQueued = false; }
   function queueVoteClear() { if (!cacheQueued) { cacheQueued = true; queueMicrotask(clearVoteCache); } }
   const totalsCache = () => {
     if (totalsMemo) return totalsMemo;
@@ -48,12 +48,8 @@
     queueVoteClear();
     return totalsMemo;
   };
-  const myVotes = () => {
-    if (myVotesMemo) return myVotesMemo;
-    myVotesMemo = P.get('votes', null) || {};
-    queueVoteClear();
-    return myVotesMemo;
-  };
+  // your own votes are read fresh: the profile can change them within the same turn (a sync, another profile)
+  const myVotes = () => P.get('votes', null) || {};
   function keepTotals(id, up, down) {
     const c = totalsCache();
     c.data = Object.assign({}, c.data, { [id]: [Math.max(0, up), Math.max(0, down)] });
