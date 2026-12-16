@@ -76,6 +76,7 @@
   let built = false;
 
   S.welcome = {
+    _ready: true,
     active: () => html.dataset.view === 'welcome',
     show() {
       build();

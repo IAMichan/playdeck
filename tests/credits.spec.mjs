@@ -58,6 +58,7 @@ test('the gear in a game shows its settings, its makers and every change', async
   const errors = watchErrors(page);
   await skipIntros(page);
   await page.goto('./#/sudoku');
+  await page.evaluate(() => App.loadMetaExtra && App.loadMetaExtra()); // the changes load while idle: not after the ones set here
   await page.evaluate(() => {
     App.games.forEach((g) => { if (g.id !== 'sudoku') delete g.changes; }); // only the changes below count here
     App.byId.sudoku.changes = Array.from({ length: 6 }, (_, i) => ({ by: i % 2 ? 'helper-one' : ['helper-two', 'IAMichan'], date: '2026-12-1' + i, what: 'Change ' + (i + 1) }));

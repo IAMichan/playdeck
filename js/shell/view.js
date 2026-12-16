@@ -16,7 +16,13 @@
     const ticket = ++waiting;
     root.replaceChildren(S.topbar(game, session), h('main', { class: 'game-main' }, h('div', { class: 'stage' },
       h('div', { class: 'empty loading-game', 'aria-busy': 'true' }, S.gameIcon(game), h('p', null, T('Loading…', 'Laden…'))))));
-    App.loadGame(game.id).then((real) => {
+    const needLevels = needsLevels(game, session);
+    const needDisplay = !S.fullscreenBtn;
+    Promise.all([
+      App.loaded(game) ? Promise.resolve(game) : App.loadGame(game.id),
+      needLevels ? S.loadLevels() : Promise.resolve(true),
+      needDisplay ? App.loadScript('js/shell/display-settings.js') : Promise.resolve(true),
+    ]).then(([real]) => {
       if (ticket !== waiting || current) return;
       if (real) return S.mount(real, root, session);
       root.querySelector('.loading-game')?.replaceChildren(S.gameIcon(game),
@@ -26,9 +32,27 @@
     });
   }
 
+  /** Whether this round shows the level bar (S.levelBar, js/shell/levels.js) and that file is not there yet: a level,
+      or free play of a game with levels; not a duel, a custom game, a replay or the Sandbox. */
+  function needsLevels(game, session) {
+    if (!App.levels.has(game) || S.levelBar || !S.loadLevels) return false;
+    const s = session || {};
+    return s.mode === 'level' || !((s.mode === 'duel' && s.duel) || s.mode === 'custom' || s.mode === 'replay' || s.sandbox);
+  }
+
+  /** Full screen and Keep screen on (js/shell/display-settings.js) are not worth waiting for: the game starts, and
+      they join its top bar, before How to play, once that file is there. */
+  function addDisplayButtons(root) {
+    App.loadScript('js/shell/display-settings.js').then((ok) => {
+      const help = ok && S.fullscreenBtn && root.querySelector('.game-bar .tb-help');
+      if (!help || help.parentNode.querySelector('.fs-btn')) return;
+      [S.wakeBtn && S.wakeBtn(), S.fullscreenBtn()].forEach((el) => { if (el) { el.classList.add('tb-extra'); help.before(el); } });
+    });
+  }
+
   /** session: { mode, seed?, options?, date?, duel?, players?, net? } (solo by default) */
   S.mount = function (game, root, session) {
-    if (!App.loaded(game)) return mountLater(game, root, session);
+    if (!App.loaded(game) || needsLevels(game, session)) return mountLater(game, root, session);
     waiting++;
     // 'Surprise me' on the home screen picks the game and then routes here: that round earns a bonus
     session = session || (S.pendingSurprise === game.id ? { mode: 'solo', surprise: true } : { mode: 'solo' });
@@ -93,6 +117,7 @@
       stage.replaceChildren(S.placeholder({ big: true, alert: true, art: 'x', text: T("This game couldn't start.", 'Dit spel kon niet starten.'), actions: h('button', { class: 'btn', onclick: () => S.go('#/') }, T('Back to menu', 'Terug naar menu')) }));
     }
     window.scrollTo(0, 0);
+    if (!S.fullscreenBtn) addDisplayButtons(root);
     if ((game.help || game.tutorial) && !store.get('seen:' + game.id) && !session.tutorial && session.mode !== 'replay') {
       store.set('seen:' + game.id, true);
       // a game with a tutorial offers it (js/shell/tutorial.js); otherwise the rules
@@ -360,7 +385,7 @@
   /** The makers of a game when js/shell/credits.js is not there yet (it loads while idle): filled in once it is. */
   function lateCredits(game) {
     const slot = h('div');
-    App.loadScript('js/shell/credits.js').then((ok) => { if (ok && S.gameCredits) slot.replaceWith(S.gameCredits(game)); });
+    S.loadCredits().then((ok) => { if (ok && S.gameCredits) slot.replaceWith(S.gameCredits(game)); }); // with the changes (meta-extra.js)
     return slot;
   }
 

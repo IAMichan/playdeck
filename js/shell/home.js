@@ -367,19 +367,27 @@
     };
 
     // Browsing: shelves per category. Searching or a category picked: the card grid with favourites and records.
+    // Shelves are only constructed when actually visible, avoiding 100+ DOM nodes and ResizeObservers when filtered.
     const gridEl = h('div', { class: 'grid' });
-    const shelfEl = shelves(games, favs, setFilter);
+    const shelfHost = h('div', { class: 'shelves-host' });
+    let shelfBuilt = false;
+    let firstMatchId = null;
     // while searching: how many games match, read out by screen readers as you type
     const countEl = h('p', { class: 'search-count', 'aria-live': 'polite' });
     const fill = () => {
       const browsing = !query.trim() && filter === 'all';
-      shelfEl.hidden = !browsing;
+      if (browsing && !shelfBuilt) {
+        shelfBuilt = true;
+        shelfHost.appendChild(shelves(games, favs, setFilter));
+      }
+      shelfHost.hidden = !browsing;
       gridEl.hidden = browsing;
       const q = query.trim();
       countEl.hidden = !q;
-      if (browsing) { countEl.textContent = ''; return; }
+      if (browsing) { countEl.textContent = ''; firstMatchId = null; return; }
       const list = filter === 'party' ? partyGames(games).filter((g) => matches(g, favs)) : filter === 'liked' ? likedGames(games).filter((g) => matches(g, favs)) : games.filter((g) => matches(g, favs));
       const n = list.length;
+      firstMatchId = n ? list[0].id : null;
       countEl.textContent = !q ? '' : n === 1 ? T(`1 game for "${q}"`, `1 spel voor "${q}"`) : T(`${n} games for "${q}"`, `${n} spellen voor "${q}"`);
       // nothing found: a way on right there, not only advice
       const none = S.placeholder({ big: true, art: 'search', color: '#3A78C9', title: T('No games found', 'Geen spellen gevonden'), text: T('Try another word, or look in another category.', 'Probeer een ander woord, of kijk in een andere categorie.'),
@@ -405,8 +413,13 @@
     const extra = (node) => (extras.push(node), node);
     const input = h('input', { type: 'search', placeholder: T(`Search ${games.length} games…`, `Zoek in ${games.length} spellen…`), value: query, 'aria-label': T('Search for a game', 'Zoek een spel'), enterkeyhint: 'search',
       oninput: () => applyQuery(true),
-      // Escape clears what you typed (and keeps you in the field); with nothing typed it leaves the field
-      onkeydown: (e) => { if (e.key !== 'Escape') return; e.preventDefault(); if (input.value) setQuery(''); else input.blur(); } });
+      // Escape clears what you typed (and keeps you in the field); Enter launches the top match when searching
+      onkeydown: (e) => {
+        if (e.key === 'Enter' && query.trim() && firstMatchId) { e.preventDefault(); S.go('#/' + firstMatchId); return; }
+        if (e.key !== 'Escape') return;
+        e.preventDefault();
+        if (input.value) setQuery(''); else input.blur();
+      } });
     // our own clear button: Safari on iPhone shows none, and the browser's own one ignores the toy style
     const clearBtn = h('button', { class: 'search-clear', type: 'button', 'aria-label': T('Clear search', 'Zoekopdracht wissen'), onclick: () => setQuery('') }, icon('x'));
     const searchEl = h('div', { class: 'search' + (query ? ' has-q' : '') }, icon('search'), input, clearBtn, h('kbd', null, '/'));
@@ -451,7 +464,7 @@
       searchEl,
       chips,
       countEl,
-      shelfEl,
+      shelfHost,
       gridEl,
       h('footer', { class: 'foot home-foot' },
         h('div', { class: 'foot-brand' },

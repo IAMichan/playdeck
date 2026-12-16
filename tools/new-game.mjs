@@ -17,7 +17,7 @@
      --start         start the app afterwards and open the new game in the browser (the wizard asks)
    Categories: logic, puzzle, words, arcade, board, cards, trivia.
    All texts in the templates are T('English', 'Nederlands') (see js/core/i18n.js). */
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
 import { createInterface } from 'node:readline/promises';
@@ -25,12 +25,19 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const USAGE = 'Usage: npm run new-game   (asks a few questions)\n'
-  + '   or: node tools/new-game.mjs <id> "<English name>" <category> ["<Dutch name>"] [--multiplayer | --board] [--by <github-username>] [--start]';
+  + '   or: node tools/new-game.mjs <id> "<English name>" <category> ["<Dutch name>"] [--arcade | --puzzle | --multiplayer | --board | --pack] [--by <github-username>] [--start]';
 const CATS = {
   logic: 'logic puzzles (Sudoku, Minesweeper)', puzzle: 'puzzles (2048, sliding puzzle)', words: 'word games', arcade: 'action and reflexes',
   board: 'board games (chess, four in a row)', cards: 'card games', trivia: 'quizzes and party games',
 };
-const KINDS = { solo: 'solo: one player, with score, daily challenge and duels', multiplayer: '2–6 players, each on their own phone (online or offline)', board: '2–4 players taking turns, with a computer opponent' };
+const KINDS = {
+  arcade: 'arcade (Playdeck Harness): canvas, touch+keyboard controls, HUD, particles, daily & duels',
+  puzzle: 'puzzle (Playdeck Harness): DOM grid, seeded deals, score, daily & duels',
+  solo: 'solo (low-level): plain mount(root, ctx) with score, daily challenge and duels',
+  multiplayer: '2–6 players, each on their own phone (online or offline)',
+  board: '2–4 players taking turns, with a computer opponent',
+  pack: 'community game pack (packs/<id>/): standalone shareable .pack.json with Playdeck Harness',
+};
 const USER_RE = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
 const fail = (msg) => { console.error(msg); process.exit(1); };
 const slug = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').replace(/^[^a-z]+/, '');
@@ -54,17 +61,21 @@ const takeFlag = (flag) => { const i = argv.indexOf(flag); if (i < 0) return fal
 if (takeFlag('--help') || takeFlag('-h')) { console.log(USAGE); process.exit(0); }
 const multiplayerFlag = takeFlag('--multiplayer');
 const boardFlag = takeFlag('--board');
+const arcadeFlag = takeFlag('--arcade');
+const puzzleFlag = takeFlag('--puzzle');
+const packFlag = takeFlag('--pack');
 let start = takeFlag('--start');
 const byAt = argv.indexOf('--by');
 const byArg = byAt >= 0 ? argv.splice(byAt, 2)[1] : null;
-if (multiplayerFlag && boardFlag) fail('Choose either --multiplayer or --board, not both.');
+const modeFlags = [multiplayerFlag, boardFlag, arcadeFlag, puzzleFlag, packFlag].filter(Boolean).length;
+if (modeFlags > 1) fail('Choose only one of --arcade, --puzzle, --multiplayer, --board, or --pack.');
 
 let id, name, cat, nlName, kind, by, desc = '', nlDesc = '';
-const exists = (i) => existsSync(join(root, 'js/games', i + '.js'));
+const exists = (i) => (kind === 'pack' || packFlag ? existsSync(join(root, 'packs', i)) : existsSync(join(root, 'js/games', i + '.js')));
 
 if (argv.length) {
-  kind = multiplayerFlag ? 'multiplayer' : boardFlag ? 'board' : 'solo';
-  [id, name, cat = kind === 'board' ? 'board' : 'puzzle', nlName = name] = argv;
+  kind = packFlag ? 'pack' : arcadeFlag ? 'arcade' : puzzleFlag ? 'puzzle' : multiplayerFlag ? 'multiplayer' : boardFlag ? 'board' : 'solo';
+  [id, name, cat = kind === 'board' ? 'board' : kind === 'arcade' ? 'arcade' : 'puzzle', nlName = name] = argv;
   if (!id || !/^[a-z][a-z0-9-]*$/.test(id) || !name) fail(USAGE);
   by = byArg || guessUser();
 } else {
@@ -92,8 +103,8 @@ if (argv.length) {
     if (exists(id)) { console.log(`  js/games/${id}.js already exists. Pick another id.`); suggestion = ''; continue; }
     break;
   }
-  kind = multiplayerFlag ? 'multiplayer' : boardFlag ? 'board' : await choose('What kind of game?', KINDS, 'solo');
-  cat = await choose('Which category?', CATS, kind === 'board' ? 'board' : 'puzzle');
+  kind = packFlag ? 'pack' : arcadeFlag ? 'arcade' : puzzleFlag ? 'puzzle' : multiplayerFlag ? 'multiplayer' : boardFlag ? 'board' : await choose('What kind of game?', KINDS, 'arcade');
+  cat = await choose('Which category?', CATS, kind === 'board' ? 'board' : kind === 'arcade' ? 'arcade' : 'puzzle');
   desc = await ask('\nWhat is it, in one sentence (English)? Enter to fill it in later:');
   nlDesc = desc ? await ask('And in Dutch? Enter to fill it in later:') : '';
   by = byArg || guessUser();
@@ -110,11 +121,11 @@ if (argv.length) {
 }
 
 if (!Object.hasOwn(CATS, cat)) fail('Category must be one of: ' + Object.keys(CATS).join(', '));
-if (exists(id)) fail(`js/games/${id}.js already exists`);
+if (exists(id)) fail(kind === 'pack' ? `packs/${id}/ already exists` : `js/games/${id}.js already exists`);
 if (by && !USER_RE.test(by)) fail(`"${by}" is not a GitHub username`);
 nlName = nlName || name;
-desc = desc || { solo: 'Short one-sentence description.', multiplayer: 'Play together with 2–6 players, online or offline.', board: 'Turn-based game for 2–4 players.' }[kind];
-nlDesc = nlDesc || { solo: 'Korte omschrijving van één zin.', multiplayer: 'Speel samen met 2–6 spelers, online of offline.', board: 'Beurtspel voor 2–4 spelers.' }[kind];
+desc = desc || { arcade: 'Fast arcade action with the Playdeck harness.', puzzle: 'Logic & grid puzzle with the Playdeck harness.', solo: 'Short one-sentence description.', multiplayer: 'Play together with 2–6 players, online or offline.', board: 'Turn-based game for 2–4 players.', pack: 'Community game powered by the Playdeck harness.' }[kind];
+nlDesc = nlDesc || { arcade: 'Snelle arcade-actie met het Playdeck-harnas.', puzzle: 'Logica- en rasterpuzzel met het Playdeck-harnas.', solo: 'Korte omschrijving van één zin.', multiplayer: 'Speel samen met 2–6 spelers, online of offline.', board: 'Beurtspel voor 2–4 spelers.', pack: 'Communityspel met het Playdeck-harnas.' }[kind];
 const file = join(root, 'js/games', id + '.js');
 const added = new Date().toISOString().slice(0, 10);
 const q = (s) => s.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
@@ -351,7 +362,197 @@ const boardTemplate = () => `/* ${name}: a turn-based game for 2–4 players. Ap
   });
 })(window.App);
 `;
-writeFileSync(file, { solo: soloTemplate, multiplayer: multiplayerTemplate, board: boardTemplate }[kind]());
+const arcadeTemplate = () => `/* ${name} — built with the Playdeck Game Harness (App.registerGame, js/core/harness.js).
+   Gets responsive HiDPI canvas, HUD, touch+keyboard controls, particles, daily, duels & Sandbox automatically. */
+(function (App) {
+  'use strict';
+  const T = App.T;
+  App.registerGame({
+    id: '${id}',
+    name: T('${q(name)}', '${q(nlName)}'),
+    cat: '${cat}',
+    by: ${byCode},
+    added: '${added}',
+    desc: T('${q(desc)}', '${q(nlDesc)}'),
+    art: ${artCode},
+    help: T('<p>Catch golden stars and dodge falling meteors. Use arrows, touch buttons or drag on screen.</p>', '<p>Vang gouden sterren en ontwijk vallende meteoren. Gebruik pijltjes, knoppen of sleep op het scherm.</p>'),
+    daily: true,
+    width: 400,
+    height: 540,
+    controls: 'lr',
+    buttons: { action: '⚡' },
+    background: '#1B1D36',
+    init(g) {
+      g.lives = 3;
+      g.level = 1;
+      this.x = g.width / 2;
+      this.items = [];
+      this.spawn = 0;
+    },
+    update(dt, g) {
+      const speed = 260 * (1 + (g.level - 1) * 0.08);
+      if (g.down('left')) this.x -= speed * dt;
+      if (g.down('right')) this.x += speed * dt;
+      if (g.pointer.down) this.x += g.clamp(g.pointer.x - this.x, -speed * dt, speed * dt);
+      this.x = g.clamp(this.x, 28, g.width - 28);
+      this.spawn -= dt;
+      if (this.spawn <= 0) {
+        this.spawn = Math.max(0.3, 0.85 - g.level * 0.06);
+        const bad = g.rng() < 0.3;
+        this.items.push({ x: 26 + g.rng() * (g.width - 52), y: -20, bad, vy: 150 + g.rng() * 90 });
+      }
+      for (let i = this.items.length - 1; i >= 0; i--) {
+        const it = this.items[i];
+        it.y += it.vy * dt;
+        if (g.hit({ x: this.x, y: g.height - 56, r: 22 }, { x: it.x, y: it.y, r: 16 })) {
+          this.items.splice(i, 1);
+          if (it.bad) {
+            g.lives--;
+            g.sfx('hit');
+            g.shake(8, 0.25);
+            g.vibrate(40);
+            if (g.lives <= 0) return g.lose();
+          } else {
+            g.addScore(10, it.x, it.y);
+            g.sfx('coin');
+            g.burst(it.x, it.y, { color: ['#F2C641', '#FFFFFF'] });
+            g.level = 1 + Math.floor(g.score / 50);
+          }
+          continue;
+        }
+        if (it.y > g.height + 30) this.items.splice(i, 1);
+      }
+    },
+    draw(c, g) {
+      for (const it of this.items) g.emoji(it.bad ? '☄️' : '⭐', it.x, it.y, 28);
+      g.emoji('🚀', this.x, g.height - 56, 36);
+    },
+  });
+})(window.App);
+`;
+
+const puzzleTemplate = () => `/* ${name} — DOM puzzle built with the Playdeck Game Harness (App.registerGame, js/core/harness.js). */
+(function (App) {
+  'use strict';
+  const T = App.T;
+  App.registerGame({
+    id: '${id}',
+    name: T('${q(name)}', '${q(nlName)}'),
+    cat: '${cat}',
+    by: ${byCode},
+    added: '${added}',
+    desc: T('${q(desc)}', '${q(nlDesc)}'),
+    art: ${artCode},
+    help: T('<p>Tap a tile to flip it and its neighbours. Turn every tile golden in as few moves as possible.</p>', '<p>Tik op een tegel om die en zijn buren om te draaien. Maak alle tegels goud in zo min mogelijk zetten.</p>'),
+    score: { unit: 'moves', better: 'min' },
+    daily: true,
+    dom: true,
+    controls: 'none',
+    tune: [{ key: 'size', name: T('Grid size', 'Rastergrootte'), min: 3, max: 5, step: 1, def: 4, restart: true }],
+    css: \`.${id}-grid { display: grid; gap: 8px; max-width: 300px; margin: 8px auto; }
+.${id}-cell { aspect-ratio: 1; font-size: 22px; padding: 0; }
+.${id}-cell.on { background: var(--hi); color: var(--hi-ink); }\`,
+    init(g) {
+      const N = g.tune('size') || 4;
+      const grid = Array(N * N).fill(true);
+      const flip = (idx) => {
+        const r = Math.floor(idx / N), c = idx % N;
+        [[r, c], [r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].forEach(([rr, cc]) => {
+          if (rr >= 0 && rr < N && cc >= 0 && cc < N) grid[rr * N + cc] = !grid[rr * N + cc];
+        });
+      };
+      for (let i = 0; i < N + 2; i++) flip(g.rand(N * N));
+      if (grid.every(Boolean)) flip(0);
+      const board = g.ctx.h('div', { class: '${id}-grid', style: { gridTemplateColumns: 'repeat(' + N + ', 1fr)' } });
+      g.root.appendChild(board);
+      const draw = () => {
+        board.replaceChildren(...grid.map((on, i) => g.ctx.h('button', {
+          type: 'button',
+          class: 'btn ${id}-cell' + (on ? ' on' : ''),
+          onclick: () => {
+            if (g.finished) return;
+            flip(i);
+            g.score++;
+            g.sfx('tap');
+            draw();
+            if (grid.every(Boolean)) { g.sfx('win'); g.win(); }
+          },
+        }, on ? '✨' : '')));
+      };
+      draw();
+    },
+  });
+})(window.App);
+`;
+
+if (kind === 'pack') {
+  const dir = join(root, 'packs', id);
+  mkdirSync(dir, { recursive: true });
+  const manifest = {
+    id,
+    name: { en: name, nl: nlName },
+    desc: { en: desc, nl: nlDesc },
+    cat,
+    version: '1.0.0',
+    author: by || 'Playdeck creator',
+    license: 'MIT',
+    icon: cat === 'arcade' ? '🚀' : cat === 'trivia' ? '🧠' : '🎮',
+  };
+  writeFileSync(join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+  writeFileSync(join(dir, 'game.js'), `/* ${name}: community game pack powered by the Playdeck Harness (pack.html). */
+Playdeck.game({
+  title: (T) => T('${q(name)}', '${q(nlName)}'),
+  icon: '${manifest.icon}',
+  howTo: (T) => T('${q(desc)}', '${q(nlDesc)}'),
+  width: 400,
+  height: 520,
+  controls: 'lr',
+  init(g) {
+    g.lives = 3;
+    this.x = g.width / 2;
+    this.stars = [];
+    this.spawn = 0;
+  },
+  update(dt, g) {
+    if (g.down('left')) this.x -= 260 * dt;
+    if (g.down('right')) this.x += 260 * dt;
+    if (g.pointer.down) this.x += g.clamp(g.pointer.x - this.x, -260 * dt, 260 * dt);
+    this.x = g.clamp(this.x, 26, g.width - 26);
+    this.spawn -= dt;
+    if (this.spawn <= 0) {
+      this.spawn = 0.7;
+      this.stars.push({ x: 24 + g.rng() * (g.width - 48), y: -20, bad: g.rng() < 0.28, vy: 170 + g.rng() * 80 });
+    }
+    for (let i = this.stars.length - 1; i >= 0; i--) {
+      const s = this.stars[i];
+      s.y += s.vy * dt;
+      if (g.hit({ x: this.x, y: g.height - 52, r: 22 }, { x: s.x, y: s.y, r: 16 })) {
+        this.stars.splice(i, 1);
+        if (s.bad) { g.lives--; g.sfx('hit'); g.shake(8, 0.2); if (g.lives <= 0) return g.lose(); }
+        else { g.addScore(10, s.x, s.y); g.sfx('coin'); g.burst(s.x, s.y); }
+        continue;
+      }
+      if (s.y > g.height + 24) this.stars.splice(i, 1);
+    }
+  },
+  draw(c, g) {
+    for (const s of this.stars) g.emoji(s.bad ? '☄️' : '⭐', s.x, s.y, 26);
+    g.emoji('${manifest.icon}', this.x, g.height - 52, 34);
+  },
+});
+`);
+  const { buildPack } = await import('./pack.mjs');
+  const built = buildPack(id);
+  if (built.errors.length) fail('Pack validation failed:\n' + built.errors.join('\n'));
+  const distDir = join(dir, 'dist');
+  mkdirSync(distDir, { recursive: true });
+  writeFileSync(join(distDir, id + '.pack.json'), built.text + '\n');
+  console.log(`\nDone! Created community pack packs/${id}/ + packs/${id}/dist/${id}.pack.json (${Math.max(1, Math.round(built.text.length / 1024))} kB).`);
+  console.log(`Test locally: npm start, then open http://localhost:3000/?pack=http://localhost:3000/packs/${id}/`);
+  process.exit(0);
+}
+
+writeFileSync(file, { arcade: arcadeTemplate, puzzle: puzzleTemplate, solo: soloTemplate, multiplayer: multiplayerTemplate, board: boardTemplate }[kind]());
 
 const regFile = join(root, 'js/games/registry.js');
 writeFileSync(regFile, readFileSync(regFile, 'utf8').replace(/\n\];/, `\n  '${id}',\n];`));

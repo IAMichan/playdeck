@@ -125,6 +125,9 @@ async function twoDevices(page, options) {
     await flush();
     rooms[0].start({ seed: 77, options });
     await flush();
+    // the two devices take over #app: a redraw of the home screen still queued by a late file (packs, votes) must not
+    // wipe them, and that redraw only runs on the home address (js/shell/main.js, renderNow). No hashchange: no route
+    history.replaceState(null, '', '#/two-devices');
     const app = document.getElementById('app');
     app.replaceChildren();
     rooms.forEach((room, i) => {

@@ -53,6 +53,7 @@
     S.turnsCleanup && S.turnsCleanup();
     S.makeCleanup && S.makeCleanup();
     S.buildCleanup && S.buildCleanup();
+    S.studioCleanup && S.studioCleanup();
     if (head === 'welcome') { S.welcome.show(); root.replaceChildren(S.topbar(null, 'home'), S.renderHome()); return; }
     // the welcome page stays when opened without a hash; every other route goes to the app
     if (!(S.welcome.active() && path === '')) S.welcome.hide();
@@ -156,8 +157,17 @@
   addEventListener('touchend', lift, { passive: true, capture: true });
   addEventListener('touchcancel', lift, { passive: true, capture: true });
   addEventListener('scroll', () => { movedAt = performance.now(); }, { passive: true, capture: true });
-  /** Redraw the home screen (does nothing while a game is open). Waits while the page scrolls, see whenStill. */
-  S.render = function () { whenStill(renderNow); };
+  /** Redraw the home screen (does nothing while a game is open). Coalesces rapid calls from idle loaders
+      into one animation frame and waits while the page scrolls (see whenStill). */
+  let renderQueued = false;
+  S.render = function () {
+    if (renderQueued) return;
+    renderQueued = true;
+    requestAnimationFrame(() => {
+      renderQueued = false;
+      whenStill(renderNow);
+    });
+  };
   function renderNow() {
     if (S.current() || !/^#?\/?$/.test(location.hash)) return;
     const y = scrollY;
@@ -209,7 +219,9 @@
   window.addEventListener('offline', S.render);
   window.addEventListener('scroll', () => { document.querySelectorAll('.topbar').forEach((t) => t.classList.toggle('scrolled', scrollY > 4)); }, { passive: true });
   window.addEventListener('keydown', (e) => {
-    if (e.key === '/' && !S.current() && !S.welcome.active() && document.activeElement.tagName !== 'INPUT') {
+    const typingNow = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+    const isCmdK = (e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey) && !e.altKey;
+    if ((isCmdK || (e.key === '/' && !typingNow)) && !S.current() && !S.welcome.active()) {
       e.preventDefault();
       // from any tab the search field in the tab bar (js/shell/nav.js), else this screen's own one (credits)
       if (document.body.classList.contains('has-tabs')) { S.findGame(); return; }

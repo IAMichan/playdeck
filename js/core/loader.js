@@ -86,7 +86,12 @@
     App.loadScript('js/core/social.js');
     if (App.loadWizard) App.loadWizard(); // ctx.wizard and ctx.cards for the setup of party games (js/core/wizard.js)
     // js/shell/votes.js draws with the shell (App.shell): only once every script of the page has run
-    const votes = () => { ['votes', 'suggest', 'grow', 'credits', 'fit'].forEach((n) => App.loadScript('js/shell/' + n + '.js')); App.loadScript('js/core/clip.js'); App.loadStickers(); }; // suggest.js: 'You might like this too' on the home screen; grow.js: groups after playing together, maker news; credits.js: #/changelog, #/credits and the makers of a game; fit.js: a game on a short screen
+    const votes = () => {
+      ['votes', 'suggest', 'grow', 'fit', 'display-settings', 'turns'].forEach((n) => App.loadScript('js/shell/' + n + '.js'));
+      if (App.shell && App.shell.loadCredits) App.shell.loadCredits(); else App.loadScript('js/shell/credits.js');
+      App.loadScript('js/core/clip.js');
+      App.loadStickers();
+    }; // suggest.js: 'You might like this too' on the home screen; grow.js: groups after playing together, maker news; credits.js: #/changelog, #/credits and the makers of a game; fit.js: a game on a short screen
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', votes, { once: true }); else votes();
   }, { timeout: 4000 });
 
@@ -109,9 +114,16 @@
 
   const rank = Object.fromEntries(list.map((id, i) => [id, i]));
   const sort = () => App.games.sort((a, b) => (a.order ?? rank[a.id] ?? 999) - (b.order ?? rank[b.id] ?? 999));
-  const usable = meta && Array.isArray(meta.ids) && Array.isArray(meta.en) && meta.ids.length === list.length && meta.ids.every((id, i) => id === list[i]);
+  const isSlim = meta && Array.isArray(meta.ids) && Array.isArray(meta.games) && meta.ids.length === list.length && meta.ids.every((id, i) => id === list[i]);
+  const isLegacy = !isSlim && meta && Array.isArray(meta.ids) && Array.isArray(meta.en) && meta.ids.length === list.length && meta.ids.every((id, i) => id === list[i]);
+  const usable = isSlim || isLegacy;
 
-  /** A language with a catalog (js/core/i18n.js): meta.js only has English and Dutch, so its texts are looked up. */
+  /** Expand the shared tile-frame shorthand written by tools/meta.mjs back to full SVG markup. */
+  const expandArt = (s) => (typeof s === 'string' && s.startsWith('@t:')
+    ? s.replace(/^@t:(#[0-9A-Fa-f]{3,8});/, '<rect x="1" y="1" width="46" height="46" rx="11" fill="$1" stroke="#231F2A" stroke-width="2"/><path d="M12 2h21L2 33V12A10 10 0 0 1 12 2z" fill="rgba(255,255,255,.12)"/><ellipse cx="24" cy="41" rx="14" ry="2.6" fill="rgba(35,31,42,.24)"/>')
+    : s);
+
+  /** A language with a catalog (js/core/i18n.js): meta only has English and Dutch, so its texts are looked up. */
   const tr = App.lang !== 'en' && App.lang !== 'nl' && App.i18n ? App.i18n.tr : null;
   const translated = (m) => {
     const g = Object.assign({}, m);
@@ -122,10 +134,30 @@
     return g;
   };
 
+  /** Attach lazy-loaded changelog entries (js/games/meta-extra.js) to game stubs when credits/changelog loads. */
+  let extraLoaded = null;
+  App.loadMetaExtra = function () {
+    if (extraLoaded) return extraLoaded;
+    extraLoaded = App.loadScript('js/games/meta-extra.js').then((ok) => {
+      const ex = self.PLAYDECK_META_EXTRA;
+      if (!ok || !ex) { extraLoaded = null; return false; }
+      const map = ex[App.lang === 'nl' ? 'nl' : 'en'] || ex.en || {};
+      for (const id of Object.keys(map)) {
+        const g = App.byId[id];
+        if (g && !g.changes) g.changes = tr ? map[id].map((c) => Object.assign({}, c, { what: tr(c.what) })) : map[id];
+      }
+      return true;
+    });
+    return extraLoaded;
+  };
+
   if (usable) {
-    const local = meta[App.lang] || {};
-    meta.en.forEach((m) => {
-      const g = tr ? translated(m) : Object.assign({}, m, App.lang === 'en' ? null : local[m.id]);
+    const rows = isSlim ? meta.games : meta.en;
+    const local = !isSlim && meta[App.lang] || {};
+    rows.forEach((m) => {
+      const g = tr ? translated(m) : isSlim ? Object.assign({}, m) : Object.assign({}, m, App.lang === 'en' ? null : local[m.id]);
+      if (g.art) g.art = expandArt(g.art);
+      if (!g.icon) g.icon = '<rect x="4" y="4" width="16" height="16" rx="3"/>';
       App.games.push(g);
       App.byId[g.id] = g;
     });

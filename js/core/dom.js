@@ -29,16 +29,25 @@
   }
   App.h = h;
   App.append = append;
+  // Cache parsed <svg> templates so cloning replaces hundreds of innerHTML parses per render.
+  const svgCache = new Map();
   App.svg = function (inner, cls, vb) {
-    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    s.setAttribute('viewBox', vb || '0 0 24 24');
-    s.setAttribute('fill', 'none');
-    s.setAttribute('stroke', 'currentColor');
-    s.setAttribute('stroke-width', '1.8');
-    s.setAttribute('stroke-linecap', 'round');
-    s.setAttribute('stroke-linejoin', 'round');
+    const viewBox = vb || '0 0 24 24';
+    const key = viewBox + '\0' + inner;
+    let tpl = svgCache.get(key);
+    if (!tpl) {
+      tpl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      tpl.setAttribute('viewBox', viewBox);
+      tpl.setAttribute('fill', 'none');
+      tpl.setAttribute('stroke', 'currentColor');
+      tpl.setAttribute('stroke-width', '1.8');
+      tpl.setAttribute('stroke-linecap', 'round');
+      tpl.setAttribute('stroke-linejoin', 'round');
+      tpl.innerHTML = inner;
+      if (svgCache.size < 600) svgCache.set(key, tpl);
+    }
+    const s = tpl.cloneNode(true);
     if (cls) s.setAttribute('class', cls);
-    s.innerHTML = inner;
     return s;
   };
 

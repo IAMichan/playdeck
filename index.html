@@ -34,10 +34,11 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-180.png">
+  <link rel="preload" as="font" type="font/woff2" href="fonts/nunito-latin.woff2" crossorigin>
   <link rel="stylesheet" href="css/app.css">
   <link rel="stylesheet" href="css/shell.css">
   <link rel="stylesheet" href="css/toy.css">
-  <link rel="stylesheet" href="css/welcome.css">
+  <noscript><link rel="stylesheet" href="css/welcome.css"></noscript>
   <link rel="stylesheet" href="css/play.css">
   <link rel="stylesheet" href="css/a11y.css">
   <script src="locales/index.js"></script>
@@ -295,26 +296,26 @@ node tools/check.mjs
   <script src="js/core/history.js"></script>
   <script src="js/core/levels.js"></script>
   <script src="js/core/duel.js"></script>
-  <script src="js/core/sharecard.js"></script>
   <script src="js/core/input.js"></script>
   <script src="js/core/context.js"></script>
+  <script src="js/core/harness.js"></script>
   <script src="js/core/turnbased.js"></script>
   <script src="js/core/qr.js"></script>
   <script src="js/core/net.js"></script>
   <script src="js/core/online.js"></script>
   <script src="js/core/room.js"></script>
   <script src="js/core/creator.js"></script>
-  <!-- games: list + loader -->
+  <!-- games: list + loader (active language's slim meta is loaded by js/boot.js) -->
   <script src="js/games/registry.js"></script>
-  <script src="js/games/meta.js"></script>
   <script src="js/core/loader.js"></script>
   <script src="js/core/cloud.js"></script>
   <script src="js/core/realtime.js"></script>
-  <!-- shell: screens -->
+  <!-- shell: core screens (secondary screens load on demand via js/shell/lazy.js) -->
   <script src="js/shell/state.js"></script>
   <script src="js/shell/gameart.js"></script>
   <script src="js/shell/uiart.js"></script>
   <script src="js/shell/chrome.js"></script>
+  <script src="js/shell/lazy.js"></script>
   <script src="js/shell/nav.js"></script>
   <script src="js/shell/home.js"></script>
   <script src="js/shell/view.js"></script>
@@ -322,18 +323,7 @@ node tools/check.mjs
   <script src="js/shell/assist.js"></script>
   <script src="js/shell/controls.js"></script>
   <script src="js/shell/results.js"></script>
-  <script src="js/shell/screens.js"></script>
   <script src="js/shell/event.js"></script>
-  <script src="js/shell/levels.js"></script>
-  <script src="js/shell/party.js"></script>
-  <script src="js/shell/lobby.js"></script>
-  <script src="js/shell/turns.js"></script>
-  <script src="js/shell/settings.js"></script>
-  <script src="js/shell/backup.js"></script>
-  <script src="js/shell/display-settings.js"></script>
-  <script src="js/shell/make.js"></script>
-  <script src="js/shell/login.js"></script>
-  <script src="js/shell/welcome.js"></script>
   <script src="js/shell/packs.js"></script>
   <script src="js/shell/main.js"></script>
 </body>

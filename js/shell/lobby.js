@@ -734,11 +734,7 @@
   S.tvButton = (game) => (tvKind(game)
     ? h('button', { class: 'btn block lg tv-btn', type: 'button', onclick: () => S.go('#/tv/' + game.id) }, icon('chart'), T('Show on big screen', 'Toon op groot scherm'))
     : null);
-  // a play mode on the home screen and in #/together (js/shell/nav.js)
-  if (Array.isArray(S.modes)) {
-    const at = S.modes.findIndex((m) => m.id === 'turns');
-    S.modes.splice(at < 0 ? S.modes.length : at, 0, { id: 'tv', art: 'computer', color: 'var(--c-trivia)', title: () => T('Big screen', 'Groot scherm'), sub: () => T('A TV or laptop as the board', 'Een tv of laptop als bord'), hash: '#/tv', group: 'together', where: 'own' });
-  }
+  // its play mode on the home screen and in #/together is in S.modes (js/shell/nav.js): this file loads on demand
   // load it ahead while idle, so a phone that joins a room for the big screen has it at once
   (self.requestIdleCallback || ((fn) => setTimeout(fn, 1500)))(() => loadTv(), { timeout: 5000 });
 })(window.App);

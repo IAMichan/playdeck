@@ -952,6 +952,17 @@
       const text = v && (await B.html.get(p.id, v.n));
       return text ? new File([text], slug(p.title) + '.html', { type: 'text/html' }) : null;
     }
+    async function exportAsPack() {
+      const v = B.version(p);
+      const text = v && (await B.html.get(p.id, v.n));
+      if (!text) return;
+      const ok = await S.loadStudio();
+      if (!ok || !S.studio) return App.toast(T("Couldn't export pack.", 'Kon pack niet exporteren.'));
+      const profile = App.profile.active();
+      const ic = (p.art && p.art.type === 'emoji' && p.art.data) || (p.shelf && p.shelf.icon) || '🎮';
+      S.studio.exportAiAsPack(p.title, text, ic, (profile && profile.name) || 'Playdeck creator');
+      App.toast(T('Exported as Playdeck Pack (.pack.json)!', 'Geëxporteerd als Playdeck Pack (.pack.json)!'), 3000);
+    }
     async function download() {
       const f = await fileFor();
       if (!f) return;
@@ -994,6 +1005,7 @@
           has && !p.shelf ? item('plus', T('Add to My games', 'Toevoegen aan Mijn spellen'), () => { close(); shelve(); }) : null,
           p.shelf ? item('home', T('Remove from My games', 'Weghalen uit Mijn spellen'), () => { close(); unshelve(); }) : null,
           canShare ? item('share', T('Share game file', 'Spelbestand delen'), () => { close(); shareFile(); }) : null,
+          has ? item('download', T('Export as Playdeck Pack (.pack.json)', 'Exporteer als Playdeck Pack (.pack.json)'), () => { close(); exportAsPack(); }) : null,
           has ? item('download', T('Download as HTML', 'Downloaden als HTML'), () => { close(); download(); }) : null,
           item('copy', T('Make a copy', 'Kopie maken'), async () => { close(); const c = await B.duplicate(p.id); if (c) S.go('#/build/' + c.id); })),
         group(item('trash', T('Delete', 'Verwijderen'), () => { close(); confirmDelete(); }, { danger: true })),
