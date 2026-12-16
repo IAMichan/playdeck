@@ -77,12 +77,17 @@
     document.head.appendChild(l);
   }));
   App.loadStickers = () => Promise.all([loadStickerCss(), App.store.ready.then(() => App.loadScript('js/core/collection.js')).then((ok) => ok && App.loadScript('js/shell/stickers.js'))]).then((r) => r[1]);
-  /* Loaded while the browser is idle AFTER the page has loaded and painted (never competing with startup):
-     only the modules that enrich the home screen (votes, suggestions, maker news, turns badge, sticker book).
-     Game-only and secondary modules (social.js, wizard.js, fit.js, clip.js, credits.js, display-settings.js) load on demand
-     when a game, lobby, or settings screen actually opens. */
+  /* Loaded while the browser is idle after the page has loaded and painted (never competing with startup):
+     reactions and spectators for rooms (social.js), the setup wizard of party games, what players think (votes per
+     game, ratings and the level of the week), suggestions, growing together (grow.js), a game on a short screen
+     (fit.js), the display settings, the changelog and credits, clips and the sticker book. Screens and games use
+     several of these without loading them first, so they stay in the idle load. */
   const idleLoad = () => (self.requestIdleCallback || ((fn) => setTimeout(fn, 600)))(() => {
-    ['votes', 'suggest', 'grow', 'turns'].forEach((n) => App.loadScript('js/shell/' + n + '.js'));
+    App.loadScript('js/core/social.js');
+    if (App.loadWizard) App.loadWizard(); // ctx.wizard and ctx.cards for the setup of party games (js/core/wizard.js)
+    ['votes', 'suggest', 'grow', 'fit', 'display-settings', 'turns'].forEach((n) => App.loadScript('js/shell/' + n + '.js'));
+    if (App.shell && App.shell.loadCredits) App.shell.loadCredits(); else App.loadScript('js/shell/credits.js');
+    App.loadScript('js/core/clip.js');
     App.loadStickers();
   }, { timeout: 4000 });
   if (document.readyState === 'complete') idleLoad();

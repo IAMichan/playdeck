@@ -148,8 +148,8 @@ test('Block Fit: a crate level lays out the same board every time, with nothing 
   await expect(page.locator('.bf-goal')).toContainText(/crate|krat/);
   await page.goto('./#/block-fit/level/1');
   await page.goto('./#/block-fit/level/28');
-  await expect(page.locator('.bf-c')).toHaveCount(64);
-  expect(await board()).toBe(a);
+  // the board of level 1 can still be there for a moment: wait for level 28 to be laid out again
+  await expect.poll(board).toBe(a);
   // a block still lands on the board and counts as used
   await page.locator('.bf-slot').first().click();
   const free = a.indexOf('.');
