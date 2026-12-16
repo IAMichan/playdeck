@@ -43,7 +43,7 @@ friends.**
   runs without a connection.
 - **Daily challenge**: the same puzzle for everyone each day (74 games), with a streak and a shareable result.
 - **Duels**: play a round and challenge someone with a link or QR code. They get exactly the same puzzle.
-- **Levels**: over 3,900 fixed levels with stars and unlocking, in 93 games, then endless levels that keep getting harder in 46 of them.
+- **Levels**: over 3,900 fixed levels with stars and unlocking, in 94 games, then endless levels that keep getting harder in 46 of them.
 - **Play together**: taking turns or split screen on one device, game night for 2 to 8 players, **Nearby** for 2 to 6
   devices over WebRTC without internet (pair by QR code, works on a phone's hotspot), **Online** rooms with friends,
   and **At your pace**: turn-based games where each player moves whenever it suits them, with a push notification.
@@ -179,7 +179,7 @@ supports besides solo play; games with a score also get duels, leaderboards and 
 | [Tower Watch](js/games/tower-watch.js) | Build towers along the winding path and keep the critters away from the castle gate. | daily · 30 levels + endless · Make |
 | [Cloud Jumper](js/games/cloud-jumper.js) | Bounce a balloon frog up from cloud to cloud, as high as you dare. | daily · 30 levels + endless |
 
-### Board (22)
+### Board (23)
 
 | Game | What it is | Also |
 |---|---|---|
@@ -205,6 +205,7 @@ supports besides solo play; games with a score also get duels, leaderboards and 
 | [Mexxen](js/games/mexxen.js) | Shake the cup, beat the lowest throw and hope for Mex: the Dutch dice game for 2 to 12 players. | daily · 2–12 players · vs computer |
 | [Keezen](js/games/keezen.js) | The Dutch partnership marble game with cards: race your marbles home together with your partner. | 20 levels · vs computer · Nearby & Online · At your pace |
 | [Hidden Army](js/games/hidden-army.js) | Hide your animal army, unmask the other side and capture their Egg. | 30 levels · vs computer · Nearby & Online · At your pace |
+| [Flick Football](js/games/flick-football.js) | Take turns flicking one of your discs to knock the ball into the other goal. | 30 levels · vs computer · Nearby & Online · At your pace |
 
 ### Cards (11)
 

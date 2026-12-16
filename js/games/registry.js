@@ -119,4 +119,5 @@ self.PLAYDECK_GAMES = [
   'tower-watch',
   'cloud-jumper',
   'same-page',
+  'flick-football',
 ];

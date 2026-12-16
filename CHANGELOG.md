@@ -16,6 +16,9 @@ places to see what changed:
 
 ### Added
 
+- Game Studio (`#/studio`) shows illustrated tiles in the style of the game icons instead of emoji: on the template
+  cards (new in `js/shell/uiart.js`: gift, puzzle, target, quiz; the arcade template uses rocket, each template's `art`
+  in `js/packs/studio.js`) and on a draft's pill while it still has its template's icon.
 - Saved groups of players on one device (`js/shell/party.js`, `S.party.groups`): every player picker (Who's playing,
   Game night, Take turns, Tournament) can save the chosen profiles and guests as a group ("Family", "Friday club") and
   fills a group in with one tap; changes can be saved to the group, and groups can be renamed and deleted. The group
@@ -327,6 +330,10 @@ places to see what changed:
 
 ### Changed
 
+- App updates never reload in the background any more (`js/shell/main.js`): iOS freezes a hidden app, above all one
+  on the Home Screen, and a reload then got the page but none of its styles and scripts, which stayed so when the
+  player came back. A new version found while hidden now loads when the app is back in view, or waits with its
+  Update button.
 - Camera and microphone in replays work in every game, board games included: with either switched on, a board game
   round is recorded as a clip too (`js/core/clip.js`), *Watch replay* opens that clip, and *Replays* lists the round
   once (the moves stay saved for share links). A board game's own settings now have the *Replay* rows as well.

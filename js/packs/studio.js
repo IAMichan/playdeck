@@ -23,6 +23,7 @@
     {
       key: 'arcade',
       icon: '🚀',
+      art: 'rocket',
       cat: 'arcade',
       label: T('Arcade Action', 'Arcade-actie'),
       sub: T('Canvas game with touch buttons, particles & high score', 'Canvasspel met knoppen, deeltjes & record'),
@@ -102,6 +103,7 @@ Playdeck.game({
     {
       key: 'puzzle',
       icon: '🧩',
+      art: 'puzzle',
       cat: 'puzzle',
       label: T('Grid Puzzle', 'Rasterpuzzel'),
       sub: T('DOM grid puzzle with seeded deals & move counter', 'Rasterpuzzel met seeded deals & zettenteller'),
@@ -154,6 +156,7 @@ Playdeck.game({
     {
       key: 'reaction',
       icon: '🎯',
+      art: 'target',
       cat: 'arcade',
       label: T('Target Tap', 'Doelwit tikken'),
       sub: T('Fast 20-second reflex game with combos', 'Snel reactiespel van 20 seconden met combo’s'),
@@ -209,6 +212,7 @@ Playdeck.game({
     {
       key: 'quiz',
       icon: '🧠',
+      art: 'quiz',
       cat: 'trivia',
       label: T('Quick Quiz', 'Snelle Quiz'),
       sub: T('Bilingual multiple-choice quiz with instant scoring', 'Tweetalige meerkeuzequiz met directe score'),
@@ -291,6 +295,13 @@ Playdeck.game({
   /* ---------- local project store ---------- */
   const loadProjects = () => App.store.get(STORE_KEY, []);
   const saveProjects = (list) => App.store.set(STORE_KEY, list.slice(0, MAX_PROJECTS));
+
+  /** A project's icon for its draft pill: the illustrated tile of the template whose emoji it still has, else its own emoji. */
+  function projectIcon(p) {
+    const ic = (p.icon || '').trim() || '🎮';
+    const tpl = TEMPLATES().find((t) => t.icon === ic);
+    return tpl ? S.art(tpl.art, 'st-pill-art') : h('span', { class: 'st-pill-emoji', 'aria-hidden': 'true' }, ic);
+  }
 
   function makeProject(tpl) {
     const profile = App.profile.active();
@@ -548,7 +559,7 @@ Playdeck.game({
 
     function renderDrafts() {
       draftsBar.replaceChildren(
-        ...projects.map((p) => h('button', { type: 'button', class: 'st-draft-pill' + (p === active ? ' active' : ''), onclick: () => switchProject(p) }, p.icon || '🎮', ' ', p.nameEn || p.id)),
+        ...projects.map((p) => h('button', { type: 'button', class: 'st-draft-pill' + (p === active ? ' active' : ''), onclick: () => switchProject(p) }, projectIcon(p), p.nameEn || p.id)),
         h('button', { type: 'button', class: 'st-draft-pill', onclick: () => { const n = makeProject(TEMPLATES()[0]); projects.unshift(n); saveProjects(projects); switchProject(n); } }, icon('plus'), T('New', 'Nieuw')),
       );
     }
@@ -558,7 +569,7 @@ Playdeck.game({
 
     const templatesRow = h('div', { class: 'st-templates' },
       h('button', { type: 'button', class: 'st-tpl wrap-card', onclick: openWrapModal },
-        h('span', { class: 'st-tpl-ic' }, '🛡️'),
+        S.art('gift', 'st-tpl-ic'),
         h('b', null, T('Wrap existing game', 'Bestaand spel inpakken')),
         h('small', null, T('Paste HTML or JS → instant Playdeck harness', 'Plak HTML of JS → direct Playdeck-harnas'))),
       ...TEMPLATES().map((tpl) => h('button', { type: 'button', class: 'st-tpl', onclick: () => {
@@ -567,7 +578,7 @@ Playdeck.game({
         saveProjects(projects);
         switchProject(n);
         App.toast(T('Template loaded with Playdeck harness', 'Sjabloon geladen met Playdeck-harnas'));
-      } }, h('span', { class: 'st-tpl-ic' }, tpl.icon), h('b', null, tpl.label), h('small', null, tpl.sub))));
+      } }, S.art(tpl.art, 'st-tpl-ic'), h('b', null, tpl.label), h('small', null, tpl.sub))));
 
     const SNIPPETS = [
       [T('+ Score', '+ Score'), 'g.addScore(10, x, y);'],

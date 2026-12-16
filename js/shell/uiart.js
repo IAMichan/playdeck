@@ -225,6 +225,29 @@
     `<circle cx="15" cy="32" r="1.8" fill="${C.steel}" ${N}/><circle cx="33" cy="32" r="1.8" fill="${C.steel}" ${N}/>` +
     `<rect x="38.5" y="26" width="3" height="2.2" rx="1" fill="${C.yellow}" ${T}/>` + glint('M12 26.5h5');
 
+  /* ---------- Game Studio templates (js/packs/studio.js); the arcade template uses A.rocket ---------- */
+  // gift: a wrapped present, for wrapping an existing game in the Playdeck harness
+  A.gift = tile(C.blue) + shadow(24, 41.5, 15) +
+    `<path d="M24 16.5c-2.4-4.6-8.6-6.6-9.6-3.2-.8 2.8 4.6 3.6 9.6 3.2zM24 16.5c2.4-4.6 8.6-6.6 9.6-3.2.8 2.8-4.6 3.6-9.6 3.2z" fill="${C.yellow}" ${O}/>` +
+    `<rect x="11" y="22.5" width="26" height="16" rx="2" fill="${C.red}" ${O}/>` +
+    `<rect x="9" y="16.5" width="30" height="7" rx="2" fill="${C.red}" ${O}/>` +
+    `<path d="M21.5 16.5h5v7h-5zM21.5 23.5h5v15h-5z" fill="${C.yellow}" ${T}/>` + glint('M13 19.5h5');
+  // puzzle: one jigsaw piece, for the grid puzzle template
+  A.puzzle = tile(C.green) + shadow(24, 41.5, 12) +
+    `<path d="M11 17h7.5a3.6 3.6 0 1 1 5 0H31v7.5a3.6 3.6 0 1 1 0 5V37H11v-7.5a3.6 3.6 0 1 0 0-5z" fill="${C.yellow}" ${O}/>` +
+    glint('M14.5 20.5h3');
+  // target: a dart in the bullseye, for the reaction game template
+  A.target = tile(C.navy) + shadow(22, 41.5, 13) +
+    `<circle cx="22" cy="26" r="13" fill="${C.red}" ${O}/><circle cx="22" cy="26" r="9" fill="${C.paper}" ${T}/>` +
+    `<circle cx="22" cy="26" r="5" fill="${C.red}" ${T}/>` +
+    dbl('M22.5 25.5L35 13', C.steel, 1.8) +
+    `<path d="M33 11.5l4-4.5 1 3.5 3.5 1-4.5 4z" fill="${C.yellow}" ${T}/>` + glint('M13 22a9.5 9.5 0 0 1 4.5-5.5');
+  // quiz: a speech bubble with a question mark
+  A.quiz = tile(C.orange) + shadow(24, 41.5, 12) +
+    `<path d="M13 9.5h22a4 4 0 0 1 4 4v15a4 4 0 0 1-4 4H22l-7.5 6.5v-6.5H13a4 4 0 0 1-4-4v-15a4 4 0 0 1 4-4z" fill="${C.paper}" ${O}/>` +
+    dbl('M19.6 17.4a4.4 4.4 0 1 1 6.2 4c-1.2.6-1.8 1.4-1.8 2.8', C.purple, 2.6) +
+    `<circle cx="24" cy="28.4" r="1.9" fill="${C.purple}" ${T}/>`;
+
   const FREE = {
     flame: `<path d="M24 4c2.5 7 11 11 11 22a11 11 0 0 1-22 0c0-5.6 3.2-9 5.4-11 0 3.4 1.2 5.6 3.2 6.6C21.6 14 21 9 24 4z" fill="${C.orange}" ${O}/>` +
       `<path d="M24 23c1.2 3.4 5.4 5.4 5.4 9.6a5.4 5.4 0 0 1-10.8 0c0-3 1.8-5 3-6 .4 1.4 1 2.4 2 3 0-2.4-.4-4.4.4-6.6z" fill="${C.yellow}" ${T}/>`,
