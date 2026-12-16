@@ -3,13 +3,13 @@
    Mail clients only understand tables with inline styles, so no classes and no box-shadow: the hard
    shadow is a thicker bottom border. Everything a visitor typed goes through esc(). */
 
-const SITE = 'https://playdeck.infaris.app';
-const P = {
+export const SITE = 'https://playdeck.infaris.app';
+export const P = {
   bg: '#F4ECDD', surface: '#FFFCF5', surface2: '#F7F0E2', ink: '#231F2A', ink2: '#4A4352', muted: '#6B6257',
   line: '#E3D7C1', yellow: '#F2C641', red: '#D6453D', paper: '#FBF6EA',
 };
-const FONT = "'Nunito','Varela Round','SF Pro Rounded',ui-rounded,'Inter',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
-const TEXT = "'Inter',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+export const FONT = "'Nunito','Varela Round','SF Pro Rounded',ui-rounded,'Inter',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+export const TEXT = "'Inter',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 

@@ -351,7 +351,7 @@
       ], 'data'),
       group(T('About', 'Over'), [
         row(T('Ideas and bugs', 'Ideeën en bugs'), T('Share an idea or report a problem', 'Deel een idee of meld een probleem'), h('button', { class: 'btn sm', onclick: () => S.openFeedback('idea') }, T('Send', 'Stuur'))),
-        row(T('Changelog', 'Wijzigingen'), T('Which games were added, when and by whom', 'Welke spellen erbij kwamen, wanneer en door wie'), view(T('View', 'Bekijk'), '#/changelog')),
+        row(T('What\'s new', 'Wat is nieuw'), T('What changed in the app and the games, when and by whom', 'Wat er in de app en de spellen veranderde, wanneer en door wie'), view(T('View', 'Bekijk'), '#/changelog')),
         row('Credits', T('The makers of the games and the code we build on', 'De makers van de spellen en de code waarop we bouwen'), view(T('View', 'Bekijk'), '#/credits')),
         row(T('About Playdeck', 'Over Playdeck'), T('Open source: play along or build along', 'Open source: speel mee of bouw mee'), view(T('View', 'Bekijk'), '#/welcome')),
       ], 'about'),

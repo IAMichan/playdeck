@@ -362,6 +362,9 @@ refused (a remix must be changed first). Reports work the same as for other crea
 
 - Signing in is never required. Players sign in in the app with a code by email (or the auth provider's hosted page,
   for example for a passkey or a second step); the app uses PKCE without an SDK (`js/core/cloud.js`).
+- Infaris Auth sends the mail with the code. Its subject and body come from [`auth/code-mail.js`](auth/code-mail.js),
+  in the same look as the ideas-and-bugs mail. After a change, run `node server/auth/code-mail.js` and set the printed
+  `mailTemplates` on the auth project (`hosting_update_auth_project`, or Hosting > Auth > Templates).
 - `sk_cloud` holds one row per user and key; RLS lets every user see only their own rows and `anon` has no access.
   The `sk_cloud_*` functions are `SECURITY INVOKER` and need a signed-in token (role `authenticated`).
 - What syncs: everything under `playdeck:` except language, theme, sound, vibration, active player and the home screen
