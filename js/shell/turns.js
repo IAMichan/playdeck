@@ -186,6 +186,7 @@
       if (!App.online.enabled() || !App.profile.get('online', null)) return null;
       let box;
       try { box = await App.online.async.inbox(); } catch (e) { return null; }
+      if (!box || typeof box !== 'object') return null; // a server without the inbox answers nothing
       const before = N.cached();
       const known = {};
       ((before && before.games) || []).forEach((g) => (known[g.id] = g.updated_at));

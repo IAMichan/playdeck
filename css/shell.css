@@ -1107,6 +1107,7 @@ button.mk-row { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .bk-skel span { animation: none; } }
 
 /* Long lists off screen skip layout & paint until scrolled near the viewport. */
-.ach, .ach-row, .party-g { content-visibility: auto; contain-intrinsic-size: auto 64px; }
+/* Not on the game pickers (.party-g): their real height differs from the estimate, so the button under the list jumped while scrolling. */
+.ach, .ach-row { content-visibility: auto; contain-intrinsic-size: auto 64px; }
 .mk-card { content-visibility: auto; contain-intrinsic-size: auto 220px; }
 .cl-day { content-visibility: auto; contain-intrinsic-size: auto 120px; }

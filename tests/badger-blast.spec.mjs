@@ -36,9 +36,10 @@ test('Badger Blast: walk, drop a bomb, the blast opens crates and costs a life',
   await page.locator('.bb-wrap .overlay').click();
   await expect.poll(() => page.evaluate(`(${B})().state`)).toBe('play');
 
-  // walk one square down and back: arrows move the badger square by square
+  // walk down and back: arrows move the badger square by square (on a busy machine it can take a square or two more
+  // before the key is let go; the wall at the top stops it on the way back)
   await page.keyboard.down('ArrowDown');
-  await expect.poll(() => page.evaluate(`(${B})().pl.y`)).toBe(2);
+  await expect.poll(() => page.evaluate(`(${B})().pl.y`)).toBeGreaterThanOrEqual(2);
   await page.keyboard.up('ArrowDown');
   await page.keyboard.down('ArrowUp');
   await expect.poll(() => page.evaluate(`(${B})().pl.y`)).toBe(1);
