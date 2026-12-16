@@ -239,6 +239,55 @@
         h('div', { class: 'shelf-side' }, scrollButtons(row), more(T(`All ${list.length}`, `Alle ${list.length}`), () => S.showCategory('party')))),
       row);
   };
+  /** How a group of n plays this game: 'device' (passed around one device), 'own' (everyone their own phone),
+      'turns' (a solo game with a score, everyone in turn with the same puzzle: #/party/<id>, js/shell/party.js) or
+      null (not for n players). From the metadata alone, like the party shelf. */
+  const fitsCount = (g, n) => {
+    const p = g.players, mp = g.multiplayer;
+    if (p && p.max >= 2 && n >= p.min && n <= p.max && !(mp && mp.devicesOnly)) return 'device';
+    if (mp && n >= mp.min && n <= mp.max) return 'own';
+    if (!p && !mp && g.score && g.duel !== false && g.party !== false) return 'turns'; // as game night (party.js turnsOk)
+    return null;
+  };
+  const HOW_ORDER = { device: 0, own: 1, turns: 2 };
+  /** 'How many of you?': pick the number of players and see every game for exactly that group, without planning
+      a whole game night. The choice is remembered for the next visit. */
+  const COUNTS = [2, 3, 4, 5, 6, 7, 8];
+  const COUNT_MAX = 12;
+  S.countGames = (n) => App.games.map((g) => [g, fitsCount(g, n)]).filter(([, how]) => how)
+    .sort((a, b) => HOW_ORDER[a[1]] - HOW_ORDER[b[1]]).map(([g, how]) => ({ game: g, how }));
+  S.countShelf = function () {
+    let n = App.store.get('together:count', 2);
+    if (!COUNTS.includes(n)) n = 2;
+    const label = (how) => (how === 'device' ? T('One device', 'Eén toestel') : how === 'own' ? T('Own phones', 'Eigen telefoons') : T('Take turns', 'Om de beurt'));
+    // all games, only the ones you play at the same time, or only the ones you play in turn
+    let kind = 'all';
+    const kindOk = (how) => kind === 'all' || (kind === 'turns' ? how === 'turns' : how !== 'turns');
+    const countTile = (g, how) => (how === 'turns'
+      ? h('button', { class: 'tile', dataset: { warm: g.id }, onclick: () => S.go('#/party/' + g.id) }, S.gameIcon(g), h('b', null, g.name), h('small', null, label(how)))
+      : tile(g, label(how)));
+    const note = h('p', { class: 'tp-sub count-note', 'aria-live': 'polite' });
+    const grid = h('div', { class: 'count-grid' });
+    const foot = h('div', { class: 'count-foot' });
+    let open = false; // every game, or the first rows only so the ways to play below stay in reach
+    const draw = () => {
+      const list = S.countGames(n).filter((r) => kindOk(r.how));
+      note.textContent = list.length === 1 ? T(`1 game for ${n} players`, `1 spel voor ${n} spelers`) : T(`${list.length} games for ${n} players`, `${list.length} spellen voor ${n} spelers`);
+      grid.replaceChildren(...(open ? list : list.slice(0, COUNT_MAX)).map(({ game, how }) => countTile(game, how)));
+      foot.replaceChildren(...(list.length > COUNT_MAX ? [h('button', { class: 'btn sm', 'aria-expanded': String(open), onclick: () => { open = !open; draw(); } },
+        open ? T('Show fewer', 'Toon minder') : T(`Show all ${list.length}`, `Toon alle ${list.length}`))] : []));
+    };
+    const seg = S.seg(COUNTS.map((c) => [c, String(c)]), n, (v) => { n = v; open = false; App.store.set('together:count', v); draw(); });
+    seg.classList.add('count-seg');
+    seg.setAttribute('aria-label', T('Number of players', 'Aantal spelers'));
+    const kinds = S.seg([['all', T('All', 'Alles')], ['same', T('At the same time', 'Tegelijk')], ['turns', T('Take turns', 'Om de beurt')]], kind, (v) => { kind = v; open = false; draw(); });
+    kinds.classList.add('count-kinds');
+    kinds.setAttribute('aria-label', T('How you play', 'Hoe je speelt'));
+    draw();
+    return h('section', { class: 'tp-sec count-sec', 'aria-labelledby': 'count-h' },
+      h('div', { class: 'section-h' }, h('div', null, h('h2', { id: 'count-h' }, T('How many players?', 'Met hoeveel spelers?')), note)),
+      h('div', { class: 'count-bar' }, seg, kinds), grid, foot);
+  };
   /** Play with one category picked (from another screen): the filter is set before Play draws. */
   S.showCategory = function (c) {
     filter = c;

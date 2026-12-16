@@ -124,10 +124,54 @@
   /* ---------- the game night screen ---------- */
   let party = null; // { players, rounds: [gameId], round, points: [], log: [] }
 
-  S.screens.party = function (root) {
+  S.screens.party = function (root, param) {
+    const g = param ? App.byId[param] : null;
+    if (g) return quick(root, g);
     if (party && party.round < party.rounds.length) return between(root);
     setup(root);
   };
+
+  /* ---------- #/party/<game>: one game in turns, straight from Together ----------
+     A solo game with a score (a puzzle, an arcade game) played by 2 to 8 players on one device: everyone in turn,
+     with exactly the same puzzle, and the best score wins. The game night machinery with a single round. */
+  function quick(root, g) {
+    if (!turnsOk(g)) return S.go('#/' + g.id);
+    const last = App.store.get('party:last', null);
+    const want = App.store.get('together:count', 0);
+    const me = App.profile.active();
+    let start = last && last.players && last.players.length >= 2 ? last.players : [{ id: me.id, name: me.name, avatar: me.avatar, color: me.color, profile: me.id }];
+    if (want >= 2) start = start.slice(0, want);
+    const pick = playerPicker(2, 8, start);
+    S.page(root, g.name, T('Take turns', 'Om de beurt'), [
+      h('div', { class: 'party-hero' }, S.gameIcon(g),
+        h('div', null, h('b', null, T('Everyone plays the same game', 'Iedereen speelt hetzelfde spel')),
+          h('small', null, T('Pass the device on after your turn. Everyone gets exactly the same puzzle, so it is fair: the best score wins.', 'Geef het toestel door na je beurt. Iedereen krijgt precies dezelfde puzzel, dus het is eerlijk: de beste score wint.')))),
+      h('section', { class: 'pg-sec' }, h('h2', { class: 'pg-h' }, T('Players', 'Spelers')), pick.el),
+      h('button', { class: 'btn primary block lg', onclick: () => {
+        const players = pick.chosen.slice();
+        if (players.length < 2) return App.toast(T('Pick at least 2 players', 'Kies minstens 2 spelers'));
+        App.store.set('party:last', Object.assign({}, last || {}, { players }));
+        party = { players, rounds: [g.id], round: 0, points: players.map(() => 0), log: [], quick: g.id };
+        playTurns(root, g);
+      } }, icon('play'), T('Start', 'Start')),
+    ], { back: () => S.go('#/together') });
+  }
+
+  /** The end of a quick game: who won, every score, and the same game once more with the same players. */
+  function quickDone(root, g, title, detail) {
+    const players = party.players;
+    party = null;
+    App.sfx.win();
+    S.page(root, g.name, T('Take turns', 'Om de beurt'), [
+      h('div', { class: 'party-last' }, h('b', null, title || g.name + T(' is over', ' is klaar')), detail || null),
+      h('div', { class: 'actions' },
+        h('button', { class: 'btn', onclick: () => S.go('#/together') }, T('Back', 'Terug')),
+        h('button', { class: 'btn primary', onclick: () => {
+          party = { players, rounds: [g.id], round: 0, points: players.map(() => 0), log: [], quick: g.id };
+          playTurns(root, g);
+        } }, icon('play'), T('Play again', 'Nog een keer'))),
+    ], { back: () => S.go('#/together') });
+  }
 
   function setup(root) {
     const last = App.store.get('party:last', null);
@@ -246,7 +290,7 @@
       if (i >= party.players.length) return scoreTurns(root, g, results);
       const p = party.players[i];
       S.unmount();
-      S.page(root, T('Game night', 'Spelavond'), g.name, [
+      S.page(root, party.quick ? g.name : T('Game night', 'Spelavond'), party.quick ? T('Take turns', 'Om de beurt') : g.name, [
         h('div', { class: 'party-handoff' },
           App.profile.avatar(p, 88),
           h('h1', null, T('Pass the device to ', 'Geef het toestel aan ') + p.name),
@@ -262,7 +306,7 @@
               },
             });
           } }, T(`I'm ${p.name}, start`, 'Ik ben ' + p.name + ', start'))),
-      ], { back: () => between(root) });
+      ], { back: () => (party.quick ? (party = null, S.go('#/together')) : between(root)) });
     };
     next(0);
   }
@@ -292,6 +336,7 @@
 
   function roundDone(root, g, plus, title, detail) {
     S.unmount();
+    if (party.quick) return quickDone(root, g, title, detail);
     plus.forEach((v, i) => (party.points[i] += v));
     party.log.push({ game: g.id, plus });
     party.round++;

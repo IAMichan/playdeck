@@ -59,6 +59,7 @@
     });
     S.tabPage(root, T('Together', 'Samen'), T('Who are you playing with?', 'Met wie speel je?'), [
       S.waitingAlerts ? S.waitingAlerts() : null, // your move, a tournament round (js/shell/home.js)
+      S.countShelf ? S.countShelf() : null, // how many players, and every game for that group (js/shell/home.js)
       groups[0],
       S.partyShelf ? S.partyShelf() : null,
       groups[1],
