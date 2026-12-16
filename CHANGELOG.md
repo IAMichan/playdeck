@@ -16,6 +16,10 @@ places to see what changed:
 
 ### Added
 
+- *What's new* (`#/changelog`, the old Changelog, also opened from the message after an update) now lists the changes
+  to the app itself, not only new games and changes to games: `NEWS` in `js/shell/credits.js`, one line per change in
+  English and Dutch (see [CONTRIBUTING.md](CONTRIBUTING.md#improving-an-existing-game)). What came after a player's
+  last look is marked New (`news-seen`, kept per device).
 - Game Studio (`#/studio`) shows illustrated tiles in the style of the game icons instead of emoji: on the template
   cards (new in `js/shell/uiart.js`: gift, puzzle, target, quiz; the arcade template uses rocket, each template's `art`
   in `js/packs/studio.js`) and on a draft's pill while it still has its template's icon.
