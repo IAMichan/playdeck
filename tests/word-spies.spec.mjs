@@ -31,11 +31,11 @@ test('Word Spies duo: hint, tap, turn, lose, win and leave', async ({ page }) =>
   const state = () => page.evaluate(() => document.querySelector('#app .ws.duo').ws.state);
   const keys = () => page.evaluate(() => document.querySelector('#app .ws.duo').ws.board.keys);
   const tap = (side, i) => page.evaluate(([sel, i]) => { const c = document.querySelectorAll(sel + ' .ws.duo .ws-card')[i]; c.click(); c.click(); }, [side, i]);
-  const clue = (side, word, n) => page.evaluate(([sel, word, n]) => {
+  const clue = (side, word) => page.evaluate(([sel, word]) => {
     const w = document.querySelector(sel + ' .ws.duo');
     w.querySelector('.ws-input').value = word;
-    w.querySelector('.ws-nums button[data-n="' + n + '"]').click();
-  }, [side, word, n]);
+    w.querySelector('.ws-send .btn').click();
+  }, [side, word]);
   const clearModals = () => page.evaluate(() => document.querySelectorAll('.modal-bg').forEach((m) => m.remove()));
 
   await expect(guest.locator('.ws-panel')).toContainText('Waiting for the hint from Host');
@@ -44,8 +44,8 @@ test('Word Spies duo: hint, tap, turn, lose, win and leave', async ({ page }) =>
 
   // round 0: the host gives a hint, the guest finds an agent of the host's key, then a bystander
   let [A, B] = await keys();
-  await clue('#app', 'zebrafish', 2);
-  await expect(guest.locator('.ws-hint')).toHaveText('zebrafish2');
+  await clue('#app', 'zebrafish');
+  await expect(guest.locator('.ws-hint')).toHaveText('zebrafish');
   await expect(host.locator('.ws-panel')).toContainText('Guest is guessing');
   const agentA = A.indexOf('a');
   await tap('#guest', agentA);
@@ -61,8 +61,8 @@ test('Word Spies duo: hint, tap, turn, lose, win and leave', async ({ page }) =>
   await expect(host.locator('.ws-panel')).toContainText('Waiting for the hint from Guest');
 
   // the guest gives a hint, the host taps a traitor of the guest's key: both lose
-  await clue('#guest', 'quartz', 1);
-  await expect(host.locator('.ws-hint')).toHaveText('quartz1');
+  await clue('#guest', 'quartz');
+  await expect(host.locator('.ws-hint')).toHaveText('quartz');
   await tap('#app', B.indexOf('x'));
   await expect(page.locator('.modal h2')).toHaveText('Mission failed');
   await expect.poll(() => page.evaluate(() => window.__finB && window.__finB.win)).toBe(false);
@@ -72,13 +72,13 @@ test('Word Spies duo: hint, tap, turn, lose, win and leave', async ({ page }) =>
   await expect.poll(() => page.evaluate(() => document.querySelector('#guest .ws.duo').ws.round)).toBe(1);
   await expect(left(guest)).toHaveText('15');
   [A, B] = await keys();
-  await clue('#app', 'nebula', -1);
-  await expect(guest.locator('.ws-hint')).toHaveText('nebula∞');
+  await clue('#app', 'nebula');
+  await expect(guest.locator('.ws-hint')).toHaveText('nebula');
   for (let i = 0; i < 25; i++) if (A[i] === 'a') await tap('#guest', i);
   await expect.poll(async () => (await state()).g).toBe(1); // all host agents found: the guest gives hints
   await expect(left(host)).toHaveText('6');
-  await clue('#guest', 'harbor', -1);
-  await expect(host.locator('.ws-hint')).toHaveText('harbor∞');
+  await clue('#guest', 'harbor');
+  await expect(host.locator('.ws-hint')).toHaveText('harbor');
   for (let i = 0; i < 25; i++) if (B[i] === 'a' && A[i] !== 'a') await tap('#app', i);
   await expect(page.locator('.modal h2')).toHaveText('You found them all');
   await expect.poll(() => page.evaluate(() => window.__finB && window.__finB.win)).toBe(true);
@@ -90,10 +90,10 @@ test('Word Spies duo: hint, tap, turn, lose, win and leave', async ({ page }) =>
   expect(errors).toEqual([]);
 });
 
-/* Word Spies on one device, by the rules: the starting team has 9 agents, a turn needs at least one guess,
-   a hint of 0 allows any number of guesses, a hint word on the grid is refused, and revealing the other
-   team's last agent makes them win. */
-test('Word Spies one device: starting team, at least one guess, 0 and the other team\'s last agent', async ({ page }) => {
+/* Word Spies on one device: the starting team has 9 agents, no number or hint word to enter, guessing has no limit
+   but needs one guess before stopping, revealing the other team's last agent makes them win, and the optional key
+   link opens the same key on another phone. */
+test('Word Spies one device: starting team, unlimited guessing, the other team\'s last agent and the key link', async ({ page }) => {
   const errors = watchErrors(page);
   await skipIntros(page);
   await page.goto('./');
@@ -111,36 +111,41 @@ test('Word Spies one device: starting team, at least one guess, 0 and the other 
   const words = await page.$$eval('.modal .ws-key .ws-card', (els) => els.map((e) => e.textContent));
   await page.locator('.modal').getByRole('button', { name: 'Hide key' }).click();
   const red = key.filter((k) => k === 'r').length, blue = key.filter((k) => k === 'b').length;
-  const first = red === 9 ? 'r' : 'b', second = first === 'r' ? 'b' : 'r';
+  const first = red === 9 ? 'r' : 'b';
+  const firstName = first === 'r' ? 'Team Red' : 'Team Blue', secondName = first === 'r' ? 'Team Blue' : 'Team Red';
   expect([red, blue].sort()).toEqual([8, 9]);
   await expect(ws.locator('.ws-team.on .first')).toHaveText('starts');
-  await expect(ws.locator('.ws-panel .ws-turn')).toHaveText((first === 'r' ? 'Team Red' : 'Team Blue') + ' is up');
+  await expect(ws.locator('.ws-panel .ws-turn')).toHaveText(firstName + ' is up');
 
-  const tap = (i) => page.evaluate((i) => { const c = document.querySelectorAll('#app .ws > .ws-grid .ws-card')[i]; c.click(); c.click(); }, i);
-  const clue = (word, n) => page.evaluate(([word, n]) => {
-    document.querySelector('#app .ws-panel .ws-input').value = word;
-    document.querySelector('#app .ws-nums button[data-n="' + n + '"]').click();
-  }, [word, n]);
+  // the key on a phone: only a QR code on the shared screen
+  await ws.getByRole('button', { name: 'Key on your phone' }).click();
+  await expect(page.locator('.modal .qr-box')).toBeVisible();
+  await expect(page.locator('.modal .ws-card')).toHaveCount(0);
+  await page.locator('.modal').getByRole('button', { name: 'Done' }).click();
 
-  // a hint word that is on the grid is refused
-  await clue(words[0], 2);
-  await expect(ws.locator('.ws-nums')).toBeVisible();
-  // a hint of 0: no limit, but stopping needs a guess first
-  await clue('harbour', 0);
-  await expect(ws.locator('.ws-hint')).toHaveText('harbour0');
+  // nothing to enter: the team guesses at once, and stopping needs a guess first
+  await expect(ws.locator('.ws-panel input')).toHaveCount(0);
   await expect(ws.getByRole('button', { name: 'Stop guessing' })).toBeDisabled();
   await expect(ws.locator('.ws-panel')).not.toContainText('null');
+  const tap = (i) => page.evaluate((i) => { const c = document.querySelectorAll('#app .ws > .ws-grid .ws-card')[i]; c.click(); c.click(); }, i);
   const mine = key.map((k, i) => (k === first ? i : -1)).filter((i) => i >= 0);
-  for (const i of mine.slice(0, 8)) await tap(i); // far more than 0 + 1: still guessing
-  await expect(ws.locator('.ws-panel .ws-turn')).toContainText('guesses');
+  for (const i of mine.slice(0, 8)) await tap(i); // no limit: still guessing after 8
+  await expect(ws.locator('.ws-panel .ws-turn')).toHaveText(firstName + ' is up');
   await ws.getByRole('button', { name: 'Stop guessing' }).click();
-  await expect(ws.locator('.ws-log li')).toHaveCount(2); // one hint, and "no hints yet" for the other team
+  await expect(ws.locator('.ws-panel .ws-turn')).toHaveText(secondName + ' is up');
+  await expect(ws.locator('.ws-log li')).toHaveCount(2); // turn 1, and "no turns yet" for the other team
 
   // the second team reveals the first team's last agent: the first team wins
-  await clue('', -1);
   await tap(mine[8]);
-  await expect.poll(() => page.evaluate(() => window.__fin && window.__fin.title)).toBe((first === 'r' ? 'Team Red' : 'Team Blue') + ' wins');
-  expect(second).not.toBe(first);
+  await expect.poll(() => page.evaluate(() => window.__fin && window.__fin.title)).toBe(firstName + ' wins');
+
+  // the key link on another phone shows the same key
+  await page.evaluate(() => document.querySelectorAll('.modal-bg').forEach((m) => m.remove()));
+  await page.goto('./#/word-spies/key/' + first + '.' + key.join('') + '.' + words.map(encodeURIComponent).join('~'));
+  await expect(page.locator('.ws-key .ws-card')).toHaveCount(25);
+  expect(await page.$$eval('.ws-key .ws-card', (els) => els.map((e) => (e.className.match(/k-(\w)/) || [])[1]))).toEqual(key);
+  expect(await page.$$eval('.ws-key .ws-card', (els) => els.map((e) => e.textContent))).toEqual(words);
+  await expect(page.locator('.ws-panel .ws-turn')).toHaveText(firstName + ' starts');
   expect(errors).toEqual([]);
 });
 
@@ -166,16 +171,16 @@ test('Word Spies duo: sudden death after 9 turns', async ({ page }) => {
   const [A, B] = await page.evaluate(() => document.querySelector('#app .ws.duo').ws.board.keys);
   const keys = [A, B];
   const tap = (side, i) => page.evaluate(([s, i]) => { const c = document.querySelectorAll(s + ' .ws.duo .ws-card')[i]; c.click(); c.click(); }, [side, i]);
-  const clue = (side, word, n) => page.evaluate(([s, word, n]) => {
+  const clue = (side, word) => page.evaluate(([s, word]) => {
     const w = document.querySelector(s + ' .ws.duo');
     w.querySelector('.ws-input').value = word;
-    w.querySelector('.ws-nums button[data-n="' + n + '"]').click();
-  }, [side, word, n]);
+    w.querySelector('.ws-send .btn').click();
+  }, [side, word]);
   const used = [new Set(), new Set()];
   for (let t = 0; t < 9; t++) {
     const g = t % 2;
     await expect(page.locator(sel[g] + ' .ws-input')).toBeVisible();
-    await clue(sel[g], 'word' + 'abcdefghi'[t], 1);
+    await clue(sel[g], 'word' + 'abcdefghi'[t]);
     // the guesser taps a bystander of the giver's key that is not an agent on either key
     const i = keys[g].findIndex((c, i) => c === 'n' && keys[1 - g][i] !== 'a' && !used[g].has(i));
     used[g].add(i);

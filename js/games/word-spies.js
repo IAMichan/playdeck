@@ -1,6 +1,6 @@
 /* Word Spies: a team word game for one device. Two teams, each with a handler who knows
-   the secret key. The handler says one hint word and a number out loud; the team taps words
-   on a 5×5 grid. Find all your agents first, and never touch the traitor.
+   the secret key. The handler says one hint word out loud; the team taps words on a 5×5 grid
+   until it hits a wrong one. Find all your agents first, and never touch the traitor.
 
    The board and the key both follow from the seed (App.makeRng), so a handler can open the key
    on their own phone: a QR code links to #/word-spies/key/<seed base36>.<lang>. The shell's router
@@ -17,7 +17,6 @@
     { key: 'red', name: T('Agents of the starting team', 'Agenten van het beginnende team'), desc: T('Which team starts is drawn each round.', 'Welk team begint wordt elke ronde geloot.'), min: 1, max: 11, step: 1, def: 9, restart: true },
     { key: 'blue', name: T('Agents of the other team', 'Agenten van het andere team'), min: 1, max: 11, step: 1, def: 8, restart: true },
     { key: 'traitors', name: T('Traitors', 'Verraders'), desc: T('Touch one and your team loses.', 'Tik je er een aan, dan verliest je team.'), min: 0, max: 3, step: 1, def: 1, restart: true },
-    { key: 'extra', name: T('Extra guesses', 'Extra pogingen'), desc: T('Guesses on top of the number in the hint.', 'Pogingen bovenop het getal van de hint.'), min: 0, max: 3, step: 1, def: 1 },
   ];
   /** The card counts for a round: [[kind, n]], the bystanders fill up to 25. RED stands for the starting team here:
       makeBoard swaps the colours when Blue starts. */
@@ -29,11 +28,6 @@
   const other = (t) => (t === RED ? BLUE : RED);
   /** Which team starts follows from the seed (like the lights on a key card): that team has 9 agents. */
   const firstOf = (seed) => (App.makeRng((seed ^ 0x2545f491) >>> 0).int(2) ? BLUE : RED);
-  /* Hint numbers: 1 to 9, 0 ("none of ours fit this word") and unlimited. 0 and unlimited both allow any number
-     of guesses, but the team always has to make at least one. */
-  const UNL = -1;
-  const NUMS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0, UNL];
-  const numText = (n) => (n === UNL ? '∞' : String(n));
 
   /* Concrete nouns, many with more than one meaning. Real content per language. */
   const WORDS = {
@@ -74,8 +68,19 @@
     take(5, (i) => { B[i] = 'a'; });
     return { words, keys: [A, B] };
   }
-  const keyCode = (seed, lang) => (seed >>> 0).toString(36) + '.' + lang;
-  const keyUrl = (seed, lang) => location.origin + location.pathname + '#/word-spies/key/' + keyCode(seed, lang);
+  /* The key on a handler's own phone: the link carries the starting team, the key and the 25 words, so it works for
+     every round (own word lists and Sandbox counts too) and needs no connection:
+     #/word-spies/key/<r|b>.<25 × r b n x>.<words, URI-encoded, joined by ~>. Older links (<seed base36>.<lang>) still open. */
+  const keyUrl = (board, first) => location.origin + location.pathname + '#/word-spies/key/' + first + '.' + board.key.join('') + '.' + board.words.map(encodeURIComponent).join('~');
+  /** The board from a key link, or null when it is damaged. */
+  function readKeyLink(hash) {
+    const m = /^#\/word-spies\/key\/([rb])\.([rbnx]{25})\.(.+)$/.exec(hash);
+    if (!m) return null;
+    let words;
+    try { words = m[3].split('~').map((w) => decodeURIComponent(w).replace(/\s+/g, ' ').trim()); } catch { return null; }
+    if (words.length !== 25 || words.some((w) => !w || w.length > 30 || App.creator.badChars(w))) return null;
+    return { first: m[1], board: { words, key: m[2].split('') } };
+  }
 
   const EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
   const MASK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9c3-1.5 6-1.5 9 0 3-1.5 6-1.5 9 0-.3 4.6-2.7 7-5 7-1.8 0-3-1.3-4-3-1 1.7-2.2 3-4 3-2.3 0-4.7-2.4-5-7z"/><path d="M7 11.5h2M15 11.5h2"/></svg>';
@@ -103,16 +108,9 @@
   .ws-panel p { margin: 0; font-size: 14px; color: var(--muted); }
   .ws-panel p b { color: var(--ink); }
   .ws-panel .ws-turn { font: 900 18px var(--round, inherit); color: var(--tc, var(--ink)); }
-  .ws-panel .ws-ask { font-size: 13px; font-weight: 700; color: var(--ink); }
   .ws-panel .ws-note { font-size: 12.5px; }
   .ws-hint { display: inline-flex; align-items: stretch; border: 2px solid var(--ill-ink); border-radius: 12px; overflow: hidden; box-shadow: 0 3px 0 var(--ill-ink); background: var(--p-paper); color: var(--ill-ink); }
   .ws-hint span { padding: 6px 14px; font: 900 20px var(--round, inherit); letter-spacing: .03em; text-transform: uppercase; }
-  .ws-hint b { display: grid; place-items: center; min-width: 42px; padding: 0 10px; background: var(--tc); color: #fff !important; font: 900 20px var(--round, inherit); border-left: 2px solid var(--ill-ink); }
-  .ws-dots { display: inline-flex; gap: 4px; vertical-align: -1px; margin-left: 6px; }
-  .ws-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--tc); }
-  .ws-nums { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; width: 100%; max-width: 380px; }
-  .ws-nums button { min-height: 40px; border-radius: 10px; border: 2px solid var(--edge); background: var(--surface); box-shadow: 0 2px 0 var(--edge); color: var(--ink); font: 800 17px var(--round, inherit); cursor: pointer; transition: transform .08s, box-shadow .08s; }
-  .ws-nums button:active { transform: translateY(2px); box-shadow: none; }
   .ws-log { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .ws-log > div { min-width: 0; padding: 8px 10px; border-radius: 12px; border: 2px solid var(--edge); background: var(--surface); }
   .ws-log h4 { margin: 0 0 4px; font: 800 12px var(--round, inherit); text-transform: uppercase; letter-spacing: .05em; color: var(--tc); }
@@ -156,6 +154,8 @@
   .ws-setup ul { margin: 0; padding: 0; }
   .ws-setup small { color: var(--muted); }
   .ws, .ws-key { --ws-green: #4E9F5E; }
+  .ws-send { display: flex; gap: 8px; width: 100%; max-width: 380px; }
+  .ws-send .ws-input { flex: 1; min-width: 0; }
   .ws-input { width: 100%; max-width: 360px; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--surface-2); color: var(--ink); font: inherit; font-size: 16px; text-align: center; }
   .ws-input:focus { outline: none; border-color: var(--ink); }
   .duo .ws-card.mk-a { border-color: var(--ws-green); border-width: 3px; }
@@ -374,7 +374,7 @@
     by: 'IAMichan', added: '2026-12-07',
     changes: [{ by: 'IAMichan', date: '2026-12-08', what: T('Make your own sets in the editor and share them in the gallery.', 'Maak je eigen sets in de editor en deel ze in de galerij.') },
       { by: 'IAMichan', date: '2026-12-09', what: T('Sandbox: play with the number of agents and traitors and the extra guesses, on one device.', 'Zandbak: speel met het aantal agenten en verraders en de extra pogingen, op één toestel.') },
-      { by: 'IAMichan', date: '2026-12-16', what: T('By the classic rules: the starting team is drawn, hints of 0 and ∞, at least one guess per turn, and a hint log. Duo: 15 agents, 9 turns and sudden death.', 'Volgens de klassieke regels: het beginnende team wordt geloot, hints van 0 en ∞, minstens één poging per beurt en een hintlogboek. Duo: 15 agenten, 9 beurten en sudden death.') }],
+      { by: 'IAMichan', date: '2026-12-16', what: T('The starting team is drawn, no number to pick: guess until you hit a wrong word, a log of the turns, and the key on your own phone in every round. Duo: 15 agents, 9 turns and sudden death.', 'Het beginnende team wordt geloot, geen getal meer kiezen: raad door tot je een fout woord kiest, een logboek van de beurten, en de sleutel op je eigen telefoon in elke ronde. Duo: 15 agenten, 9 beurten en sudden death.') }],
     tune: TUNE,
     name: T('Word Spies', 'Woordspionnen'),
     cat: 'words',
@@ -394,41 +394,38 @@
     ],
     help: T(`<p>A team game for 4 or more people on one device. Split into <b>Red</b> and <b>Blue</b>; each team picks a <b>handler</b>. The others are the guessers.</p>
       <h3>The grid</h3><ul><li>25 words: <b>9 agents</b> for the team that starts, <b>8</b> for the other team, 7 bystanders and 1 <b>traitor</b>. Which team starts is drawn each round, and it is always the team with 9 agents.</li>
-      <li>Only the handlers know which word is which: they look at the <b>key</b> (button under the grid, or scan the QR code with their own phone).</li></ul>
-      <h3>A turn</h3><ul><li>The handler says <b>one word and one number</b> out loud, for example "Ocean 3": the word fits that many of the team's agents. Tap the number on the screen; typing the hint word is optional, so everyone can see it.</li>
+      <li>Only the handlers know which word is which: they look at the <b>key</b> under the grid. Optional: with <b>Key on your phone</b> each handler scans a QR code and keeps the key on their own phone, so nobody has to look at the shared screen for it.</li></ul>
+      <h3>A turn</h3><ul><li>The handler says <b>one hint word</b> out loud that fits as many of the team's agents as possible. Nothing needs to be typed or picked on the screen.</li>
       <li>The guessers talk it over and tap a word, then tap it again to reveal it. <b>Own agent</b>: guess on. <b>Bystander</b>: the turn ends. <b>The other team's agent</b>: the turn ends and that agent counts for them.</li>
-      <li>You must make <b>at least one guess</b>, and at most the number <b>plus one</b> (to catch up on an earlier hint). You may stop sooner.</li>
-      <li><b>0</b> means "none of our words fit this", <b>∞</b> means "more than one, I'm not saying how many". With both you may guess as often as you like.</li></ul>
+      <li>There is <b>no limit</b>: keep guessing until you hit a wrong word. You must make at least one guess, and after that you may stop yourself.</li></ul>
       <h3>Winning</h3><ul><li>The first team whose agents are all revealed wins, even when the other team revealed the last one.</li>
       <li>Reveal the <b>traitor</b> and your team loses at once.</li></ul>
       <h3>Hints</h3><ul><li>One word, about the meaning. Not a word that is still on the grid, nor part of one or a form of one (no "horse" while "horseshoe" is open).</li>
       <li>No letters, positions or rhymes, and no pointing or faces: the handler says the hint and nothing else.</li></ul>
       <h3>Duo on two devices</h3>
       <p>Play Nearby or Online as a pair, together against the game. You share one grid; each of you has your own key with <b>9 agents</b> and <b>3 traitors</b>. 3 agents are agents on both keys. Of your 3 traitors, one is a traitor for your partner too, one is your partner's agent and one is a bystander for your partner. That makes <b>15 agents</b> to find together. A green edge marks your agents, a dark edge your traitors.</p>
-      <ul><li>Take turns giving a hint: type one word and pick a number. Your partner guesses against <b>your</b> key, at least once and as long as they keep hitting agents: there is no limit.</li>
+      <ul><li>Take turns giving a hint: type one word. Your partner guesses against <b>your</b> key, at least once and as long as they keep hitting agents: there is no limit.</li>
       <li>A bystander ends the turn and gets a mark from that side; it may still be an agent on the other key. A traitor: you both lose.</li>
       <li>You have <b>9 turns</b>. Once all your own agents are found, your partner gives every hint after that.</li>
       <li>Turns run out with agents left: <b>sudden death</b>. No more hints; each of you taps words you think are your partner's agents. One bystander or traitor and you both lose.</li></ul>`,
     `<p>Een teamspel voor 4 of meer mensen op één toestel. Verdeel je in <b>Rood</b> en <b>Blauw</b>; elk team kiest een <b>contactpersoon</b>. De anderen zijn de raders.</p>
       <h3>Het raster</h3><ul><li>25 woorden: <b>9 agenten</b> van het team dat begint, <b>8</b> van het andere team, 7 omstanders en 1 <b>verrader</b>. Welk team begint wordt elke ronde geloot, en dat is altijd het team met 9 agenten.</li>
-      <li>Alleen de contactpersonen weten wat wat is: zij kijken op de <b>sleutel</b> (knop onder het raster, of scan de QR-code met je eigen telefoon).</li></ul>
-      <h3>Een beurt</h3><ul><li>De contactpersoon zegt hardop <b>één woord en één getal</b>, bijvoorbeeld "Oceaan 3": het woord past bij zoveel agenten van het team. Tik het getal aan op het scherm; het hintwoord intypen mag, dan ziet iedereen het.</li>
+      <li>Alleen de contactpersonen weten wat wat is: zij kijken op de <b>sleutel</b> onder het raster. Hoeft niet, maar kan: met <b>Sleutel op je telefoon</b> scant elke contactpersoon een QR-code en heeft de sleutel op de eigen telefoon, zodat niemand daarvoor op het gedeelde scherm hoeft te kijken.</li></ul>
+      <h3>Een beurt</h3><ul><li>De contactpersoon zegt hardop <b>één hintwoord</b> dat bij zoveel mogelijk agenten van het team past. Op het scherm hoef je niets in te typen of te kiezen.</li>
       <li>De raders overleggen en tikken een woord aan, en nog eens om het om te draaien. <b>Eigen agent</b>: raad verder. <b>Omstander</b>: de beurt is voorbij. <b>Agent van het andere team</b>: de beurt is voorbij en die agent telt voor hen.</li>
-      <li>Je moet <b>minstens één keer</b> raden, en hoogstens het getal <b>plus één</b> keer (om een eerdere hint in te halen). Je mag eerder stoppen.</li>
-      <li><b>0</b> betekent "geen van onze woorden past hierbij", <b>∞</b> betekent "meer dan één, maar ik zeg niet hoeveel". Bij allebei mag je zo vaak raden als je wilt.</li></ul>
+      <li>Er is <b>geen maximum</b>: raad door tot je een fout woord kiest. Je moet minstens één keer raden; daarna mag je ook zelf stoppen.</li></ul>
       <h3>Winnen</h3><ul><li>Het team waarvan als eerste alle agenten zijn omgedraaid, wint. Ook als het andere team de laatste omdraaide.</li>
       <li>Draai je de <b>verrader</b> om, dan verliest je team meteen.</li></ul>
       <h3>Hints</h3><ul><li>Eén woord, over de betekenis. Geen woord dat nog open op het raster ligt, en ook geen deel of vorm ervan (geen "paard" zolang "paardenstaart" open ligt).</li>
       <li>Geen letters, plaatsen of rijmwoorden, en niet wijzen of gezichten trekken: de contactpersoon zegt de hint en verder niets.</li></ul>
       <h3>Duo op twee toestellen</h3>
       <p>Speel Dichtbij of Online met z'n tweeën, samen tegen het spel. Jullie delen één raster; ieder heeft een eigen sleutel met <b>9 agenten</b> en <b>3 verraders</b>. 3 agenten zijn op beide sleutels agent. Van je 3 verraders is er één ook voor je partner een verrader, één is een agent van je partner en één is voor je partner een omstander. Samen zoeken jullie dus <b>15 agenten</b>. Een groene rand voor jouw agenten, een donkere rand voor jouw verraders.</p>
-      <ul><li>Om de beurt geef je een hint: typ één woord en kies een getal. Je partner raadt tegen <b>jouw</b> sleutel, minstens één keer en zolang het agenten zijn: er is geen maximum.</li>
+      <ul><li>Om de beurt geef je een hint: typ één woord. Je partner raadt tegen <b>jouw</b> sleutel, minstens één keer en zolang het agenten zijn: er is geen maximum.</li>
       <li>Een omstander beëindigt de beurt en krijgt een streepje van die kant; voor de andere sleutel kan het nog een agent zijn. Een verrader: jullie verliezen allebei.</li>
       <li>Jullie hebben <b>9 beurten</b>. Zijn al je eigen agenten gevonden, dan geeft je partner vanaf dan alle hints.</li>
       <li>Zijn de beurten op en zijn er nog agenten over: <b>sudden death</b>. Geen hints meer; ieder tikt woorden aan die volgens jou agenten van je partner zijn. Eén omstander of verrader en jullie verliezen allebei.</li></ul>`),
     controls: [
       { keys: ['Arrows', 'Tab'], pad: 'dpad', do: T('Move between words and buttons', 'Tussen woorden en knoppen bewegen') },
-      { keys: 'Enter', pad: 'A', touch: T('Tap a number', 'Tik op een getal'), do: T('Set the number for the hint', 'Het getal van de hint kiezen') },
       { keys: 'Enter', pad: 'A', touch: T('Tap a word twice', 'Tik twee keer op een woord'), do: T('Select a word, then reveal it', 'Woord kiezen en dan omdraaien') },
       { keys: 'Esc', do: T('Deselect the word', 'Woord niet meer kiezen') },
       { keys: 'Enter', pad: 'A', touch: T('Tap Stop guessing', 'Tik op Stoppen met raden'), do: T('Stop guessing and end the turn (after at least one guess)', 'Stoppen met raden en de beurt afsluiten (na minstens één poging)') },
@@ -455,14 +452,13 @@
         h('span', null, h('i', { style: { background: 'var(--ws-neutral)' } }), T('Bystander', 'Omstander')),
         h('span', null, h('i', { style: { background: 'var(--ws-traitor)' } }), T('Traitor', 'Verrader')));
 
-      function keyPage(seed, lang) {
-        const first = firstOf(seed);
-        const board = makeBoard(seed, lang, null, null, first);
+      function keyPage(board, first) {
+        const n = (t) => board.key.filter((k) => k === t).length;
         root.append(h('div', { class: 'ws' },
           h('div', { class: 'ws-panel turn', style: { '--tc': TEAM[first].color } },
             h('p', null, h('b', null, T('Handler key', 'Sleutel voor de contactpersoon'))),
             h('p', { class: 'ws-turn' }, TEAM[first].team + T(' starts', ' begint')),
-            h('p', null, T('Keep this screen to yourself. ', 'Houd dit scherm voor jezelf. ') + TEAM[first].team + T(' has 9 agents, ', ' heeft 9 agenten, ') + TEAM[other(first)].team + T(' has 8.', ' heeft er 8.'))),
+            h('p', null, T('Keep this screen to yourself. ', 'Houd dit scherm voor jezelf. ') + TEAM[first].team + T(' has ' + n(first) + ' agents, ', ' heeft ' + n(first) + ' agenten, ') + TEAM[other(first)].team + T(' has ' + n(other(first)) + '. Turned cards show on the shared screen.', ' heeft er ' + n(other(first)) + '. Omgedraaide kaarten zie je op het gedeelde scherm.'))),
           h('div', { class: 'ws-key' }, keyGrid(board), legend()),
           h('div', { class: 'ws-row' }, ctx.btn(T('Start a game here', 'Hier een spel beginnen'), () => S.go('#/word-spies'), 'primary'))));
       }
@@ -484,16 +480,16 @@
       // the card counts of this round: the Sandbox's, else the normal 9, 8 and 1 (kept in the save, so a resumed round keeps its board)
       const tuned = countsOf(ctx.tune('red'), ctx.tune('blue'), ctx.tune('traitors'));
       const normal = (c) => !c || JSON.stringify(c) === JSON.stringify(COUNTS);
-      /* st: v 2 · first: starting team · rev: revealed cards · turn · phase clue | guess | over · word/num: the hint
-         (num UNL = unlimited) · left: guesses left · run: agents found on this hint · log: [{ t, w, n, h: [kinds] }] */
+      /* st: v 3 · first: starting team · rev: revealed cards · turn · phase guess | over · run: agents found this turn
+         · log: one entry per turn, [{ t: team, h: [kinds revealed] }] */
       function fresh() {
         const first = firstOf(ctx.seed);
-        return { v: 2, seed: ctx.seed >>> 0, lang, first, rev: Array(25).fill(false), turn: first, phase: 'clue', word: '', num: 0, left: 0, run: 0, bestRun: 0, turns: 1, log: [], teams: teams, counts: normal(tuned) ? null : tuned };
+        return { v: 3, seed: ctx.seed >>> 0, lang, first, rev: Array(25).fill(false), turn: first, phase: 'guess', run: 0, bestRun: 0, turns: 1, log: [{ t: first, h: [] }], teams: teams, counts: normal(tuned) ? null : tuned };
       }
-      /** A save from before version 2: Red always started and a hint of 0 meant unlimited. */
+      /** A save from an older version: Red always started (before v2), and a turn began with a number to pick (v2). */
       function upgrade(s) {
-        if (s.v === 2) return s;
-        return Object.assign(s, { v: 2, first: RED, word: '', log: [], num: s.phase === 'guess' && !s.num ? UNL : s.num });
+        if (s.v === 3) return s;
+        return Object.assign(s, { v: 3, first: s.first || RED, phase: s.phase === 'over' ? 'over' : 'guess', run: s.phase === 'guess' ? s.run || 0 : 0, log: [{ t: s.turn, h: [] }] });
       }
       const total = (t) => board.key.filter((k) => k === t).length;
       function setup() {
@@ -507,7 +503,7 @@
         };
         draw();
         box.append(h('div', { class: 'ws-panel' },
-          h('p', null, h('b', null, T('Teams', 'Teams')), T(': the first name in each team is the handler and gives the hints. Which team starts is drawn.', ': de eerste naam in elk team is de contactpersoon en geeft de hints. Welk team begint wordt geloot.')),
+          h('p', null, h('b', null, T('Teams', 'Teams')), T(': the first name in each team is the handler and gives the hints. Which team starts is drawn. Handlers can put the key on their own phone if they like.', ': de eerste naam in elk team is de contactpersoon en geeft de hints. Welk team begint wordt geloot. Contactpersonen kunnen de sleutel desgewenst op hun eigen telefoon zetten.')),
           lists,
           h('div', { class: 'ws-row' },
             ctx.btn(T('Shuffle', 'Husselen'), () => { teams = splitTeams(ctx.shuffle(ctx.players.map((_, i) => i))); draw(); ctx.sfx.tap(); }, ''),
@@ -523,14 +519,15 @@
         ui.teams = h('div', { class: 'ws-teams' });
         ui.panel = h('div', { class: 'ws-panel turn', 'aria-live': 'polite' });
         ui.grid = h('div', { class: 'ws-grid' });
-        ui.log = h('div', { class: 'ws-log', 'aria-label': T('Hints so far', 'Hints tot nu toe') });
+        ui.log = h('div', { class: 'ws-log', 'aria-label': T('Turns so far', 'Beurten tot nu toe') });
         cards = board.words.map((w, i) => {
           const b = h('button', { class: 'ws-card', type: 'button', onclick: () => tap(i) }, h('span', null, w));
           ui.grid.appendChild(b);
           return b;
         });
         wrap.append(ui.teams, ui.panel, ui.grid,
-          h('div', { class: 'ws-row' }, ctx.btn(T('Key for handlers', 'Sleutel voor contactpersonen'), showKey, '', 'lock')),
+          h('div', { class: 'ws-row' }, ctx.btn(T('Key for handlers', 'Sleutel voor contactpersonen'), showKey, '', 'lock'),
+            App.qr && App.qr.svg ? ctx.btn(T('Key on your phone', 'Sleutel op je telefoon'), showQr, '') : null),
           ui.log);
         root.append(wrap);
         ctx.keys((e) => { if (e.key === 'Escape' && sel >= 0) { e.preventDefault(); cards[sel].classList.remove('sel'); sel = -1; render(); } });
@@ -562,56 +559,31 @@
         const team = TEAM[st.turn];
         const who = handlerName(st.turn);
         ui.panel.style.setProperty('--tc', st.phase === 'over' ? TEAM[ui.winner || st.turn].color : team.color);
-        if (st.phase === 'clue') {
-          const inp = h('input', { class: 'ws-input', type: 'text', maxlength: '24', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false',
-            placeholder: T('Hint word (optional)', 'Hintwoord (hoeft niet)'), 'aria-label': T('Hint word, optional', 'Hintwoord, hoeft niet') });
-          const pick = (n) => {
-            const w = inp.value.trim();
-            if (w && /\s/.test(w)) { App.toast(T('A hint is one word', 'Een hint is één woord')); return inp.focus(); }
-            if (w && board.words.some((x, i) => !st.rev[i] && mkwKey(x) === mkwKey(w))) { App.toast(T('That word is still on the grid', 'Dat woord ligt nog op het raster')); return inp.focus(); }
-            clue(n, w);
-          };
+        if (st.phase === 'guess') {
           ui.panel.replaceChildren(
             h('p', { class: 'ws-turn' }, team.team + T(' is up', ' is aan zet')),
-            h('p', null, (who ? h('b', null, who) : T('The handler', 'De contactpersoon')), T(' looks at the key and says one hint word and a number out loud.', ' kijkt op de sleutel en zegt hardop één hintwoord en een getal.')),
-            inp,
-            h('p', { class: 'ws-ask' }, T('How many words does the hint fit?', 'Op hoeveel woorden past de hint?')),
-            h('div', { class: 'ws-nums' }, NUMS.map((n) => h('button', { type: 'button', 'data-n': String(n), 'aria-label': n === UNL ? T('Unlimited', 'Onbeperkt') : T('Hint for ' + n, 'Hint voor ' + n), onclick: () => pick(n) }, numText(n)))),
-            h('p', { class: 'ws-note' }, T('0: none of ours fit · ∞: more than one, no number. Both: guess as often as you like.', '0: geen van de onze past · ∞: meer dan één, geen getal. Bij allebei: raad zo vaak je wilt.')));
-        } else if (st.phase === 'guess') {
-          const limited = st.num > 0;
-          ui.panel.replaceChildren(
-            h('p', { class: 'ws-turn' }, team.team + T(' guesses', ' raadt')),
-            h('div', { class: 'ws-hint', 'aria-label': T('Hint: ', 'Hint: ') + (st.word || '') + ' ' + numText(st.num) }, h('span', null, st.word || T('Hint', 'Hint')), h('b', null, numText(st.num))),
-            h('p', null, limited
-              ? [h('b', null, T(st.left + (st.left === 1 ? ' guess left' : ' guesses left'), 'Nog ' + st.left + (st.left === 1 ? ' poging' : ' pogingen'))), h('span', { class: 'ws-dots', 'aria-hidden': 'true' }, Array.from({ length: st.left }, () => h('i')))]
-              : h('b', null, T('Guess as often as you like', 'Raad zo vaak je wilt'))),
+            h('p', null, (who ? h('b', null, who) : T('The handler', 'De contactpersoon')), T(' gives a hint out loud. Guess as many words as you like: a wrong word ends the turn.', ' geeft hardop een hint. Raad zoveel woorden als je wilt: een fout woord beëindigt de beurt.')),
             h('p', null, sel >= 0 ? T('Tap "' + board.words[sel] + '" again to reveal it.', 'Tik nog eens op "' + board.words[sel] + '" om het om te draaien.') : T('Tap a word, then tap it again to reveal it.', 'Tik op een woord en dan nog eens om het om te draaien.')),
             h('div', { class: 'ws-row' }, Object.assign(ctx.btn(T('Stop guessing', 'Stoppen met raden'), () => { if (st.run) endTurn(); }, ''), { disabled: !st.run })),
             ...(st.run ? [] : [h('p', { class: 'ws-note' }, T('Make at least one guess first.', 'Raad eerst minstens één woord.'))]));
         } else ui.panel.replaceChildren(h('p', { class: 'ws-turn' }, ui.overTitle || ''), h('p', null, ui.overText || ''));
         renderLog();
       }
-      /** The hints so far, per team, with what each one turned up. */
+      /** The turns so far, per team, with what each one turned up. */
       function renderLog() {
-        const any = st.log.length > 0;
-        ui.log.hidden = !any;
-        if (!any) return;
+        const done = st.log.filter((e) => e.h.length);
+        ui.log.hidden = !done.length;
+        if (!done.length) return;
         ui.log.replaceChildren(...[RED, BLUE].map((t) => {
           const mine = st.log.filter((e) => e.t === t);
           return h('div', { style: { '--tc': TEAM[t].color } }, h('h4', null, TEAM[t].team),
-            h('ol', null, mine.length ? mine.map((e) => h('li', null, h('b', null, e.w || '—'), h('em', null, numText(e.n)),
-              h('span', null, e.h.map((k) => h('i', { style: { background: kindColor(k) }, title: kindName(k) })))))
-              : h('li', { class: 'none' }, T('No hints yet', 'Nog geen hints'))));
+            h('ol', null, mine.some((e) => e.h.length) ? mine.map((e, n) => (e.h.length ? h('li', null, h('b', null, T('Turn ', 'Beurt ') + (n + 1)),
+              h('span', null, e.h.map((k) => h('i', { style: { background: kindColor(k) }, title: kindName(k) })))) : null))
+              : h('li', { class: 'none' }, T('No turns yet', 'Nog geen beurten'))));
         }));
       }
       const kindName = (k) => (k === RED ? T('red agent', 'rode agent') : k === BLUE ? T('blue agent', 'blauwe agent') : k === NEUTRAL ? T('bystander', 'omstander') : T('traitor', 'verrader'));
 
-      function clue(n, w) {
-        st.phase = 'guess'; st.num = n; st.word = w || ''; st.left = n > 0 ? n + ctx.tune('extra') : 25; st.run = 0; sel = -1;
-        st.log.push({ t: st.turn, w: st.word, n, h: [] });
-        ctx.sfx.tap(); save(); render();
-      }
       function tap(i) {
         if (st.phase !== 'guess' || st.rev[i]) return;
         if (sel !== i) { if (sel >= 0) cards[sel].classList.remove('sel'); sel = i; ctx.sfx.tap(); render(); return; }
@@ -628,16 +600,17 @@
         if (leftOf(RED) === 0) return end(RED, T('All red agents found.', 'Alle rode agenten gevonden.'));
         if (leftOf(BLUE) === 0) return end(BLUE, T('All blue agents found.', 'Alle blauwe agenten gevonden.'));
         if (k === me) {
-          st.run++; st.bestRun = Math.max(st.bestRun, st.run); st.left--;
+          // no limit: the team guesses on until it hits a wrong word or stops
+          st.run++; st.bestRun = Math.max(st.bestRun, st.run);
           ctx.sfx.good();
-          if (st.left <= 0) return endTurn(T('Out of guesses.', 'Pogingen op.'));
           save(); return render();
         }
         ctx.sfx.bad(); ctx.vibrate(20);
         endTurn(k === NEUTRAL ? T('A bystander.', 'Een omstander.') : T('That was the other team.', 'Dat was het andere team.'));
       }
       function endTurn(why) {
-        st.turn = other(st.turn); st.phase = 'clue'; st.num = 0; st.word = ''; st.left = 0; st.turns++; sel = -1;
+        st.turn = other(st.turn); st.run = 0; st.turns++; sel = -1;
+        st.log.push({ t: st.turn, h: [] });
         ctx.toast((why ? why + ' ' : '') + T(TEAM[st.turn].team + "'s turn.", TEAM[st.turn].team + ' is aan de beurt.'));
         save(); render();
       }
@@ -669,9 +642,7 @@
         App.modal((close) => {
           const body = h('div', { class: 'ws-key' });
           const reveal = () => {
-            // the QR code rebuilds the board from the seed with the built-in words: not for your own list
-            // (nor for the Sandbox's own card counts: the key page knows only the normal ones)
-            const qr = !custom && normal(st.counts) && st.first === firstOf(st.seed) && App.qr && App.qr.svg ? App.qr.svg(keyUrl(st.seed, st.lang), 3) : null;
+            const qr = App.qr && App.qr.svg ? App.qr.svg(keyUrl(board, st.first), 3) : null;
             body.replaceChildren(
               keyGrid(board, st.rev), legend(),
               ...(qr ? [h('div', { class: 'ws-qr' }, h('div', { class: 'qr-box', html: qr }), h('span', null, T('Handlers can scan this to keep the key on their own phone for this round.', 'Contactpersonen kunnen dit scannen om de sleutel deze ronde op hun eigen telefoon te hebben.')))] : []),
@@ -686,6 +657,16 @@
               h('button', { class: 'btn primary', onclick: reveal }, T('Show key', 'Sleutel tonen'))));
           return body;
         }, { wide: true });
+      }
+
+      /** Optional: the handlers scan a QR code to keep the key on their own phone. The shared screen shows only the code. */
+      function showQr() {
+        App.modal((close) => [
+          h('h2', null, T('Key on your phone', 'Sleutel op je telefoon')),
+          h('p', { class: 'sub' }, T('Optional. Handlers scan this code with their own phone and have the key there for this round, so nobody has to look at the key on this screen.', 'Hoeft niet. Contactpersonen scannen deze code met hun eigen telefoon en hebben de sleutel daar voor deze ronde, zodat niemand op dit scherm naar de sleutel hoeft te kijken.')),
+          h('div', { class: 'ws-qr' }, h('div', { class: 'qr-box', html: App.qr.svg(keyUrl(board, st.first), 3) }),
+            h('span', null, T('This screen does not show the key. Turned cards show here, on the shared screen.', 'Dit scherm toont de sleutel niet. Omgedraaide kaarten zie je hier, op het gedeelde scherm.'))),
+          h('div', { class: 'actions' }, h('button', { class: 'btn primary', onclick: close }, T('Done', 'Klaar')))]);
       }
 
       /* ---------- duo on two devices (Nearby / Online), co-op ----------
@@ -708,9 +689,9 @@
         const roundSeed = (r) => (ctx.seed + Math.imul(r, 0x9E3779B1)) >>> 0;
 
         function newState() {
-          // g: hint giver (0 host, 1 guest) · p: phase clue | guess | sd (sudden death) | over · w/n: hint · k: turns used
+          // g: hint giver (0 host, 1 guest) · p: phase clue | guess | sd (sudden death) | over · w: hint word · k: turns used
           // f: found agents (bitmask) · b: bystander marks per key · e: end ('win' | 'traitor' | 'sd') · x/xk: last tap and the key it was checked on · c: taps
-          return { L: lang, g: 0, p: 'clue', w: '', n: 0, k: 0, f: 0, b: [0, 0], e: null, x: -1, xk: 0, c: 0, run: 0, best: 0 };
+          return { L: lang, g: 0, p: 'clue', w: '', k: 0, f: 0, b: [0, 0], e: null, x: -1, xk: 0, c: 0, run: 0, best: 0 };
         }
         function build(L) {
           if (dboard && dboard.L === L && dboard.r === round) return;
@@ -723,9 +704,9 @@
         function apply(who, m) {
           if (!s || s.p === 'over') return;
           if (m.t === 'clue' && s.p === 'clue' && who === s.g) {
-            const w = String(m.w || '').trim().slice(0, 24), n = Math.max(UNL, Math.min(9, m.n | 0));
+            const w = String(m.w || '').trim().slice(0, 24);
             if (!w || /\s/.test(w)) return;
-            Object.assign(s, { p: 'guess', w, n, k: s.k + 1, run: 0 });
+            Object.assign(s, { p: 'guess', w, k: s.k + 1, run: 0 });
           } else if (m.t === 'tap' && s.p === 'guess' && who !== s.g) {
             // a guess is checked on the hint giver's key; no limit while they are agents
             const i = m.i | 0, key = dboard.keys[s.g];
@@ -749,7 +730,7 @@
           publish();
         }
         function nextTurn() {
-          Object.assign(s, { w: '', n: 0, run: 0 });
+          Object.assign(s, { w: '', run: 0 });
           if (s.k >= TURNS) { s.p = 'sd'; return; }
           const n = 1 - s.g;
           s.g = left(s, n) ? n : s.g;
@@ -795,7 +776,7 @@
             panel.replaceChildren(h('p', { class: 'ws-turn' }, s.e === 'win' ? T('All agents found!', 'Alle agenten gevonden!') : s.e === 'traitor' ? T('A traitor was revealed.', 'Er is een verrader onthuld.') : T('A bystander in sudden death.', 'Een omstander in de sudden death.')));
             return finishD();
           }
-          const hint = () => h('div', { class: 'ws-hint' }, h('span', null, s.w), h('b', null, numText(s.n)));
+          const hint = () => h('div', { class: 'ws-hint' }, h('span', null, s.w));
           const selTxt = () => h('p', null, dsel >= 0 ? T('Tap "' + dboard.words[dsel] + '" again to reveal it.', 'Tik nog eens op "' + dboard.words[dsel] + '" om het om te draaien.') : T('Tap a word twice to reveal it.', 'Tik twee keer op een woord om het om te draaien.'));
           if (sd) {
             panel.replaceChildren(h('p', { class: 'ws-turn' }, T('Sudden death', 'Sudden death')),
@@ -803,16 +784,16 @@
                 ? [h('p', null, T('No more hints. Tap words you think are agents of ' + opp + '. One wrong word and you both lose.', 'Geen hints meer. Tik woorden aan die volgens jou agenten van ' + opp + ' zijn. Eén fout woord en jullie verliezen allebei.')), selTxt()]
                 : [h('p', null, T('All agents of ' + opp + ' are found: ' + opp + ' guesses the rest.', 'Alle agenten van ' + opp + ' zijn gevonden: ' + opp + ' raadt de rest.'))]));
           } else if (s.p === 'clue' && giving) {
-            const inp = h('input', { class: 'ws-input', type: 'text', maxlength: '24', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: T('One hint word', 'Eén hintwoord'), 'aria-label': T('Hint word', 'Hintwoord') });
-            const send = (n) => {
+            const inp = h('input', { class: 'ws-input', type: 'text', maxlength: '24', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: T('One hint word', 'Eén hintwoord'), 'aria-label': T('Hint word', 'Hintwoord'), onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); send(); } } });
+            const send = () => {
               const w = inp.value.trim();
               if (!w || /\s/.test(w)) { App.toast(T('Type one word', 'Typ één woord')); return inp.focus(); }
               if (dboard.words.some((x, i) => !bit(s.f, i) && mkwKey(x) === mkwKey(w))) { App.toast(T('That word is on the board', 'Dat woord ligt op het bord')); return inp.focus(); }
-              ctx.sfx.tap(); act({ t: 'clue', w, n });
+              ctx.sfx.tap(); act({ t: 'clue', w });
             };
             panel.replaceChildren(h('p', { class: 'ws-turn' }, T('Your hint', 'Jouw hint')),
-              h('p', null, T('Look at your green edges, type one word and pick how many words it fits.', 'Kijk naar je groene randen, typ één woord en kies op hoeveel woorden het past.')), inp,
-              h('div', { class: 'ws-nums' }, NUMS.map((n) => h('button', { type: 'button', 'data-n': String(n), 'aria-label': n === UNL ? T('Unlimited', 'Onbeperkt') : T('Hint for ' + n, 'Hint voor ' + n), onclick: () => send(n) }, numText(n)))));
+              h('p', null, T('Look at your green edges and type one hint word for your partner.', 'Kijk naar je groene randen en typ één hintwoord voor je partner.')),
+              h('div', { class: 'ws-send' }, inp, ctx.btn(T('Give hint', 'Hint geven'), send, 'primary')));
           } else if (s.p === 'clue') panel.replaceChildren(h('p', { class: 'ws-turn' }, opp + T(' gives a hint', ' geeft een hint')), h('p', null, T('Waiting for the hint from ' + opp + '…', 'Wachten op de hint van ' + opp + '…')));
           else if (giving) panel.replaceChildren(h('p', { class: 'ws-turn' }, T('Your hint', 'Jouw hint')), hint(), h('p', null, opp + T(' is guessing.', ' raadt nu.')));
           else panel.replaceChildren(h('p', { class: 'ws-turn' }, T('Hint from ', 'Hint van ') + opp), hint(),
@@ -875,8 +856,14 @@
       }
 
       /* ---------- go: resume a saved round (solo), pick teams (together) or start ---------- */
-      const km = /^#\/word-spies\/key\/([0-9a-z]{1,7})\.(en|nl)$/.exec(location.hash);
-      if (km) return keyPage(parseInt(km[1], 36), km[2]);
+      if (/^#\/word-spies\/key\//.test(location.hash)) {
+        const link = readKeyLink(location.hash);
+        if (link) return keyPage(link.board, link.first);
+        const km = /^#\/word-spies\/key\/([0-9a-z]{1,7})\.(en|nl)$/.exec(location.hash);
+        if (km) { const seed = parseInt(km[1], 36), first = firstOf(seed); return keyPage(makeBoard(seed, km[2], null, null, first), first); }
+        root.append(ctx.placeholder({ big: true, alert: true, art: 'x', text: T('This key link is damaged.', 'Deze sleutellink is beschadigd.') }));
+        return;
+      }
       const net = ctx.net && (ctx.mode === 'nearby' || ctx.mode === 'online') ? ctx.net : null;
       if (net) return duo(net);
       const saved = !local && ctx.load();
