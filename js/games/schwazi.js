@@ -9,14 +9,6 @@
   const TEAM_NAME = ['A', 'B', 'C', 'D'];
   const WAIT = 1200; // fingers must be still in number for this long before the countdown
   const COUNT = 2400; // countdown length
-  const MODES = () => [['pick', T('Pick', 'Kiezen')], ['teams', 'Teams'], ['order', T('Order', 'Volgorde')]];
-  const PICKS = () => [[1, T('1 person', '1 persoon')], [2, T('2 people', '2 mensen')], [3, T('3 people', '3 mensen')]];
-  const TEAMS = () => [[2, T('2 teams', '2 teams')], [3, T('3 teams', '3 teams')], [4, T('4 teams', '4 teams')]];
-  const labelOf = (list, v) => (list.find((x) => x[0] === v) || list[0])[1];
-  /** What Schwazi does, in a few words: "Pick · 1 person", "Teams · 3 teams", "Order". */
-  const summary = (mode, n, teams) => mode === 'pick' ? labelOf(MODES(), 'pick') + ' · ' + labelOf(PICKS(), n)
-    : mode === 'teams' ? labelOf(TEAMS(), teams) : labelOf(MODES(), 'order');
-  let wizardNext = false; // the button above the arena asked for the wizard: the next mount shows it
   const secs = (v) => { const t = String(Math.round(v / 100) / 10); return T(t + ' s', t.replace('.', ',') + ' s'); };
   /* docs/game-contract.md. The waits are feel settings (under the gear): they never change who gets picked, the shuffle is
      drawn the same. The roulette values are for the Sandbox; ctx.rand(4) is still drawn, so the picks stay the same too. */
@@ -55,7 +47,6 @@
   .sz-flood.on { transform: scale(var(--s)); }
   .sz-arena.flooded .sz-status { background: var(--p-paper); color: var(--ill-ink); }
   .sz-arena.flooded .sz-count { display: none; }
-  .sz-setup { width: 100%; max-width: 560px; margin: 0 auto; }
   .sz-keys { font-size: 12px; color: var(--muted); text-align: center; }
   @media (pointer: coarse) { .sz-keys { display: none; } }
   @keyframes sz-pulse { from { transform: scale(.8); opacity: .7; } to { transform: scale(1.35); opacity: 0; } }
@@ -68,7 +59,7 @@
   App.register({
     id: 'schwazi',
     by: 'IAMichan', added: '2026-12-07',
-    changes: [{ by: 'IAMichan', date: '2026-12-09', what: T('Set how long it waits and counts down under the gear, and play with the roulette in the Sandbox.', 'Stel onder het tandwiel in hoe lang het wacht en aftelt, en speel met de roulette in de zandbak.') }, { by: 'IAMichan', date: '2026-12-12', what: T('Enter decides right away during the countdown.', 'Enter beslist meteen tijdens het aftellen.') }, { by: 'IAMichan', date: '2026-12-16', what: T('The first time, a short wizard asks whether to pick, make teams or decide the order; the button above the arena opens it again.', 'De eerste keer vraagt een korte wizard of je wilt kiezen, teams maken of de volgorde bepalen; de knop boven het speelveld opent hem opnieuw.') }],
+    changes: [{ by: 'IAMichan', date: '2026-12-09', what: T('Set how long it waits and counts down under the gear, and play with the roulette in the Sandbox.', 'Stel onder het tandwiel in hoe lang het wacht en aftelt, en speel met de roulette in de zandbak.') }, { by: 'IAMichan', date: '2026-12-12', what: T('Enter decides right away during the countdown.', 'Enter beslist meteen tijdens het aftellen.') }],
     tune: TUNE,
     name: 'Schwazi',
     cat: 'arcade',
@@ -110,22 +101,15 @@
 
     mount(root, ctx) {
       const { h } = ctx;
-      /* What Schwazi does (pick, teams or order) is the point of the game, so the first time it asks in a short wizard.
-         After that it opens straight on the arena, with one small button that shows the choice and opens the wizard
-         again. The same choices are also behind the gear, like every game's settings. */
-      const free = !ctx.locked && !ctx.sandbox;
-      if (free && (wizardNext || !ctx.setting('wizard:setup', false))) { wizardNext = false; return setup(); }
       const mode = ctx.option('mode', 'pick');
       const pickN = ctx.option('n', 1);
       const teams = ctx.option('teams', 2);
       const need = mode === 'pick' ? pickN + 1 : mode === 'teams' ? teams : 2;
 
       const row = h('div', { class: 'g-row' },
-        free ? h('button', { type: 'button', class: 'btn sm sz-mode', onclick: () => { wizardNext = true; ctx.restart(); } },
-          ctx.icon('pencil'), summary(mode, pickN, teams)) : null,
-        ctx.optionSeg('mode', MODES(), 'pick'),
-        mode === 'pick' ? ctx.optionSeg('n', PICKS(), 1) : null,
-        mode === 'teams' ? ctx.optionSeg('teams', TEAMS(), 2) : null);
+        ctx.optionSeg('mode', [['pick', T('Pick', 'Kiezen')], ['teams', 'Teams'], ['order', T('Order', 'Volgorde')]], 'pick'),
+        mode === 'pick' ? ctx.optionSeg('n', [[1, T('1 person', '1 persoon')], [2, T('2 people', '2 mensen')], [3, T('3 people', '3 mensen')]], 1) : null,
+        mode === 'teams' ? ctx.optionSeg('teams', [[2, T('2 teams', '2 teams')], [3, T('3 teams', '3 teams')], [4, T('4 teams', '4 teams')]], 2) : null);
 
       const status = h('div', { class: 'sz-status', 'aria-live': 'polite' });
       const count = h('div', { class: 'sz-count' });
@@ -339,40 +323,6 @@
       });
 
       changed();
-
-      /** The wizard: what Schwazi does, then how many. Start saves it and opens the arena. */
-      function setup() {
-        const pick = (k, list, d) => { const v = ctx.setting(k, d); return list.some((x) => x[0] === v) ? v : d; };
-        const mode = () => pick('mode', MODES(), 'pick');
-        const n = () => pick('n', PICKS(), 1);
-        const t = () => pick('teams', TEAMS(), 2);
-        const MODE_INFO = {
-          pick: T('Picks one or more people: who starts, who does the dishes.', 'Kiest een of meer mensen: wie begint, wie wast af.'),
-          teams: T('Splits everyone into fair teams.', 'Verdeelt iedereen over eerlijke teams.'),
-          order: T('Gives everyone a number, from first to last.', 'Geeft iedereen een nummer, van eerste tot laatste.'),
-        };
-        const wiz = ctx.wizard({
-          steps: [
-            { label: T('What', 'Wat'),
-              title: T('What should Schwazi do?', 'Wat moet Schwazi doen?'),
-              body: () => ctx.cards(MODES().map(([v, l]) => [v, l, MODE_INFO[v]]), mode(), (v) => ctx.setSetting('mode', v), T('What', 'Wat')),
-              summary: () => MODES().find((x) => x[0] === mode())[1] },
-            { label: T('How many', 'Hoeveel'),
-              title: T('How many?', 'Hoeveel?'),
-              hint: () => ({ pick: T('How many people should Schwazi pick?', 'Hoeveel mensen moet Schwazi kiezen?'), teams: T('Into how many teams?', 'Over hoeveel teams?'),
-                order: T('Nothing to choose here: everyone gets a number.', 'Hier valt niets te kiezen: iedereen krijgt een nummer.') })[mode()],
-              body: () => {
-                const m = mode();
-                if (m === 'pick') return ctx.cards(PICKS(), n(), (v) => ctx.setSetting('n', v), T('How many', 'Hoeveel'));
-                if (m === 'teams') return ctx.cards(TEAMS(), t(), (v) => ctx.setSetting('teams', v), T('How many', 'Hoeveel'));
-                return h('span');
-              },
-              summary: () => summary(mode(), n(), t()) },
-          ],
-          done: { label: T('Play', 'Spelen'), icon: 'play', onClick: () => { ctx.setSetting('wizard:setup', true); ctx.clearSave(); ctx.restart(); } },
-        });
-        root.appendChild(h('div', { class: 'sz-setup' }, wiz));
-      }
     },
   });
 })(window.App);
