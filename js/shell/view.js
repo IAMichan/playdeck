@@ -97,10 +97,15 @@
     // the Sandbox panel sits beside the game (wide screens) or docked at the bottom (phones), never above it
     if (session.sandbox) { main.classList.add('has-sandbox'); main.appendChild(S.sandboxPanel(game, ctx)); }
     // reactions, spectators and the room menu for games played over Nearby and Online (js/core/social.js)
-    if (App.social && (session.mode === 'nearby' || session.mode === 'online') && (session.room || session.net)) {
-      const sx = App.social.bar(session.room || session.net, { scope: stage, opponent: session.opponent, host: session.host, big: session.big });
-      stage.appendChild(sx.el);
-      ctx.cleanup(sx.destroy);
+    if ((session.mode === 'nearby' || session.mode === 'online') && (session.room || session.net)) {
+      const mountSocial = () => {
+        if (gone || !App.social || !stage.isConnected) return;
+        const sx = App.social.bar(session.room || session.net, { scope: stage, opponent: session.opponent, host: session.host, big: session.big });
+        stage.appendChild(sx.el);
+        ctx.cleanup(sx.destroy);
+      };
+      if (App.social) mountSocial();
+      else App.loadScript('js/core/social.js').then(mountSocial, () => {});
     }
     if (session.mode === 'duel' && session.duel) { const gh = S.ghostHud(game, session.duel, ctx); if (gh) stage.appendChild(gh); }
     else if (App.levels.has(game) && session.mode !== 'custom' && session.mode !== 'replay' && !session.sandbox) { if (session.mode !== 'level') stage.appendChild(S.levelBar(game, session)); } // level mode has its bar above
@@ -118,6 +123,8 @@
     }
     window.scrollTo(0, 0);
     if (!S.fullscreenBtn) addDisplayButtons(root);
+    if (S.fitStage) S.fitStage();
+    else App.loadScript('js/shell/fit.js').catch(() => {});
     if ((game.help || game.tutorial) && !store.get('seen:' + game.id) && !session.tutorial && session.mode !== 'replay') {
       store.set('seen:' + game.id, true);
       // a game with a tutorial offers it (js/shell/tutorial.js); otherwise the rules
@@ -220,13 +227,27 @@
   /** The settings live behind the gear: hide their rows in the game, also when a game (re)draws them later. */
   function trackOptions(stage, ctx) {
     stage.classList.add('opts-in-menu');
+    let queued = false;
     const scan = () => {
+      queued = false;
       const rows = optionRows(stage), choices = optionChoices(stage);
       rows.forEach((r) => r.classList.add('opt-row'));
       choices.forEach((c) => c.classList.add('opt-row'));
       stage.classList.toggle('has-opts', choices.length > 0);
     };
-    const mo = new MutationObserver(scan);
+    const hasOpt = (nodes) => {
+      for (const n of nodes) {
+        if (n.nodeType !== 1) continue;
+        if (n.classList.contains('choice') || n.classList.contains('g-row') || (n.firstElementChild && n.querySelector('.choice'))) return true;
+      }
+      return false;
+    };
+    const mo = new MutationObserver((records) => {
+      if (queued) return;
+      for (const r of records) {
+        if (hasOpt(r.addedNodes) || hasOpt(r.removedNodes)) { queued = true; queueMicrotask(scan); return; }
+      }
+    });
     mo.observe(stage, { childList: true, subtree: true });
     ctx.cleanup(() => mo.disconnect());
     queueMicrotask(scan);

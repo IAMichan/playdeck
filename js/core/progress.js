@@ -100,14 +100,19 @@
     }
     return list;
   }
+  let achCache = null, achKey = '';
   function allAchievements() {
+    const key = [App.games.length, App._regVer || 0, App.lang, App.events ? 1 : 0, App.collection ? 1 : 0].join(':');
+    if (achCache && achKey === key) return achCache;
     const extra = [];
     App.games.forEach((g) => {
       autoAchievements(g).forEach((a) => extra.push(Object.assign({ game: g.id }, a, { id: g.id + ':' + a.id })));
       (g.achievements || []).forEach((a) => extra.push(Object.assign({ icon: 'star', game: g.id }, a, { id: g.id + ':' + a.id })));
     });
     // weekly event and season badges (js/core/events.js), collecting stickers (js/core/collection.js)
-    return ACH.concat(App.events ? App.events.achievements() : [], App.collection ? App.collection.achievements() : [], extra);
+    achKey = key;
+    achCache = ACH.concat(App.events ? App.events.achievements() : [], App.collection ? App.collection.achievements() : [], extra);
+    return achCache;
   }
 
   /* ---------- stats ---------- */

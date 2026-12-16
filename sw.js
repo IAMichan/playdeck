@@ -27,7 +27,7 @@ const SHELL = [
   'js/core/modal.js', 'js/core/profile.js', 'js/core/avatars.js', 'js/core/progress.js', 'js/core/events.js', 'js/core/history.js', 'js/core/levels.js', 'js/core/duel.js', 'js/core/sharecard.js', 'js/core/input.js', 'js/core/context.js', 'js/core/harness.js', 'js/core/tutorial.js', 'js/core/turnbased.js',
   'js/core/qr.js', 'js/core/net.js', 'js/core/online.js', 'js/core/room.js', 'js/core/social.js', 'js/core/creator.js', 'js/core/backup.js', 'js/core/loader.js', 'js/core/cloud.js', 'js/core/realtime.js',
   'js/vendor/qrcode.js', 'js/vendor/jsqr.js',
-  'js/games/registry.js', 'js/games/meta.js', 'js/games/meta-en.js', 'js/games/meta-nl.js', 'js/games/meta-extra.js',
+  'js/games/registry.js', 'js/games/meta-en.js', 'js/games/meta-nl.js', 'js/games/meta-extra.js',
   'js/shell/state.js', 'js/shell/gameart.js', 'js/shell/uiart.js', 'js/shell/chrome.js', 'js/shell/lazy.js', 'js/shell/nav.js', 'js/shell/home.js', 'js/shell/view.js', 'js/shell/tutorial.js', 'js/shell/assist.js', 'js/shell/controls.js', 'js/shell/results.js',
   'js/shell/screens.js', 'js/shell/event.js', 'js/shell/stats.js', 'js/shell/levels.js', 'js/shell/party.js', 'js/shell/lobby.js', 'js/shell/tv.js', 'js/shell/turns.js', 'js/shell/settings.js', 'js/shell/backup.js', 'js/shell/backup-ui.js', 'js/shell/display-settings.js', 'js/shell/credits.js', 'js/shell/make.js', 'js/shell/login.js', 'js/shell/welcome.js', 'js/shell/main.js',
   'js/builder/api.js', 'js/builder/studio.js', // Build with AI: loaded on demand, cached for offline playing

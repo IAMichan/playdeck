@@ -15,9 +15,9 @@
      language, outside "playdeck:" so it isn't synced: records change only while the game itself runs. */
   const BEST = 'playdeck-cache:best';
   let bestCache = null, bestDirty = false;
-  function bestLabel(g) {
+  function bestLabel(g, profileId) {
     if (!bestCache) { try { bestCache = JSON.parse(localStorage.getItem(BEST)) || {}; } catch (e) { bestCache = {}; } }
-    const k = App.profile.active().id + ':' + App.lang + ':' + g.id;
+    const k = (profileId || App.profile.active().id) + ':' + App.lang + ':' + g.id;
     if (!App.loaded(g)) return bestCache[k] || null;
     const best = g.bestLabel ? safe(() => g.bestLabel(App.records(g.id))) : null;
     if ((bestCache[k] || null) !== best) {
@@ -27,9 +27,9 @@
     return best;
   }
 
-  function card(g, i, meta) {
-    const fav = S.favs.has(g.id);
-    const best = bestLabel(g);
+  function card(g, i, meta, favSet, profileId) {
+    const fav = favSet ? favSet.has(g.id) : S.favs.has(g.id);
+    const best = bestLabel(g, profileId);
     const m = meta[g.id];
     const favBtn = h('button', { class: 'fav' + (fav ? ' on' : ''), 'aria-label': fav ? T('Remove from favourites', 'Verwijder uit favorieten') : T('Add to favourites', 'Voeg toe aan favorieten'),
       onclick: (e) => { e.stopPropagation(); S.favs.toggle(g.id); S.render(); } }, icon(fav ? 'starFill' : 'star'));
@@ -71,17 +71,24 @@
   const catTag = S.catTag;
   function safe(fn) { try { return fn(); } catch (e) { return null; } }
 
-  function matches(g, favs) {
-    const q = query.trim().toLowerCase();
-    if (filter === 'favs' && !favs.includes(g.id)) return false;
+  function searchKey(g) {
+    if (g._sqLang !== App.lang || g._sq == null) {
+      g._sqLang = App.lang;
+      g._sq = (g.name + ' ' + g.desc + ' ' + g.cat + ' ' + App.catLabel(g.cat) + ' ' + (g.tags || '')).toLowerCase();
+    }
+    return g._sq;
+  }
+
+  function matches(g, favSet, q) {
+    if (filter === 'favs' && !favSet.has(g.id)) return false;
     if (filter === 'party' && !isParty(g)) return false;
     if (filter === 'liked' && !voted(g)) return false;
     if (App.CATS[filter] && g.cat !== filter) return false;
-    return !q || (g.name + ' ' + g.desc + ' ' + g.cat + ' ' + App.catLabel(g.cat) + ' ' + (g.tags || '')).toLowerCase().includes(q);
+    return !q || searchKey(g).includes(q);
   }
 
   /** 'You might like this too': the pick and how it learns are in js/shell/suggest.js. */
-  function suggestCard(pick) {
+  function suggestCard(pick, meta) {
     const g = pick.game;
     // the game's own illustration only when its file is already in: the home screen loads no game files for it
     const art = h('div', { class: 'f-art', style: { '--f-c': `var(--c-${g.cat})` } }, (App.loaded(g) && typeof g.preview === 'function' && safe(g.preview)) || S.gameIcon(g));
@@ -90,7 +97,7 @@
         h('small', { class: 'f-kicker' }, pick.because ? T('You might like this too', 'Misschien vind je deze ook leuk') : T('Try this one', 'Probeer deze eens')),
         h('div', { class: 'f-tags' },
           catTag(g.cat),
-          badge(g)),
+          badge(g, meta)),
         h('h3', null, g.name),
         h('p', null, g.desc),
         pick.because ? h('small', { class: 'f-why' }, T(`Because you played ${pick.because.name}`, `Omdat je ${pick.because.name} speelde`)) : null,
@@ -99,9 +106,9 @@
   }
 
   /** A game as an illustrated tile with its name, for the shelves. */
-  const tile = (g, sub) => h('button', { class: 'tile', dataset: { warm: g.id }, onclick: () => S.go('#/' + g.id) },
+  const tile = (g, sub, meta) => h('button', { class: 'tile', dataset: { warm: g.id }, onclick: () => S.go('#/' + g.id) },
     S.gameIcon(g), h('b', null, g.name), sub ? h('small', null, sub) : null,
-    badge(g));
+    badge(g, meta));
   /** Heading of a home section, with an optional link or button on the right. */
   const head = (title, side) => h('div', { class: 'section-h' }, h('h2', null, title), side || null);
   const more = (label, onclick) => h('button', { class: 'linkish more', onclick }, label, icon('arrowR'));
@@ -175,14 +182,14 @@
 
   /** One shelf per category (favourites first): sideways on phones, a wrapping grid on wide screens.
       Scales with the number of games without the home screen growing into one endless list. */
-  function shelves(games, favs, pick) {
+  function shelves(games, favs, pick, meta) {
     const rows = [];
     const fav = games.filter((g) => favs.includes(g.id));
     if (fav.length) rows.push(['favs', T('Favourites', 'Favorieten'), 'var(--hi)', fav]);
     const order = shelfOrder(games);
     Object.keys(App.CATS).forEach((c) => { const list = games.filter((g) => g.cat === c).sort((a, b) => order[a.id] - order[b.id]); if (list.length) rows.push([c, App.catLabel(c), App.CATS[c].color, list]); });
     return h('div', { class: 'shelves' }, rows.map(([key, label, color, list]) => {
-      const row = h('div', { class: 'shelf-row' }, list.slice(0, SHELF_MAX).map((g) => tile(g)));
+      const row = h('div', { class: 'shelf-row' }, list.slice(0, SHELF_MAX).map((g) => tile(g, null, meta)));
       return h('section', { class: 'shelf', 'aria-label': label },
         h('div', { class: 'shelf-h' }, h('h3', null, h('i', { class: 'sw', style: { background: color } }), label),
           h('div', { class: 'shelf-side' }, scrollButtons(row), more(T(`All ${list.length}`, `Alle ${list.length}`), () => pick(key)))),
@@ -314,14 +321,16 @@
     const next = h('button', { 'aria-label': T('Scroll on', 'Verder scrollen'), onclick: () => go(1) }, icon('back'));
     // writes only on a change: a write between two shelves' reads forces a layout per shelf
     const set = (b, v) => { if (b.disabled !== v) b.disabled = v; };
-    const sync = () => { const l = row.scrollLeft, w = row.clientWidth, sw = row.scrollWidth; set(prev, l < 4); set(next, l + w > sw - 4); };
+    let raf = 0;
+    const sync = () => { raf = 0; const l = row.scrollLeft, w = row.clientWidth, sw = row.scrollWidth; set(prev, l < 4); set(next, l + w > sw - 4); };
+    const syncRaf = () => { if (!raf) raf = requestAnimationFrame(sync); };
     prev.disabled = true; // every row starts at the left
-    row.addEventListener('scroll', sync, { passive: true });
+    row.addEventListener('scroll', syncRaf, { passive: true });
     // off screen a row is not laid out (css/toy.css content-visibility)
-    row.addEventListener('contentvisibilityautostatechange', (e) => { if (!e.skipped) sync(); });
+    row.addEventListener('contentvisibilityautostatechange', (e) => { if (!e.skipped) syncRaf(); });
     // fires once on observe(); the buttons change in the next frame, not inside the observer (a "ResizeObserver loop")
-    if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(sync)).observe(row);
-    else requestAnimationFrame(sync);
+    if (window.ResizeObserver) new ResizeObserver(syncRaf).observe(row);
+    else syncRaf();
     return h('span', { class: 'shelf-nav', onpointerenter: sync }, prev, next);
   }
 
@@ -389,65 +398,117 @@
   }
 
   S.renderHome = function () {
-    const games = App.games, meta = S.meta.all(), favs = S.favs.all();
-    const counts = { all: games.length, favs: favs.length };
-    games.forEach((g) => (counts[g.cat] = (counts[g.cat] || 0) + 1));
-    counts.party = games.filter(isParty).length;
-    counts.liked = likedGames(games).length;
+    const games = App.games, meta = S.meta.all(), favs = S.favs.all(), favSet = new Set(favs);
+    const profileId = App.profile.active().id;
+    const counts = { all: games.length, favs: favs.length, party: 0, liked: 0 };
+    for (const g of games) {
+      counts[g.cat] = (counts[g.cat] || 0) + 1;
+      if (isParty(g)) counts.party++;
+      if (voted(g)) counts.liked++;
+    }
     const cats = ['all', ...(favs.length ? ['favs'] : []), ...(counts.party ? ['party'] : []), ...(counts.liked >= 3 ? ['liked'] : []), ...Object.keys(App.CATS).filter((c) => counts[c])];
     if (!cats.includes(filter)) filter = 'all';
+
+    // Browsing: shelves per category. Searching or a category picked: the card grid with favourites and records.
+    // Shelves and cards are created lazily and cached for this render, so typing and switching categories stay instant.
+    const gridEl = h('div', { class: 'grid' });
+    const shelfHost = h('div', { class: 'shelves-host' });
+    const cardCache = new Map();
+    let shelfBuilt = false;
+    let firstMatchId = null;
+    // while searching: how many games match, read out by screen readers as you type
+    const countEl = h('p', { class: 'search-count', 'aria-live': 'polite' });
+    const extras = [];
+    const extra = (node) => (node && extras.push(node), node);
+    const showExtras = !query && filter === 'all';
+    let extrasHidden = !showExtras;
+    const chipBtns = new Map();
+    const surpriseBtn = h('button', { class: 'btn sm surprise', onclick: surpriseRoll, title: T(`A random game, +${App.progress.SURPRISE_XP} XP bonus`, `Een willekeurig spel, +${App.progress.SURPRISE_XP} XP bonus`) }, S.art('dice', 'sb-art'), T('Surprise me', 'Verras me'));
+    const sectionH = h('div', { class: 'section-h' + (filter === 'all' ? '' : ' filtered-h') });
+    function syncSectionH() {
+      sectionH.classList.toggle('filtered-h', filter !== 'all');
+      const titleNode = filter === 'all'
+        ? h('h2', null, T('All games', 'Alle spellen'))
+        : h('div', { class: 'filtered-title' },
+          h('button', { class: 'btn sm back-all', onclick: () => S.homeReset() }, icon('back'), T('All games', 'Alle spellen')),
+          h('h2', null, chipLabel(filter)));
+      sectionH.replaceChildren(titleNode, surpriseBtn);
+    }
+    syncSectionH();
+
     const setFilter = (c) => {
+      const prev = filter;
       filter = c;
-      S.render();
+      // Opened directly into a category (S.showCategory): extras weren't built yet, so redraw once when returning to All
+      if (c === 'all' && !showExtras && !query.trim()) {
+        S.render();
+        window.scrollTo({ top: 0 });
+        return;
+      }
+      if (prev !== c) {
+        const oldBtn = chipBtns.get(prev), newBtn = chipBtns.get(c);
+        if (oldBtn) oldBtn.classList.remove('active');
+        if (newBtn) newBtn.classList.add('active');
+        syncSectionH();
+      }
+      const hide = !!query.trim() || filter !== 'all';
+      if (hide !== extrasHidden) { extrasHidden = hide; extras.forEach((el) => (el.hidden = hide)); }
+      fill();
       if (c === 'all') { window.scrollTo({ top: 0 }); return; }
       // the category title with its back button at the top, the games right under it
-      const top = document.querySelector('.home .filtered-h');
-      if (top) top.scrollIntoView({ block: 'start' });
+      sectionH.scrollIntoView({ block: 'start' });
       // the picked chip in view: on a phone it can sit far to the right in the row
-      const on = document.querySelector('.home .chip.active');
+      const on = chipBtns.get(c);
       if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
     };
     /** Back to the full home screen (no category, no search). True when there was something to undo. */
     S.homeReset = () => {
       if (filter === 'all' && !query) return false;
       query = '';
+      input.value = '';
+      searchEl.classList.remove('has-q');
       setFilter('all');
       return true;
     };
 
-    // Browsing: shelves per category. Searching or a category picked: the card grid with favourites and records.
-    // Shelves are only constructed when actually visible, avoiding 100+ DOM nodes and ResizeObservers when filtered.
-    const gridEl = h('div', { class: 'grid' });
-    const shelfHost = h('div', { class: 'shelves-host' });
-    let shelfBuilt = false;
-    let firstMatchId = null;
-    // while searching: how many games match, read out by screen readers as you type
-    const countEl = h('p', { class: 'search-count', 'aria-live': 'polite' });
+    const getCard = (g, i) => {
+      let el = cardCache.get(g.id);
+      if (!el) { el = card(g, i, meta, favSet, profileId); cardCache.set(g.id, el); }
+      return el;
+    };
     const fill = () => {
-      const browsing = !query.trim() && filter === 'all';
+      const q = query.trim(), ql = q.toLowerCase();
+      const browsing = !q && filter === 'all';
       if (browsing && !shelfBuilt) {
         shelfBuilt = true;
-        shelfHost.appendChild(shelves(games, favs, setFilter));
+        shelfHost.appendChild(shelves(games, favs, setFilter, meta));
       }
       shelfHost.hidden = !browsing;
       gridEl.hidden = browsing;
-      const q = query.trim();
       countEl.hidden = !q;
       if (browsing) { countEl.textContent = ''; firstMatchId = null; return; }
-      const list = filter === 'party' ? partyGames(games).filter((g) => matches(g, favs)) : filter === 'liked' ? likedGames(games).filter((g) => matches(g, favs)) : games.filter((g) => matches(g, favs));
+      const src = filter === 'party' ? partyGames(games) : filter === 'liked' ? likedGames(games) : games;
+      const list = src.filter((g) => matches(g, favSet, ql));
       const n = list.length;
       firstMatchId = n ? list[0].id : null;
       countEl.textContent = !q ? '' : n === 1 ? T(`1 game for "${q}"`, `1 spel voor "${q}"`) : T(`${n} games for "${q}"`, `${n} spellen voor "${q}"`);
-      // nothing found: a way on right there, not only advice
-      const none = S.placeholder({ big: true, art: 'search', color: '#3A78C9', title: T('No games found', 'Geen spellen gevonden'), text: T('Try another word, or look in another category.', 'Probeer een ander woord, of kijk in een andere categorie.'),
-        actions: [q ? h('button', { class: 'btn sm', onclick: () => setQuery('') }, icon('x'), T('Clear search', 'Zoekopdracht wissen')) : null,
-          h('button', { class: 'btn sm primary', onclick: surpriseRoll }, S.art('dice', 'sb-art'), T('Surprise me', 'Verras me'))] });
-      gridEl.replaceChildren(...(n ? list.map((g, i) => card(g, i, meta)) : [none]));
+      if (n) {
+        gridEl.replaceChildren(...list.map(getCard));
+      } else {
+        // nothing found: a way on right there, not only advice
+        const none = S.placeholder({ big: true, art: 'search', color: '#3A78C9', title: T('No games found', 'Geen spellen gevonden'), text: T('Try another word, or look in another category.', 'Probeer een ander woord, of kijk in een andere categorie.'),
+          actions: [q ? h('button', { class: 'btn sm', onclick: () => setQuery('') }, icon('x'), T('Clear search', 'Zoekopdracht wissen')) : null,
+            h('button', { class: 'btn sm primary', onclick: surpriseRoll }, S.art('dice', 'sb-art'), T('Surprise me', 'Verras me'))] });
+        gridEl.replaceChildren(none);
+      }
     };
 
-    const chips = h('div', { class: 'chips' }, cats.map((c) =>
-      h('button', { class: 'chip' + (filter === c ? ' active' : ''), style: App.CATS[c] ? { '--c': App.CATS[c].color } : null, onclick: () => { App.vibrate(6); setFilter(c); } },
-        App.CATS[c] ? h('span', { class: 'sw', style: { background: App.CATS[c].color } }) : c === 'party' ? h('span', { class: 'sw', style: { background: PARTY_COLOR } }) : c === 'liked' ? icon('thumbUp', 'chip-ic') : null, chipLabel(c), h('span', { class: 'n' }, counts[c] || 0))));
+    const chips = h('div', { class: 'chips' }, cats.map((c) => {
+      const b = h('button', { class: 'chip' + (filter === c ? ' active' : ''), style: App.CATS[c] ? { '--c': App.CATS[c].color } : null, onclick: () => { App.vibrate(6); setFilter(c); } },
+        App.CATS[c] ? h('span', { class: 'sw', style: { background: App.CATS[c].color } }) : c === 'party' ? h('span', { class: 'sw', style: { background: PARTY_COLOR } }) : c === 'liked' ? icon('thumbUp', 'chip-ic') : null, chipLabel(c), h('span', { class: 'n' }, counts[c] || 0));
+      chipBtns.set(c, b);
+      return b;
+    }));
 
     const recent = games.filter((g) => meta[g.id] && meta[g.id].last).sort((a, b) => meta[b.id].last - meta[a.id].last).slice(0, 10);
     const suggestion = S.suggest ? S.suggest.pick(games, meta) : null;
@@ -455,11 +516,6 @@
     if (App.lazy && !preloaded) { preloaded = true; App.preloadGames(recent.slice(0, 6).map((g) => g.id)); }
     const hr = new Date().getHours();
     const greet = hr < 6 ? T('Good night', 'Goedenacht') : hr < 12 ? T('Good morning', 'Goedemorgen') : hr < 18 ? T('Good afternoon', 'Goedemiddag') : T('Good evening', 'Goedenavond');
-    const showExtras = !query && filter === 'all';
-    // Sections above the search field. Hidden live while typing, so results show right under the field
-    // (on phones they otherwise land below the fold).
-    const extras = [];
-    const extra = (node) => (node && extras.push(node), node);
     const input = h('input', { type: 'search', placeholder: T(`Search ${games.length} games…`, `Zoek in ${games.length} spellen…`), value: query, 'aria-label': T('Search for a game', 'Zoek een spel'), enterkeyhint: 'search',
       oninput: () => applyQuery(true),
       // Escape clears what you typed (and keeps you in the field); Enter launches the top match when searching
@@ -475,10 +531,11 @@
     function applyQuery(scroll) {
       query = input.value;
       searchEl.classList.toggle('has-q', !!query);
-      fill();
       const hide = !!query.trim() || filter !== 'all';
-      extras.forEach((el) => (el.hidden = hide));
-      if (scroll && hide && matchMedia('(max-width: 720px)').matches) searchEl.scrollIntoView({ block: 'start' });
+      const enteredSearch = !extrasHidden && hide;
+      if (hide !== extrasHidden) { extrasHidden = hide; extras.forEach((el) => (el.hidden = hide)); }
+      fill();
+      if (scroll && enteredSearch && matchMedia('(max-width: 720px)').matches) requestAnimationFrame(() => searchEl.scrollIntoView({ block: 'start' }));
     }
     function setQuery(v) { input.value = v; applyQuery(false); input.focus({ preventScroll: true }); }
     fill();
@@ -499,17 +556,12 @@
           S.lotwCard ? S.lotwCard() : null, // level of the week from the gallery (js/shell/votes.js)
           S.makerCard ? S.makerCard() : null, // your creations were played (js/shell/grow.js)
           S.waitingAlerts(),
-          recent.length ? (() => { const row = h('div', { class: 'shelf-row' }, recent.map((g) => tile(g, bestLabel(g)))); return h('section', { class: 'recent-box' }, head(T('Continue playing', 'Verder spelen'), scrollButtons(row)), row); })() : null,
-          suggestion ? suggestCard(suggestion) : null))) : null, // you might like this too
+          recent.length ? (() => { const row = h('div', { class: 'shelf-row' }, recent.map((g) => tile(g, bestLabel(g, profileId), meta))); return h('section', { class: 'recent-box' }, head(T('Continue playing', 'Verder spelen'), scrollButtons(row)), row); })() : null,
+          suggestion ? suggestCard(suggestion, meta) : null))) : null, // you might like this too
       (() => { const my = showExtras && S.myGames && S.myGames.homeSection(); return my ? extra(my) : null; })(), // made with AI (js/shell/make.js)
       showExtras && S.packs ? extra(S.packs.homeSection()) : null,
       // a category picked: its name as the title, with the way back to every game right beside it
-      h('div', { class: 'section-h' + (filter === 'all' ? '' : ' filtered-h') },
-        filter === 'all' ? h('h2', null, T('All games', 'Alle spellen'))
-          : h('div', { class: 'filtered-title' },
-            h('button', { class: 'btn sm back-all', onclick: () => S.homeReset() }, icon('back'), T('All games', 'Alle spellen')),
-            h('h2', null, chipLabel(filter))),
-        h('button', { class: 'btn sm surprise', onclick: surpriseRoll, title: T(`A random game, +${App.progress.SURPRISE_XP} XP bonus`, `Een willekeurig spel, +${App.progress.SURPRISE_XP} XP bonus`) }, S.art('dice', 'sb-art'), T('Surprise me', 'Verras me'))),
+      sectionH,
       searchEl,
       chips,
       countEl,

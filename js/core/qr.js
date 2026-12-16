@@ -39,7 +39,6 @@
     }
     return lib;
   }
-  (self.requestIdleCallback || ((fn) => setTimeout(fn, 1500)))(() => ready(), { timeout: 5000 });
 
   function draw(text, cell) {
     if (typeof window.qrcode !== 'function') return null;

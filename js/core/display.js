@@ -77,6 +77,7 @@
     }
   }
   function patchSheet(sheet) {
+    if (!scaleText && !motionTouched) return;
     let rules;
     try { rules = sheet && sheet.cssRules; } catch { return; } // another origin: not ours
     if (rules) eachRule(rules, patchRule);

@@ -412,10 +412,10 @@ button.gr-member:hover { background: var(--surface-2); }
 .mode-banner.together > span:not(.ui-art) { flex: 1; min-width: 0; }
 .mode-banner.together svg { color: var(--c-board); }
 
-/* Illustrated game icons: the tile draws its own background and outline */
-.gi.art { padding: 0; background: none; border: 0; border-radius: 10px; overflow: visible; }
-.gi.art svg { width: 100%; height: 100%; stroke-width: initial; filter: drop-shadow(0 2px 0 var(--ill-shadow)); }
-[data-theme="dark"] .gi.art svg { filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .55)); }
+/* Illustrated game icons: the tile draws its own background and outline; box-shadow avoids SVG filter rasterization */
+.gi.art { padding: 0; background: none; border: 0; border-radius: 23%; overflow: visible; box-shadow: 0 2px 0 var(--ill-shadow); }
+[data-theme="dark"] .gi.art { box-shadow: 0 2px 0 rgba(0, 0, 0, .55); }
+.gi.art svg { width: 100%; height: 100%; stroke-width: initial; }
 .feature .f-art .gi.art { width: 120px; height: 120px; }
 
 /* ---------- Levels ---------- */
@@ -1105,3 +1105,8 @@ button.mk-row { cursor: pointer; }
 .bk-skel .bk-skel-l.short { width: 45%; }
 @keyframes bk-skel { to { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .bk-skel span { animation: none; } }
+
+/* Long lists off screen skip layout & paint until scrolled near the viewport. */
+.ach, .ach-row, .party-g { content-visibility: auto; contain-intrinsic-size: auto 64px; }
+.mk-card { content-visibility: auto; contain-intrinsic-size: auto 220px; }
+.cl-day { content-visibility: auto; contain-intrinsic-size: auto 120px; }

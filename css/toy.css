@@ -68,13 +68,15 @@
   --dots: radial-gradient(rgba(255, 255, 255, .05) 1.2px, transparent 1.4px);
 }
 
-body { background: var(--bg) var(--dots); background-size: 18px 18px; background-attachment: fixed; }
+body { background: var(--bg); }
+/* Fixed dot grid on its own GPU layer instead of background-attachment: fixed, which repaints the full viewport every scroll frame. */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--dots); background-size: 18px 18px; }
 h1, h2, h3, .brand, .btn, .chip, .seg button, .stat b, .lv-tile b, .lv-nums b, .fc, .room-code b, .card h3, .mode-tile b { font-family: var(--round); }
 
 /* ---------- illustrated icons ---------- */
 .ui-art { display: inline-block; flex: none; width: 40px; height: 40px; line-height: 0; }
 .ui-art svg { width: 100%; height: 100%; stroke-width: initial; filter: drop-shadow(0 2px 0 rgba(35, 31, 42, .28)); }
-[data-theme="dark"] .ui-art svg, [data-theme="dark"] .gi.art svg { filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .6)); }
+[data-theme="dark"] .ui-art svg { filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .6)); }
 .ui-medal.off svg { filter: grayscale(1) opacity(.45); }
 .brand-mark.ui-art { width: 32px; height: 32px; }
 .brand { font-weight: 800; font-size: 19px; letter-spacing: -.01em; }
@@ -453,7 +455,7 @@ section.pg-sec:nth-of-type(7n+7) { --w: var(--p-pink); }
 .home-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 18px; }
 .home-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .home-side:empty { display: none; }
-.today { position: relative; padding: 16px 16px 14px; border: 2px solid var(--edge); border-radius: 22px; background: var(--hi) var(--dots); background-size: 18px 18px; color: #231F2A; box-shadow: var(--toy-up); overflow: hidden; }
+.today { position: relative; padding: 16px 16px 14px; border: 2px solid var(--edge); border-radius: 22px; background: var(--hi) var(--dots); background-size: 18px 18px; color: #231F2A; box-shadow: var(--toy-up); overflow: hidden; contain: layout style; }
 .today::before { content: ""; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255, 255, 255, .28), transparent 42%); pointer-events: none; }
 .td-head { position: relative; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .td-head h2 { margin: 0; font: 900 24px/1.1 var(--round); letter-spacing: -.01em; }
@@ -526,7 +528,7 @@ section.pg-sec:nth-of-type(7n+7) { --w: var(--p-pink); }
 @media (prefers-reduced-motion: reduce) { .td-step button:hover, .td-step button:active, .td-step button:hover .td-ic { transform: none; } .td-step.next button:hover { transform: translateY(-5px) rotate(-1.5deg); } .today .td-done:hover, .td-week:hover .ui-art, .td-done:hover .td-dcta svg { transform: none; } }
 
 /* shelves of game tiles */
-.recent-box { padding: 12px 14px 4px; border: 2px solid var(--edge); border-radius: var(--r); background: var(--surface); box-shadow: var(--toy); min-width: 0; }
+.recent-box { padding: 12px 14px 4px; border: 2px solid var(--edge); border-radius: var(--r); background: var(--surface); box-shadow: var(--toy); min-width: 0; contain: layout style; }
 .recent-box .section-h { margin: 0 0 8px; }
 .recent-box .section-h h2 { font-size: 17px; }
 .recent-box .shelf-row { margin: 0 -14px; padding-inline: 14px; scroll-padding-inline: 14px; }
@@ -587,7 +589,7 @@ section.pg-sec:nth-of-type(7n+7) { --w: var(--p-pink); }
 /* a play mode card (Together, js/shell/nav.js S.modeCard) */
 .mode { position: relative; display: flex; align-items: center; gap: 10px; padding: 9px 16px 9px 9px; border: 2px solid var(--edge); border-radius: 16px;
   background: color-mix(in srgb, var(--m) 13%, var(--surface)); color: var(--ink); box-shadow: var(--toy); cursor: pointer; text-align: left; font: inherit;
-  transition: transform .14s var(--ease), box-shadow .14s var(--ease); }
+  transition: transform .14s var(--ease), box-shadow .14s var(--ease); contain: layout style; }
 @media (hover: hover) { .mode:hover { transform: translateY(-2px); box-shadow: var(--toy-up); } }
 .mode:active { transform: translateY(3px); box-shadow: none; }
 .mode .ui-art { width: 44px; height: 44px; }
@@ -630,7 +632,7 @@ section.pg-sec:nth-of-type(7n+7) { --w: var(--p-pink); }
    played last. On a phone the tab you are on gets a yellow pill behind its icon (label under it); from 720px the
    tabs lie flat in a row and the whole tab turns yellow. Searching folds the tabs into one button and puts a search
    field in their place; --kb lifts the bar above the iOS keyboard. */
-.tabbar { position: fixed; z-index: 60; left: 10px; right: 10px; bottom: calc(10px + var(--safe-b) + var(--kb, 0px)); transform: translateZ(0); display: flex; flex-direction: column; gap: 8px; }
+.tabbar { position: fixed; z-index: 60; left: 10px; right: 10px; bottom: calc(10px + var(--safe-b) + var(--kb, 0px)); transform: translateZ(0); display: flex; flex-direction: column; gap: 8px; contain: layout style; }
 .tabbar[hidden], body:not(.has-tabs) .tabbar, [data-view="welcome"] .tabbar { display: none; }
 .tabbar-row { display: flex; align-items: stretch; gap: 8px; }
 .tabbar .tabs, .tab-find, .tab-back, .tab-field, .resume { background: var(--surface); border: 2px solid var(--edge); border-radius: 22px; box-shadow: var(--toy-up), 0 18px 40px -18px rgba(35, 31, 42, .45); }

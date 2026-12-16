@@ -32,6 +32,7 @@
   /** A number in [0, 1) from text: the same all day, different the next. */
   const hash01 = (k) => { let x = 2166136261; for (let i = 0; i < k.length; i++) x = Math.imul(x ^ k.charCodeAt(i), 16777619); return (x >>> 0) / 4294967296; };
   const together = (g) => !!((g.players && g.players.max >= 3) || g.multiplayer || g.surprise === false);
+  // read fresh: the profile can change your votes within the same turn (a sync, another profile)
   const myVote = (id) => (App.votes ? App.votes.mine(id) : (P.get('votes', null) || {})[id] || 0);
 
   /* ---------- what each game is ---------- */
@@ -82,8 +83,21 @@
   }
 
   /* ---------- players like you (from the server) ---------- */
+  // parsed once per text: a write by anyone (another tab, a test) is a new text and is read again
+  let relText, relData = {};
+  function clearRelMemo() { relText = undefined; }
   const read = () => { try { return JSON.parse(localStorage.getItem('playdeck-cache:related')) || null; } catch (e) { return null; } };
-  const related = () => { const c = read(); return (c && c.data) || {}; };
+  const related = () => {
+    let t = null;
+    try { t = localStorage.getItem('playdeck-cache:related'); } catch (e) {}
+    if (t !== relText) {
+      relText = t;
+      let c = null;
+      try { c = JSON.parse(t); } catch (e) {}
+      relData = (c && c.data) || {};
+    }
+    return relData;
+  };
   function refreshRelated() {
     const c = read();
     if (!(App.online && App.online.enabled()) || (c && c.at && Date.now() - c.at < (c.missing ? DAY : FRESH))) return Promise.resolve(false);
@@ -93,7 +107,7 @@
         if (!App.byId[a] || !m || typeof m !== 'object') continue;
         for (const [b, s] of Object.entries(m)) if (App.byId[b] && +s > 0) (data[a] = data[a] || {})[b] = Math.min(1, +s);
       }
-      try { localStorage.setItem('playdeck-cache:related', JSON.stringify({ at: Date.now(), data })); } catch (e) {}
+      try { localStorage.setItem('playdeck-cache:related', JSON.stringify({ at: Date.now(), data })); clearRelMemo(); } catch (e) {}
       return JSON.stringify(data) !== JSON.stringify((c && c.data) || {});
     }, (e) => {
       // an older server without the function: try again tomorrow
