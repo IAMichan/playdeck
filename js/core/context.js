@@ -157,9 +157,10 @@
       timeout(fn, ms) { const id = setTimeout(fn, ms); cleanups.push(() => clearTimeout(id)); return id; },
       loop(fn) {
         let id, last = performance.now(), alive = true;
-        const multi = !!(session.room || session.net);
-        // while held (the referee looks back, js/shell/replay.js) or backgrounded in solo play, skip work without a dt jump
-        const step = (t) => { if (!alive) return; const dt = Math.min(0.05, (t - last) / 1000); last = t; if (!held && (multi || !document.hidden)) fn(dt, t); id = requestAnimationFrame(step); };
+        // while held (the referee looks back, js/shell/replay.js) the loop waits, and carries on without a jump.
+        // No check on document.hidden: a hidden tab gets no animation frames anyway, and some browsers (headless
+        // WebKit) report a page that is on screen as hidden, which froze every game.
+        const step = (t) => { if (!alive) return; const dt = Math.min(0.05, (t - last) / 1000); last = t; if (!held) fn(dt, t); id = requestAnimationFrame(step); };
         id = requestAnimationFrame(step);
         const stop = () => { alive = false; cancelAnimationFrame(id); };
         cleanups.push(stop);
