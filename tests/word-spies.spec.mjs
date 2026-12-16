@@ -105,7 +105,7 @@ test('Word Spies one device: starting team, unlimited guessing, the other team\'
   const ws = page.locator('#app .ws');
   await ws.getByRole('button', { name: 'Start' }).click();
   // the key: read it from the handler modal
-  await ws.getByRole('button', { name: 'Key for handlers' }).click();
+  await ws.getByRole('button', { name: 'Key', exact: true }).click();
   await page.locator('.modal').getByRole('button', { name: 'Show key' }).click();
   const key = await page.$$eval('.modal .ws-key .ws-card', (els) => els.map((e) => (e.className.match(/k-(\w)/) || [])[1]));
   const words = await page.$$eval('.modal .ws-key .ws-card', (els) => els.map((e) => e.textContent));
@@ -118,22 +118,46 @@ test('Word Spies one device: starting team, unlimited guessing, the other team\'
   await expect(ws.locator('.ws-panel .ws-turn')).toHaveText(firstName + ' is up');
 
   // the key on a phone: only a QR code on the shared screen
-  await ws.getByRole('button', { name: 'Key on your phone' }).click();
+  await ws.getByRole('button', { name: 'Key on phone' }).click();
   await expect(page.locator('.modal .qr-box')).toBeVisible();
   await expect(page.locator('.modal .ws-card')).toHaveCount(0);
   await page.locator('.modal').getByRole('button', { name: 'Done' }).click();
 
-  // nothing to enter: the team guesses at once, and stopping needs a guess first
+  // nothing to enter: the team guesses at once, and can pass at any moment
   await expect(ws.locator('.ws-panel input')).toHaveCount(0);
-  await expect(ws.getByRole('button', { name: 'Stop guessing' })).toBeDisabled();
+  const pass = ws.locator('.ws-acts .ws-act').nth(1);
+  await expect(pass).toHaveAccessibleName('Pass turn to ' + secondName);
+  await expect(pass).toBeEnabled(); // passing works at any moment, also before a guess
+  // the words are bigger: a short word on a phone-sized grid is at least 15px
+  expect(await page.evaluate(() => Math.max(...[...document.querySelectorAll('#app .ws > .ws-grid .ws-card')].map((c) => parseFloat(getComputedStyle(c).fontSize))))).toBeGreaterThanOrEqual(15);
   await expect(ws.locator('.ws-panel')).not.toContainText('null');
   const tap = (i) => page.evaluate((i) => { const c = document.querySelectorAll('#app .ws > .ws-grid .ws-card')[i]; c.click(); c.click(); }, i);
   const mine = key.map((k, i) => (k === first ? i : -1)).filter((i) => i >= 0);
   for (const i of mine.slice(0, 8)) await tap(i); // no limit: still guessing after 8
   await expect(ws.locator('.ws-panel .ws-turn')).toHaveText(firstName + ' is up');
-  await ws.getByRole('button', { name: 'Stop guessing' }).click();
+  await pass.click();
   await expect(ws.locator('.ws-panel .ws-turn')).toHaveText(secondName + ' is up');
   await expect(ws.locator('.ws-log li')).toHaveCount(2); // turn 1, and "no turns yet" for the other team
+
+  // a wrong word does not pass the turn by itself: the board waits until someone taps Pass turn
+  const bystander = key.indexOf('n');
+  await tap(bystander);
+  await expect(ws.locator('.ws-panel .ws-turn')).toHaveText('A bystander: turn over.');
+  await expect(ws.locator('.ws-act.go')).toHaveCount(1);
+  // a turned bystander is faded but its word stays readable (no line through it)
+  expect(await page.evaluate((i) => { const c = document.querySelectorAll('#app .ws > .ws-grid .ws-card')[i]; return [+getComputedStyle(c).opacity < 1, getComputedStyle(c.querySelector('span')).textDecorationLine]; }, bystander)).toEqual([true, 'none']);
+  await expect(page.locator('#app .ws > .ws-grid .ws-card:not(.rev)').first()).toBeDisabled();
+  await ws.locator('.ws-acts .ws-act').nth(1).click();
+  await expect(ws.locator('.ws-panel .ws-turn')).toHaveText(firstName + ' is up');
+  // passing without a guess is fine too: there and back
+  await ws.locator('.ws-acts .ws-act').nth(1).click();
+  await expect(ws.locator('.ws-panel .ws-turn')).toHaveText(secondName + ' is up');
+  await ws.locator('.ws-acts .ws-act').nth(1).click();
+  await expect(ws.locator('.ws-panel .ws-turn')).toHaveText(firstName + ' is up');
+  // the first team hands the turn back with one wrong word, so the second team is up again
+  await tap(key.indexOf('n', bystander + 1));
+  await ws.locator('.ws-acts .ws-act').nth(1).click();
+  await expect(ws.locator('.ws-panel .ws-turn')).toHaveText(secondName + ' is up');
 
   // the second team reveals the first team's last agent: the first team wins
   await tap(mine[8]);
