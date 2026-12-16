@@ -60,12 +60,13 @@ test('tab screens: today lives on Play, Together groups the modes, no back butto
   await expect(bar).toBeHidden();
   await expect(page.locator('.game-top [aria-label="Back"]')).toBeVisible();
 
-  // Together: the app top bar, no back button, the modes by how you play, the party games under one device
+  // Together: the app top bar, no back button, the games for a number of players first, then the modes by how you
+  // play, the party games under one device
   await page.goto('./#/together');
   await expect(page.locator('.game-top')).toHaveCount(0);
   await expect(page.locator('.tabpage .hero h1')).toContainText('Together');
-  await expect(page.locator('.tp-sec .section-h h2')).toHaveText(['On one device', 'Everyone their own phone', 'Apart', 'Make and share']);
-  await expect(page.locator('.tp-sec').first().locator('.mode')).toHaveText([/Game night/, /Tournament/]);
+  await expect(page.locator('.tp-sec .section-h h2')).toHaveText(['How many players?', 'On one device', 'Everyone their own phone', 'Apart', 'Make and share']);
+  await expect(page.locator('.tp-sec:not(.count-sec)').first().locator('.mode')).toHaveText([/Game night/, /Tournament/]);
   // 'All' on the party games opens Play with the Party filter
   await page.locator('.tabpage .party-shelf .more').click();
   await expect(page).toHaveURL(/#\/$/);
