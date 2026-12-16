@@ -112,11 +112,13 @@ test("What's new lists the changes to the app and marks what is new since the la
   await page.goto('./#/changelog');
   await expect(page.locator('.cl-row').first()).toBeVisible();
   await expect(fresh).toHaveCount(0);
-  await page.evaluate(() => App.store.set('news-seen', { d: '2000-01-01', k: [] }));
+  // set the old look away from What's new: a late redraw of that screen writes the newest day again
   await page.goto('./#/settings');
+  await expect(page.locator('.cl-row')).toHaveCount(0);
+  await page.evaluate(() => App.store.set('news-seen', { d: '2000-01-01', k: [] }));
   await page.goto('./#/changelog');
   await expect(page.locator('.cl-row').first()).toBeVisible();
-  expect(await fresh.count()).toBe(await page.locator('.cl-row').count());
+  await expect(fresh).toHaveCount(await page.locator('.cl-row').count());
   expect(errors).toEqual([]);
 });
 
