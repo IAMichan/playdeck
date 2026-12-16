@@ -7,7 +7,7 @@
 .st-tpl:hover { transform: translateY(-1px); }
 .st-tpl:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--edge); }
 .st-tpl.wrap-card { background: color-mix(in srgb, var(--hi) 24%, var(--surface)); }
-.st-tpl .st-tpl-ic { font-size: 24px; line-height: 1; }
+.st-tpl .st-tpl-ic { width: 40px; height: 40px; margin-bottom: 4px; } /* illustrated tile (S.art in js/shell/uiart.js) */
 .st-tpl b { font-size: 15px; }
 .st-tpl small { font-size: 12.5px; color: var(--muted); line-height: 1.3; }
 
@@ -46,4 +46,7 @@
 .st-drafts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .st-draft-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; border: 2px solid var(--edge); background: var(--surface); color: var(--ink); font: 700 13px/1 inherit; cursor: pointer; }
 .st-draft-pill.active { background: var(--hi); color: var(--hi-ink); }
+.st-draft-pill .st-pill-art { width: 22px; height: 22px; margin: -3px 0 -3px -3px; }
+.st-draft-pill .st-pill-art svg { width: 100%; height: 100%; } /* not the 16 px of a line icon in a button */
+.st-pill-emoji { font-size: 15px; line-height: 1; }
 .st-wrap-area { width: 100%; min-height: 220px; box-sizing: border-box; padding: 10px; border-radius: 12px; border: 2px solid var(--edge); font: 500 13px/1.45 ui-monospace, Consolas, monospace; background: var(--bg); color: var(--ink); }
