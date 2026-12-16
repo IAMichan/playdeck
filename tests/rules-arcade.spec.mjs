@@ -16,10 +16,21 @@ test('sequence: Enter on a focused pad presses it (keyboard and controller A)', 
   expect(errors).toEqual([]);
 });
 
+/** Schwazi asks what to do in a wizard the first time: choose a card on each step (leave one out to keep the default) and press Play. */
+async function schwaziSetup(page, mode, count) {
+  await page.goto('./#/schwazi');
+  if (mode) await page.locator('.wiz-card', { hasText: mode }).click();
+  await page.locator('.wiz-next').click();
+  if (count) await page.locator('.wiz-card', { hasText: count }).click();
+  await page.locator('.wiz-next').click();
+  await page.locator('.wiz-go').click();
+  await page.locator('.sz-arena').waitFor();
+}
+
 test('schwazi: Enter during the countdown decides right away', async ({ page }) => {
   const errors = watchErrors(page);
   await skipIntros(page);
-  await page.goto('./#/schwazi');
+  await schwaziSetup(page);
   await page.locator('.sz-arena').focus();
   await page.keyboard.press(' ');
   await page.keyboard.press(' ');
@@ -27,6 +38,25 @@ test('schwazi: Enter during the countdown decides right away', async ({ page }) 
   await page.keyboard.press('Enter');
   await expect(page.locator('.sz-count')).toHaveText('');
   await expect(page.locator('.sz-f.won')).toHaveCount(1, { timeout: 8000 });
+  expect(errors).toEqual([]);
+});
+
+test('schwazi: the wizard sets up teams, and the button above the arena opens it again', async ({ page }) => {
+  const errors = watchErrors(page);
+  await skipIntros(page);
+  await schwaziSetup(page, 'Teams', '2 teams');
+  await expect(page.locator('.sz-mode')).toHaveText(/2 teams/);
+  await page.locator('.sz-arena').focus();
+  for (let i = 0; i < 4; i++) await page.keyboard.press(' ');
+  await expect(page.locator('.sz-f')).toHaveCount(4);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.sz-dot b')).toHaveCount(4, { timeout: 5000 });
+  expect((await page.locator('.sz-dot b').allTextContents()).sort()).toEqual(['A', 'A', 'B', 'B']);
+  // the next visit goes straight to the arena; the button brings the wizard back
+  await page.reload();
+  await expect(page.locator('.sz-arena')).toBeVisible();
+  await page.locator('.sz-mode').click();
+  await expect(page.locator('.wiz')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
