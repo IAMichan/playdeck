@@ -25,6 +25,7 @@
     { id: 'friends', art: 'friends', color: 'var(--c-arcade)', title: () => T('Friends', 'Vrienden'), sub: () => T('Rivals and leaderboards', 'Rivalen en ranglijsten'), hash: '#/friends', group: 'together', where: 'remote' },
     { id: 'make', art: 'pencil', color: 'var(--c-logic)', title: () => T('Make', 'Maken'), sub: () => T('Your own puzzles, levels and maps', 'Je eigen puzzels, levels en kaarten'), hash: '#/make', group: 'more' },
     { id: 'build', art: 'sparkle', color: 'var(--p-yellow)', title: () => T('Build with AI', 'Bouwen met AI'), sub: () => T('Describe a game, play it right away', 'Beschrijf een spel, speel het meteen'), hash: '#/build', group: 'more' },
+    { id: 'studio', art: 'plus', color: 'var(--c-arcade)', title: () => T('Game Studio', 'Spelstudio'), sub: () => T('Code or wrap a game with the Playdeck harness', 'Codeer of verpak een spel met het Playdeck-harnas'), hash: '#/studio', group: 'more' },
     { id: 'gallery', art: 'star', color: 'var(--c-puzzle)', title: () => T('Gallery', 'Galerij'), sub: () => T('Puzzles and maps made by players', 'Puzzels en kaarten van spelers'), hash: '#/gallery', group: 'more' },
   ];
 

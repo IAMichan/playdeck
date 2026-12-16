@@ -16,7 +16,13 @@
     const ticket = ++waiting;
     root.replaceChildren(S.topbar(game, session), h('main', { class: 'game-main' }, h('div', { class: 'stage' },
       h('div', { class: 'empty loading-game', 'aria-busy': 'true' }, S.gameIcon(game), h('p', null, T('Loading…', 'Laden…'))))));
-    App.loadGame(game.id).then((real) => {
+    const needLevels = App.levels.has(game) && !S.levelBar && S.loadLevels;
+    const needDisplay = !S.fullscreenBtn;
+    Promise.all([
+      App.loaded(game) ? Promise.resolve(game) : App.loadGame(game.id),
+      needLevels ? S.loadLevels() : Promise.resolve(true),
+      needDisplay ? App.loadScript('js/shell/display-settings.js') : Promise.resolve(true),
+    ]).then(([real]) => {
       if (ticket !== waiting || current) return;
       if (real) return S.mount(real, root, session);
       root.querySelector('.loading-game')?.replaceChildren(S.gameIcon(game),
@@ -28,7 +34,7 @@
 
   /** session: { mode, seed?, options?, date?, duel?, players?, net? } (solo by default) */
   S.mount = function (game, root, session) {
-    if (!App.loaded(game)) return mountLater(game, root, session);
+    if (!App.loaded(game) || (App.levels.has(game) && !S.levelBar && S.loadLevels) || !S.fullscreenBtn) return mountLater(game, root, session);
     waiting++;
     // 'Surprise me' on the home screen picks the game and then routes here: that round earns a bonus
     session = session || (S.pendingSurprise === game.id ? { mode: 'solo', surprise: true } : { mode: 'solo' });

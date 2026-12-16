@@ -13,7 +13,7 @@ import { join, dirname } from 'node:path';
 import { root, siteVersion, swSource } from './version.mjs';
 import { renderIndex, robotsTxt, staticFiles } from './seo.mjs';
 import { headersFile, securityTxt } from './headers.mjs';
-import { META_FILE, metaSource } from './meta.mjs';
+import { META_FILE, metaFiles, metaSource } from './meta.mjs';
 import { fileHashes } from './hashes.mjs';
 import { localeFiles } from './i18n.mjs';
 import { starterFiles } from './pack.mjs';
@@ -25,6 +25,7 @@ rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist);
 for (const f of SITE) cpSync(join(root, f), join(dist, f), { recursive: true });
 writeFileSync(join(dist, META_FILE), metaSource());
+for (const [f, body] of Object.entries(metaFiles())) writeFileSync(join(dist, f), body);
 mkdirSync(join(dist, 'locales')); // only what the app loads; the .json sources stay in the repository
 for (const [f, body] of Object.entries(localeFiles())) writeFileSync(join(dist, f), body);
 writeFileSync(join(dist, 'sw.js'), swSource(fileHashes()));

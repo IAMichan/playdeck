@@ -26,6 +26,8 @@ if (location.protocol === 'http:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(
   if (typeof l === 'string' && l !== 'en' && l !== 'nl' && L && Object.prototype.hasOwnProperty.call(L, l) && /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(l)) {
     document.write('<script src="locales/' + l + '.js"></script>');
   }
+  // Only load the active language's slim game metadata (~150 kB instead of ~417 kB for both languages + changelog).
+  document.write('<script src="js/games/meta-' + (l === 'nl' ? 'nl' : 'en') + '.js"></script>');
   // New visitors (and search engines) see the welcome page first; anyone who already plays or has
   // installed the app goes straight to the home screen. See js/shell/welcome.js.
   // Theme and language alone don't count: they can be set on the welcome page itself.
@@ -43,6 +45,7 @@ if (location.protocol === 'http:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(
     if (h === 'welcome' || h === 'welkom' || (h === '' && !standalone && !known)) view = 'welcome';
   } catch (e) { /* no storage: welcome page only via #/welcome */ }
   document.documentElement.dataset.view = view;
+  if (view === 'welcome') document.write('<link rel="stylesheet" href="css/welcome.css" data-welcome="">');
 })();
 
 // Clicking quickly two or three times must not zoom in or select text (a word or the whole line).

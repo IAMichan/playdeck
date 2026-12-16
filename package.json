@@ -44,6 +44,8 @@
     "check": "node tools/check.mjs",
     "doctor": "node tools/doctor.mjs",
     "new-game": "node tools/new-game.mjs",
+    "new-pack": "node tools/new-game.mjs --pack",
+    "wrap-game": "node tools/wrap-game.mjs",
     "sync": "node tools/sync.mjs",
     "pack": "node tools/pack.mjs",
     "readme": "node tools/readme.mjs",

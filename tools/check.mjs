@@ -24,7 +24,7 @@ import { root, siteFiles, siteVersion } from './version.mjs';
 import { games, renderIndex } from './seo.mjs';
 import { ROUTES, cleanHelp, staticFiles } from './pages.mjs';
 import { catalog } from './catalog.mjs';
-import { META_FILE, gamesMeta } from './meta.mjs';
+import { META_FILE, META_FILES, gamesMeta } from './meta.mjs';
 import { readmeIsCurrent } from './readme.mjs';
 import { sandboxMetaCsp } from './headers.mjs';
 import { catalogs, templateIsCurrent } from './i18n.mjs';
@@ -63,7 +63,8 @@ refs.filter((r) => !sw.includes(`'${r}'`)).forEach((r) => errors.push(`sw.js: '$
 // the sandbox of Build with AI keeps its own policy in a meta tag too: it must be the one of tools/headers.mjs
 const sandboxPage = readFileSync(join(root, 'sandbox.html'), 'utf8');
 if (!sandboxPage.includes(`<meta http-equiv="Content-Security-Policy" content="${sandboxMetaCsp()}">`)) errors.push('sandbox.html: its Content-Security-Policy meta tag differs from sandboxMetaCsp() in tools/headers.mjs');
-[...sw.matchAll(/'((?:js|css|icons)\/[^']+)'/g)].map((m) => m[1]).filter((r) => r !== META_FILE).forEach((r) => { try { statSync(join(root, r)); } catch { errors.push(`sw.js: ${r} does not exist`); } });
+const generatedMeta = new Set([META_FILE, ...META_FILES]);
+[...sw.matchAll(/'((?:js|css|icons)\/[^']+)'/g)].map((m) => m[1]).filter((r) => !generatedMeta.has(r)).forEach((r) => { try { statSync(join(root, r)); } catch { errors.push(`sw.js: ${r} does not exist`); } });
 
 // welcome page: the markers must be there, empty in the repository (the build fills them), and every game must be readable
 for (const m of ['games', 'tiles', 'jsonld']) {
@@ -169,7 +170,7 @@ try {
    About 1193 kB after the calmer game top bar with its More menu on phones (js/shell/chrome.js, css/play.css);
    1200 kB leaves room again.
    To win room back: load the level map (js/shell/levels.js) on demand. */
-const BUDGET = { startup: 1200 * 1024, gameFile: 300 * 1024, gameMeta: 8 * 1024 };
+const BUDGET = { startup: 950 * 1024, gameFile: 300 * 1024, gameMeta: 8 * 1024 };
 const kb = (n) => (n / 1024).toFixed(0) + ' kB';
 const startup = refs.filter((r) => /\.(js|css)$/.test(r) && r !== META_FILE).reduce((n, r) => { try { return n + statSync(join(root, r)).size; } catch { return n; } }, 0);
 if (startup > BUDGET.startup) errors.push(`budget: index.html loads ${kb(startup)} of scripts and CSS before the first screen (budget ${kb(BUDGET.startup)})`);

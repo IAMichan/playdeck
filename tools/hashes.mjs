@@ -10,7 +10,7 @@ import { join, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { root } from './version.mjs';
 import { renderIndex } from './seo.mjs';
-import { META_FILE, metaSource } from './meta.mjs';
+import { META_FILE, metaFiles, metaSource } from './meta.mjs';
 import { localeFiles } from './i18n.mjs';
 
 /** Every URL the service worker caches (SHELL plus one file per game), read from sw.js and js/games/registry.js. */
@@ -27,10 +27,10 @@ export function cachedFiles() {
 
 /** { url: hash } for every cached file. */
 export function fileHashes() {
-  const out = {}, locales = localeFiles();
+  const out = {}, locales = localeFiles(), metas = metaFiles();
   for (const u of cachedFiles()) {
     // an address without an extension ('sandbox') is served from the .html file of that name, as the host does
-    const body = u === './' ? renderIndex() : u === META_FILE ? metaSource() : locales[u] != null ? locales[u] : readFileSync(join(root, extname(u) ? u : u + '.html'));
+    const body = u === './' ? renderIndex() : u === META_FILE ? metaSource() : metas[u] != null ? metas[u] : locales[u] != null ? locales[u] : readFileSync(join(root, extname(u) ? u : u + '.html'));
     out[u] = createHash('sha256').update(body).digest('hex').slice(0, 12);
   }
   return out;

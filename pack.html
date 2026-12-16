@@ -5,14 +5,10 @@
      popups, submit forms or navigate the app. Its Content-Security-Policy (below, and the same as a header from
      tools/headers.mjs) allows no network at all: no fetch, no WebSocket, no external scripts, images or fonts.
 
-     Why a page of its own and not a srcdoc or blob: document: those inherit the app's policy (script-src 'self'), which
-     forbids the inline code a pack is. Allowing it there would weaken the app's own policy; this page gets a separate,
-     stricter one instead.
-
-     The app posts { pdp: 'init', … } with the pack's code; this page builds the small `ctx` a pack gets and runs the code.
-     Everything going back to the app is a { pdp: 1, t, … } message that the app checks field by field
-     (js/packs/rules.js, checkMessage) and rate-limits. The pack runs in the same frame as this script, so nothing here
-     is trusted by the app: this is convenience, the frame boundary is the security. -->
+     Supports three ways to register a game (all running inside the same isolated Playdeck Harness):
+       1. Playdeck.register({ mount(root, ctx) { … } })   — low-level pack API
+       2. Playdeck.game({ title, width, height, controls, init, update, draw }) — full Playdeck Harness
+       3. Playdeck.wrapHtml(html, opts)                   — wrap any standalone HTML/CSS/JS game in the Playdeck Harness -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -26,13 +22,39 @@
 html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 ui-rounded,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,select,[contenteditable=""],[contenteditable="true"],[contenteditable=""] *,[contenteditable="true"] *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
-#pd-root{box-sizing:border-box;min-height:100vh;padding:16px;display:flex;flex-direction:column;align-items:center;gap:12px}
+#pd-root{box-sizing:border-box;min-height:100vh;padding:12px;display:flex;flex-direction:column;align-items:center;gap:10px}
 .pd-btn{font:inherit;font-weight:800;padding:10px 18px;border:2px solid var(--edge);border-radius:12px;background:var(--surface);color:var(--ink);box-shadow:0 3px 0 var(--edge);cursor:pointer;min-height:44px}
 .pd-btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--edge)}
 .pd-btn.primary{background:var(--hi);color:var(--hi-ink)}
 .pd-btn:disabled{opacity:.5;cursor:default;transform:none}
 .pd-card{background:var(--surface);border:2px solid var(--edge);border-radius:14px;box-shadow:0 4px 0 var(--edge);padding:14px}
 .pd-error{max-width:28em;text-align:center;color:var(--bad);font-weight:700}
+/* Playdeck Harness UI */
+.pdh-wrap{width:100%;max-width:540px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.pdh-hud{width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;box-sizing:border-box;background:var(--surface);border:2px solid var(--edge);border-radius:14px;box-shadow:0 3px 0 var(--edge)}
+.pdh-stats{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.pdh-stat{display:flex;flex-direction:column;line-height:1.1}
+.pdh-stat small{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700}
+.pdh-stat b{font-size:18px;font-weight:900}
+.pdh-hud-btn{min-width:38px;min-height:38px;padding:0 10px;border:2px solid var(--edge);border-radius:10px;background:var(--bg);color:var(--ink);font:800 14px/1 inherit;cursor:pointer;box-shadow:0 2px 0 var(--edge)}
+.pdh-hud-btn:active{transform:translateY(1px);box-shadow:0 1px 0 var(--edge)}
+.pdh-stage{position:relative;width:100%;border-radius:16px;overflow:hidden;border:2px solid var(--edge);box-shadow:0 4px 0 var(--edge);background:var(--surface);touch-action:none}
+.pdh-stage.dom{padding:14px;box-sizing:border-box;touch-action:manipulation}
+.pdh-stage canvas{display:block;width:100%;height:auto}
+.pdh-ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center;background:rgba(244,236,221,.92);color:var(--ink);z-index:5}
+@media(prefers-color-scheme:dark){:root[style*="dark"] .pdh-ov{background:rgba(19,17,23,.92)}}
+.pdh-ov[hidden]{display:none}
+.pdh-ov .pdh-ic{font-size:52px;line-height:1}
+.pdh-ov h2{margin:0;font-size:24px;font-weight:900}
+.pdh-ov p{margin:0;max-width:26em;color:var(--muted);font-weight:600}
+.pdh-pad{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pdh-grp{display:flex;gap:8px}
+.pdh-dpad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,46px);gap:6px}
+.pdh-pad button{min-width:54px;min-height:48px;border-radius:12px;border:2px solid var(--edge);background:var(--surface);color:var(--ink);font:800 18px/1 inherit;box-shadow:0 3px 0 var(--edge);cursor:pointer;touch-action:none}
+.pdh-pad button.act{background:var(--hi);color:var(--hi-ink);min-width:72px}
+.pdh-pad button:active,.pdh-pad button.down{transform:translateY(2px);box-shadow:0 1px 0 var(--edge)}
+@media(hover:hover) and (pointer:fine){.pdh-pad.touch-only{display:none}}
+.pdh-html-host{width:100%;min-height:420px;box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -55,6 +77,446 @@ input,textarea,select,[contenteditable=""],[contenteditable="true"],[contentedit
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
     return next;
+  }
+
+  function h(tag, props) {
+    var el = document.createElement(tag);
+    if (props) {
+      Object.keys(props).forEach(function (k) {
+        var v = props[k];
+        if (v == null || v === false) return;
+        if (k === 'class') el.className = v;
+        else if (k === 'style' && typeof v === 'object') Object.keys(v).forEach(function (sk) { el.style[sk] = v[sk]; });
+        else if (k.slice(0, 2) === 'on' && typeof v === 'function') el.addEventListener(k.slice(2), v);
+        else if (k === 'hidden') el.hidden = !!v;
+        else el.setAttribute(k, v === true ? '' : String(v));
+      });
+    }
+    for (var i = 2; i < arguments.length; i++) {
+      var k = arguments[i];
+      if (k == null || k === false) continue;
+      if (Array.isArray(k)) k.forEach(function (c) { if (c != null && c !== false) el.appendChild(c instanceof Node ? c : document.createTextNode(String(c))); });
+      else el.appendChild(k instanceof Node ? k : document.createTextNode(String(k)));
+    }
+    return el;
+  }
+
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function dist(x1, y1, x2, y2) { return Math.hypot(x2 - x1, y2 - y1); }
+  function hit(a, b) {
+    if (!a || !b) return false;
+    var ac = a.r != null, bc = b.r != null;
+    if (ac && bc) return dist(a.x, a.y, b.x, b.y) < a.r + b.r;
+    if (!ac && !bc) return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    var c = ac ? a : b, r = ac ? b : a;
+    var nx = clamp(c.x, r.x, r.x + r.w), ny = clamp(c.y, r.y, r.y + r.h);
+    return (c.x - nx) * (c.x - nx) + (c.y - ny) * (c.y - ny) < c.r * c.r;
+  }
+
+  var PALETTE = Object.freeze({
+    paper: '#F4ECDD', ink: '#231F2A', white: '#FFFDF7', yellow: '#F2C641', red: '#D6453D',
+    orange: '#EE8E33', green: '#4E9F5E', teal: '#2E9C9A', blue: '#3A78C9', purple: '#7B5CC8',
+    pink: '#E0679A', sky: '#9CD3E8', grass: '#8CC46B',
+  });
+
+  var SFX_MAP = {
+    jump: 'soft', coin: 'good', pickup: 'good', power: 'good', levelup: 'good', correct: 'good',
+    hit: 'bad', hurt: 'bad', explode: 'bad', wrong: 'bad',
+    shoot: 'tap', laser: 'tap', bounce: 'tap', pop: 'tap', click: 'tap', select: 'tap', tick: 'soft', whoosh: 'soft',
+    win: 'win', lose: 'lose', tap: 'tap', soft: 'soft', good: 'good', bad: 'bad',
+  };
+
+  /* ---------- Playdeck Harness: Playdeck.game(spec) ---------- */
+  function buildHarness(spec) {
+    return {
+      mount: function (root, ctx) {
+        var T = ctx.T;
+        var isDom = !!spec.dom;
+        var W = spec.width || 400, H = spec.height || 560;
+        var ctrlMode = spec.controls || (isDom ? 'none' : 'tap');
+        var btns = spec.buttons || {};
+        var lowWins = !!spec.lowScoreWins;
+        var best = ctx.storage.get('best', null);
+        var wrap = h('div', { class: 'pdh-wrap' });
+        var paused = false, playing = spec.start === false, ended = false;
+
+        var scoreVal = h('b', null, '0');
+        var bestVal = h('b', null, best == null ? '—' : String(best));
+        var levelBox = h('div', { class: 'pdh-stat', hidden: true }, h('small', null, T('Level', 'Level')), h('b', null, '1'));
+        var livesBox = h('div', { class: 'pdh-stat', hidden: true }, h('small', null, T('Lives', 'Levens')), h('b', null, '3'));
+        var timeBox = h('div', { class: 'pdh-stat', hidden: true }, h('small', null, T('Time', 'Tijd')), h('b', null, '0:00'));
+        var pauseBtn = h('button', { type: 'button', class: 'pdh-hud-btn', onclick: function () { togglePause(); } }, '⏸');
+
+        if (spec.hud !== false) {
+          wrap.appendChild(h('div', { class: 'pdh-hud' },
+            h('div', { class: 'pdh-stats' },
+              h('div', { class: 'pdh-stat' }, h('small', null, T('Score', 'Score')), scoreVal),
+              h('div', { class: 'pdh-stat' }, h('small', null, T('Best', 'Record')), bestVal),
+              levelBox, livesBox, timeBox),
+            spec.pause === false ? null : pauseBtn));
+        }
+
+        var stage = h('div', { class: 'pdh-stage' + (isDom ? ' dom' : '') });
+        var canvas = null, c2d = null;
+        if (!isDom) {
+          var dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas = h('canvas', { width: Math.round(W * dpr), height: Math.round(H * dpr), style: { aspectRatio: W + ' / ' + H } });
+          c2d = canvas.getContext('2d');
+          c2d.scale(dpr, dpr);
+          stage.appendChild(canvas);
+        }
+
+        var ov = h('div', { class: 'pdh-ov', hidden: playing });
+        function showStart() {
+          ov.hidden = false;
+          ov.replaceChildren(
+            spec.icon ? h('div', { class: 'pdh-ic' }, String(spec.icon)) : null,
+            h('h2', null, typeof spec.title === 'function' ? spec.title(T) : String(spec.title || T('Ready?', 'Klaar?'))),
+            spec.howTo ? h('p', null, typeof spec.howTo === 'function' ? spec.howTo(T) : String(spec.howTo)) : null,
+            h('button', { type: 'button', class: 'pd-btn primary', onclick: function () { startPlay(); } }, T('Play', 'Spelen')));
+        }
+        function togglePause() {
+          if (!playing || ended || spec.pause === false) return;
+          paused = !paused;
+          pauseBtn.textContent = paused ? '▶' : '⏸';
+          if (paused) {
+            ov.hidden = false;
+            ov.replaceChildren(
+              h('h2', null, T('Paused', 'Gepauzeerd')),
+              h('button', { type: 'button', class: 'pd-btn primary', onclick: function () { togglePause(); } }, T('Continue', 'Verder')));
+          } else {
+            ov.hidden = true;
+          }
+        }
+        function startPlay() {
+          if (playing) return;
+          playing = true;
+          ov.hidden = true;
+          ctx.sound('tap');
+        }
+        if (!playing) showStart();
+        stage.appendChild(ov);
+        wrap.appendChild(stage);
+
+        var down = new Set(), pressed = new Set();
+        var KEY_MAP = {
+          ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
+          ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
+          Space: 'action', Enter: 'action', KeyZ: 'action',
+          KeyX: 'action2', KeyK: 'action2', ShiftLeft: 'action2', ShiftRight: 'action2',
+        };
+        function setAct(name, on) {
+          if (on) { if (!down.has(name)) pressed.add(name); down.add(name); }
+          else down.delete(name);
+        }
+        window.addEventListener('keydown', function (e) {
+          if (e.code === 'KeyP' || e.code === 'Escape') { togglePause(); return; }
+          if (!playing && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); startPlay(); return; }
+          var a = KEY_MAP[e.code] || KEY_MAP[e.key];
+          if (!a) return;
+          if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].indexOf(e.code) >= 0) e.preventDefault();
+          setAct(a, true);
+        });
+        window.addEventListener('keyup', function (e) { var a = KEY_MAP[e.code] || KEY_MAP[e.key]; if (a) setAct(a, false); });
+        window.addEventListener('blur', function () { down.clear(); });
+
+        var pointer = { x: W / 2, y: H / 2, down: false, justDown: false, justUp: false, startX: 0, startY: 0 };
+        var swipe = null;
+        if (canvas) {
+          var toLocal = function (e) {
+            var r = canvas.getBoundingClientRect();
+            return [((e.clientX - r.left) / (r.width || 1)) * W, ((e.clientY - r.top) / (r.height || 1)) * H];
+          };
+          canvas.addEventListener('pointerdown', function (e) {
+            var p = toLocal(e);
+            pointer.x = pointer.startX = p[0]; pointer.y = pointer.startY = p[1];
+            pointer.down = true; pointer.justDown = true;
+            if (ctrlMode === 'tap') setAct('action', true);
+          });
+          canvas.addEventListener('pointermove', function (e) { var p = toLocal(e); pointer.x = p[0]; pointer.y = p[1]; });
+          var upFn = function (e) {
+            if (!pointer.down) return;
+            var p = toLocal(e), dx = p[0] - pointer.startX, dy = p[1] - pointer.startY;
+            if (Math.hypot(dx, dy) > 28) swipe = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+            pointer.down = false; pointer.justUp = true;
+            if (ctrlMode === 'tap') setAct('action', false);
+          };
+          window.addEventListener('pointerup', upFn);
+          window.addEventListener('pointercancel', upFn);
+        }
+
+        if (ctrlMode === 'lr' || ctrlMode === 'dpad') {
+          var mkBtn = function (act, label, cls) {
+            var b = h('button', { type: 'button', class: cls || '', 'aria-label': act }, label);
+            var on = function (e) { e.preventDefault(); b.classList.add('down'); setAct(act, true); };
+            var off = function () { b.classList.remove('down'); setAct(act, false); };
+            b.addEventListener('pointerdown', on);
+            b.addEventListener('pointerup', off);
+            b.addEventListener('pointercancel', off);
+            b.addEventListener('pointerleave', off);
+            return b;
+          };
+          var leftSide = ctrlMode === 'lr'
+            ? h('div', { class: 'pdh-grp' }, mkBtn('left', '◀'), mkBtn('right', '▶'))
+            : h('div', { class: 'pdh-dpad' }, h('span'), mkBtn('up', '▲'), h('span'), mkBtn('left', '◀'), mkBtn('down', '▼'), mkBtn('right', '▶'));
+          var rightSide = h('div', { class: 'pdh-grp' });
+          if (btns.action !== false) rightSide.appendChild(mkBtn('action', btns.action || '●', 'act'));
+          if (btns.action2) rightSide.appendChild(mkBtn('action2', btns.action2, 'act'));
+          wrap.appendChild(h('div', { class: 'pdh-pad' + (spec.alwaysShowPad ? '' : ' touch-only') }, leftSide, rightSide));
+        }
+
+        root.appendChild(wrap);
+
+        var particles = [], floats = [], timers = [];
+        var shakeAmt = 0, shakeDur = 0, flashCol = '', flashDur = 0;
+        var score = 0, level = null, lives = null, showTimer = !!spec.showTimer;
+
+        function syncHud() {
+          scoreVal.textContent = String(Math.round(score));
+          bestVal.textContent = best == null ? '—' : String(best);
+          if (level != null) { levelBox.hidden = false; levelBox.lastChild.textContent = String(level); }
+          if (lives != null) { livesBox.hidden = false; livesBox.lastChild.textContent = String(lives); }
+          if (showTimer) {
+            timeBox.hidden = false;
+            var s = Math.floor(g.time);
+            timeBox.lastChild.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+          }
+        }
+
+        var g = {
+          ctx: ctx, T: T, width: W, height: H, canvas: canvas, root: stage, colors: PALETTE,
+          time: 0, timeScale: 1,
+          get score() { return score; },
+          set score(v) { score = Number(v) || 0; syncHud(); },
+          get best() { return best; },
+          get level() { return level; },
+          set level(v) { level = v; syncHud(); },
+          get lives() { return lives; },
+          set lives(v) { lives = v; syncHud(); },
+          get pointer() { return pointer; },
+          get swipe() { return swipe; },
+          get finished() { return ended; },
+          addScore: function (n, x, y) {
+            g.score = score + n;
+            if (x != null && y != null) g.floatText(x, y, (n >= 0 ? '+' : '') + n, { color: n >= 0 ? PALETTE.green : PALETTE.red });
+          },
+          down: function (a) { return down.has(a); },
+          pressed: function (a) { return pressed.has(a); },
+          rng: ctx.rng, rand: ctx.rand, pick: ctx.pick, shuffle: ctx.shuffle,
+          clamp: clamp, lerp: lerp, dist: dist, hit: hit,
+          sfx: function (name) { ctx.sound(SFX_MAP[name] || 'tap'); },
+          sound: ctx.sound, vibrate: ctx.vibrate, toast: ctx.toast, storage: ctx.storage,
+          burst: function (x, y, o) {
+            o = o || {};
+            var n = o.count || 12, cols = Array.isArray(o.color) ? o.color : [o.color || PALETTE.yellow];
+            for (var i = 0; i < n; i++) {
+              var ang = (o.angle != null ? o.angle : Math.random() * Math.PI * 2) + (Math.random() - 0.5) * (o.spread || Math.PI * 2);
+              var spd = (o.speed || 150) * (0.4 + Math.random() * 0.7);
+              particles.push({ x: x, y: y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: o.life || 0.5, max: o.life || 0.5, size: o.size || 5, color: cols[i % cols.length], gravity: o.gravity || 0 });
+            }
+          },
+          floatText: function (x, y, text, o) { o = o || {}; floats.push({ x: x, y: y, text: String(text), color: o.color || PALETTE.ink, size: o.size || 18, life: 0.75, max: 0.75 }); },
+          shake: function (amt, dur) { shakeAmt = Math.max(shakeAmt, amt || 6); shakeDur = Math.max(shakeDur, dur || 0.2); },
+          flash: function (color, dur) { flashCol = color || '#FFFFFF'; flashDur = dur || 0.14; },
+          after: function (sec, fn) { var t = { t: sec, fn: fn, every: 0 }; timers.push(t); return t; },
+          every: function (sec, fn) { var t = { t: sec, fn: fn, every: sec }; timers.push(t); return t; },
+          cancel: function (t) { var i = timers.indexOf(t); if (i >= 0) timers.splice(i, 1); },
+          circle: function (x, y, r, fill, stroke) {
+            if (!c2d) return;
+            c2d.beginPath(); c2d.arc(x, y, r, 0, Math.PI * 2);
+            if (fill) { c2d.fillStyle = fill; c2d.fill(); }
+            if (stroke) { c2d.strokeStyle = typeof stroke === 'string' ? stroke : PALETTE.ink; c2d.lineWidth = 2; c2d.stroke(); }
+          },
+          rect: function (x, y, w, hh, fill, o) {
+            if (!c2d) return;
+            o = o || {};
+            c2d.beginPath();
+            if (o.radius && c2d.roundRect) c2d.roundRect(x, y, w, hh, o.radius); else c2d.rect(x, y, w, hh);
+            if (fill) { c2d.fillStyle = fill; c2d.fill(); }
+            if (o.stroke) { c2d.strokeStyle = typeof o.stroke === 'string' ? o.stroke : PALETTE.ink; c2d.lineWidth = o.width || 2; c2d.stroke(); }
+          },
+          text: function (str, x, y, o) {
+            if (!c2d) return;
+            o = o || {};
+            c2d.save();
+            c2d.font = (o.weight || 800) + ' ' + (o.size || 20) + 'px ui-rounded, system-ui, sans-serif';
+            c2d.textAlign = o.align || 'center'; c2d.textBaseline = o.baseline || 'middle';
+            if (o.stroke) { c2d.strokeStyle = PALETTE.ink; c2d.lineWidth = 4; c2d.strokeText(str, x, y); }
+            c2d.fillStyle = o.color || PALETTE.ink; c2d.fillText(str, x, y);
+            c2d.restore();
+          },
+          emoji: function (ch, x, y, size) {
+            if (!c2d) return;
+            c2d.save();
+            c2d.font = (size || 28) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+            c2d.textAlign = 'center'; c2d.textBaseline = 'middle';
+            c2d.fillText(ch, x, y);
+            c2d.restore();
+          },
+          over: function (res) {
+            if (ended) return;
+            ended = true;
+            res = res || {};
+            var sc = res.score !== undefined ? Math.round(res.score) : Math.round(score);
+            if (best == null || (lowWins ? sc < best : sc > best)) { best = sc; ctx.storage.set('best', best); }
+            syncHud();
+            ctx.finish({ win: res.win !== undefined ? !!res.win : true, score: sc });
+          },
+          win: function (sc) { g.over({ win: true, score: sc }); },
+          lose: function (sc) { g.over({ win: false, score: sc }); },
+        };
+
+        if (typeof spec.init === 'function') spec.init(g);
+        syncHud();
+
+        if (!isDom || typeof spec.update === 'function') {
+          var last = performance.now();
+          (function frame(now) {
+            var rawDt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+            last = now;
+            if (playing && !paused && !ended) {
+              var dt = rawDt * g.timeScale;
+              g.time += dt;
+              for (var i = timers.length - 1; i >= 0; i--) {
+                timers[i].t -= dt;
+                if (timers[i].t <= 0) {
+                  var fn = timers[i].fn;
+                  if (timers[i].every) timers[i].t += timers[i].every; else timers.splice(i, 1);
+                  fn();
+                }
+              }
+              if (typeof spec.update === 'function') spec.update(dt, g);
+              if (showTimer) syncHud();
+            }
+            for (var pi = particles.length - 1; pi >= 0; pi--) {
+              var p = particles[pi];
+              p.life -= rawDt; p.vy += p.gravity * rawDt; p.x += p.vx * rawDt; p.y += p.vy * rawDt;
+              if (p.life <= 0) particles.splice(pi, 1);
+            }
+            for (var fi = floats.length - 1; fi >= 0; fi--) {
+              var f = floats[fi];
+              f.life -= rawDt; f.y -= 36 * rawDt;
+              if (f.life <= 0) floats.splice(fi, 1);
+            }
+            if (shakeDur > 0) shakeDur = Math.max(0, shakeDur - rawDt);
+            if (flashDur > 0) flashDur = Math.max(0, flashDur - rawDt);
+
+            if (c2d) {
+              c2d.save();
+              if (shakeDur > 0) c2d.translate((Math.random() - 0.5) * shakeAmt * 2, (Math.random() - 0.5) * shakeAmt * 2);
+              if (spec.background !== 'none') {
+                c2d.fillStyle = spec.background || (ctx.theme && ctx.theme.colors && ctx.theme.colors.bg) || PALETTE.paper;
+                c2d.fillRect(0, 0, W, H);
+              }
+              if (typeof spec.draw === 'function') spec.draw(c2d, g);
+              for (var k = 0; k < particles.length; k++) {
+                var pt = particles[k];
+                c2d.globalAlpha = clamp(pt.life / pt.max, 0, 1);
+                c2d.fillStyle = pt.color;
+                c2d.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+              }
+              c2d.globalAlpha = 1;
+              for (var j = 0; j < floats.length; j++) {
+                var fl = floats[j];
+                c2d.globalAlpha = clamp(fl.life / fl.max, 0, 1);
+                g.text(fl.text, fl.x, fl.y, { size: fl.size, color: fl.color, stroke: true });
+              }
+              c2d.globalAlpha = 1;
+              if (flashDur > 0) { c2d.fillStyle = flashCol; c2d.globalAlpha = Math.min(0.45, flashDur * 3); c2d.fillRect(0, 0, W, H); }
+              c2d.restore();
+            }
+            pressed.clear();
+            pointer.justDown = false; pointer.justUp = false; swipe = null;
+            requestAnimationFrame(frame);
+          })(last);
+        }
+      },
+    };
+  }
+
+  /* ---------- Playdeck Harness Wrapper: Playdeck.wrapHtml(html, opts) ---------- */
+  function buildHtmlWrapper(htmlStr, opts) {
+    opts = opts || {};
+    return {
+      mount: function (root, ctx) {
+        var scoreVal = h('b', null, '0');
+        var best = ctx.storage.get('best', null);
+        var bestVal = h('b', null, best == null ? '—' : String(best));
+        var curScore = 0;
+        // Provide window.playdeck bridge (compatible with Build with AI & external HTML5 games)
+        window.playdeck = Object.freeze({
+          version: 1,
+          score: function (n) {
+            n = Number(n);
+            if (!isFinite(n)) return;
+            curScore = Math.round(n);
+            scoreVal.textContent = String(curScore);
+            if (best == null || curScore > best) { best = curScore; bestVal.textContent = String(best); ctx.storage.set('best', best); }
+          },
+          gameOver: function (r) {
+            r = r || {};
+            var sc = r.score != null && isFinite(Number(r.score)) ? Math.round(Number(r.score)) : curScore;
+            if (best == null || sc > best) { best = sc; bestVal.textContent = String(best); ctx.storage.set('best', best); }
+            ctx.finish({ win: r.win !== undefined ? !!r.win : true, score: sc });
+          },
+          sound: ctx.sound,
+          vibrate: ctx.vibrate,
+          toast: ctx.toast,
+          storage: ctx.storage,
+        });
+        // Polyfill localStorage inside opaque frame via ctx.storage so wrapped HTML games work immediately!
+        try {
+          Object.defineProperty(window, 'localStorage', {
+            configurable: true,
+            value: {
+              getItem: function (k) { var v = ctx.storage.get('ls_' + k, null); return v == null ? null : String(v); },
+              setItem: function (k, v) { ctx.storage.set('ls_' + k, String(v)); },
+              removeItem: function (k) { ctx.storage.remove('ls_' + k); },
+              clear: function () {},
+              key: function () { return null; },
+              get length() { return ctx.storage.keys().length; },
+            },
+          });
+        } catch (e) { /* ignore */ }
+
+        var wrap = h('div', { class: 'pdh-wrap' });
+        if (opts.hud !== false) {
+          wrap.appendChild(h('div', { class: 'pdh-hud' },
+            h('div', { class: 'pdh-stats' },
+              h('div', { class: 'pdh-stat' }, h('small', null, ctx.T('Score', 'Score')), scoreVal),
+              h('div', { class: 'pdh-stat' }, h('small', null, ctx.T('Best', 'Record')), bestVal)),
+            h('button', { type: 'button', class: 'pdh-hud-btn', onclick: function () { ctx.finish({ win: true, score: curScore }); } }, ctx.T('Finish', 'Klaar'))));
+        }
+        var host = h('div', { class: 'pdh-stage dom pdh-html-host' });
+        wrap.appendChild(host);
+        root.appendChild(wrap);
+
+        // Parse and mount inline styles, body content, and inline scripts safely inside this isolated frame
+        var doc = new DOMParser().parseFromString(String(htmlStr || ''), 'text/html');
+        doc.querySelectorAll('style').forEach(function (st) {
+          var copy = document.createElement('style');
+          copy.textContent = st.textContent;
+          document.head.appendChild(copy);
+        });
+        var scripts = [];
+        Array.prototype.slice.call(doc.body ? doc.body.childNodes : []).forEach(function (node) {
+          if (node.nodeName === 'SCRIPT') {
+            if (!node.getAttribute('src') && node.textContent.trim()) scripts.push(node.textContent);
+          } else {
+            host.appendChild(document.importNode(node, true));
+          }
+        });
+        doc.querySelectorAll('head script').forEach(function (sc) {
+          if (!sc.getAttribute('src') && sc.textContent.trim()) scripts.unshift(sc.textContent);
+        });
+        scripts.forEach(function (code) {
+          var s = document.createElement('script');
+          s.textContent = code;
+          document.body.appendChild(s);
+        });
+      },
+    };
   }
 
   function start(d) {
@@ -96,6 +558,8 @@ input,textarea,select,[contenteditable=""],[contenteditable="true"],[contentedit
     var ctx = Object.freeze({
       lang: lang,
       T: function (en, nl) { return lang === 'nl' && nl != null ? nl : en; },
+      h: h,
+      css: function (text) { var s = document.createElement('style'); s.textContent = String(text || ''); document.head.appendChild(s); return s; },
       seed: d.seed >>> 0,
       rng: rng,
       rand: function (n) { return Math.floor(rng() * n); },
@@ -119,14 +583,18 @@ input,textarea,select,[contenteditable=""],[contenteditable="true"],[contentedit
     });
 
     var game = null;
+    function register(g) {
+      if (game) return false;
+      if (!g || typeof g.mount !== 'function') { fail('Playdeck.register() needs { mount(root, ctx) }'); return false; }
+      game = g;
+      return true;
+    }
     window.Playdeck = Object.freeze({
       version: 1,
-      register: function (g) {
-        if (game) return false;
-        if (!g || typeof g.mount !== 'function') { fail('Playdeck.register() needs { mount(root, ctx) }'); return false; }
-        game = g;
-        return true;
-      },
+      colors: PALETTE,
+      register: register,
+      game: function (spec) { return register(buildHarness(spec || {})); },
+      wrapHtml: function (htmlStr, opts) { return register(buildHtmlWrapper(htmlStr, opts)); },
     });
 
     var root = document.getElementById('pd-root');
@@ -144,7 +612,7 @@ input,textarea,select,[contenteditable=""],[contenteditable="true"],[contentedit
     var s = document.createElement('script');
     s.textContent = String(d.code) + '\n//# sourceURL=pack-' + String(d.id || 'game').replace(/[^a-z0-9-]/g, '') + '.js';
     document.body.appendChild(s);
-    if (!game) { fail('The pack did not call Playdeck.register({ mount(root, ctx) { … } }).'); return; }
+    if (!game) { fail('The pack did not call Playdeck.register(), Playdeck.game() or Playdeck.wrapHtml().'); return; }
     try { game.mount(root, ctx); } catch (e) { fail(e && e.message); return; }
     up({ t: 'ready' });
   }

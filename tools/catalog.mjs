@@ -15,7 +15,7 @@ export const LANGS = ['en', 'nl'];
 /** Core files a game may use while it registers (the same order as index.html), plus the tile art. */
 const CORE = ['js/config.js', 'js/core/legacy.js', 'js/core/i18n.js', 'js/core/registry.js', 'js/core/store.js', 'js/core/utils.js', 'js/core/dom.js',
   'js/core/rng.js', 'js/core/feedback.js', 'js/core/modal.js', 'js/core/profile.js', 'js/core/progress.js', 'js/core/levels.js', 'js/core/duel.js',
-  'js/core/sharecard.js', 'js/core/context.js', 'js/core/tutorial.js', 'js/core/turnbased.js', 'js/shell/gameart.js', 'js/games/registry.js'];
+  'js/core/sharecard.js', 'js/core/context.js', 'js/core/harness.js', 'js/core/tutorial.js', 'js/core/turnbased.js', 'js/shell/gameart.js', 'js/games/registry.js'];
 
 const read = (f) => readFileSync(join(root, f), 'utf8');
 

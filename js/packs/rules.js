@@ -114,7 +114,7 @@
     errors.push(...m.errors);
     if (typeof obj.code !== 'string' || !obj.code.trim()) errors.push('"code" must hold the game\'s JavaScript');
     else if (obj.code.length > LIMITS.packBytes) errors.push(`the code is larger than ${LIMITS.packBytes / 1024} kB`);
-    else if (!/Playdeck\.register\s*\(/.test(obj.code)) errors.push('the code never calls Playdeck.register({ mount(root, ctx) { … } })');
+    else if (!/Playdeck\.(?:register|game|wrapHtml)\s*\(/.test(obj.code)) errors.push('the code never calls Playdeck.register(), Playdeck.game() or Playdeck.wrapHtml()');
     return { errors, pack: errors.length ? null : { manifest: m.manifest, code: obj.code } };
   }
 

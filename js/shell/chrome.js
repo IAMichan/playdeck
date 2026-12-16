@@ -104,7 +104,7 @@
         session === 'home' ? h('button', { class: 'icon-btn tb-search', title: T('Search', 'Zoeken'), 'aria-label': T('Search for a game', 'Zoek een spel'), onclick: S.focusSearch }, icon('search')) : null,
         S.pwa.canInstall() ? h('button', { class: 'btn sm install-btn', 'aria-label': T('Install', 'Installeer'), onclick: S.pwa.install }, icon('download'), h('span', { class: 'btn-label' }, T('Install', 'Installeer'))) : null,
         h('button', { class: 'icon-btn', title: T('Theme', 'Thema'), 'aria-label': T('Toggle theme', 'Thema wisselen'), onclick: () => { S.theme.toggle(); S.render(); } }, icon(S.theme.current() === 'dark' ? 'sun' : 'moon')),
-        h('button', { class: 'icon-btn', title: T('Settings', 'Instellingen'), 'aria-label': T('Settings', 'Instellingen'), onclick: S.openSettings }, icon('settings'))));
+        h('button', { class: 'icon-btn', title: T('Settings', 'Instellingen'), 'aria-label': T('Settings', 'Instellingen'), dataset: { prefetch: '#/settings' }, onclick: S.openSettings }, icon('settings'))));
     }
     // In two groups: playing (Undo, Hint, Referee, Restart), then the screen and the app (cloud, keep screen on, full
     // screen, help, settings). On a phone the second group and the Referee (.tb-extra, the cloud chip) step aside for

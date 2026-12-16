@@ -24,14 +24,14 @@ const SHELL = [
   'css/page.css', 'css/builder.css', 'sandbox', // sandbox.html: not that name, Cloudflare redirects it to /sandbox (see './')
   'locales/index.js', 'js/boot.js', 'js/core/display.js', 'js/config.js', 'js/core/legacy.js', 'js/core/i18n.js',
   'js/core/registry.js', 'js/core/idb.js', 'js/core/store.js', 'js/core/utils.js', 'js/core/dom.js', 'js/core/rng.js', 'js/core/feedback.js',
-  'js/core/modal.js', 'js/core/profile.js', 'js/core/avatars.js', 'js/core/progress.js', 'js/core/events.js', 'js/core/history.js', 'js/core/levels.js', 'js/core/duel.js', 'js/core/sharecard.js', 'js/core/input.js', 'js/core/context.js', 'js/core/tutorial.js', 'js/core/turnbased.js',
+  'js/core/modal.js', 'js/core/profile.js', 'js/core/avatars.js', 'js/core/progress.js', 'js/core/events.js', 'js/core/history.js', 'js/core/levels.js', 'js/core/duel.js', 'js/core/sharecard.js', 'js/core/input.js', 'js/core/context.js', 'js/core/harness.js', 'js/core/tutorial.js', 'js/core/turnbased.js',
   'js/core/qr.js', 'js/core/net.js', 'js/core/online.js', 'js/core/room.js', 'js/core/social.js', 'js/core/creator.js', 'js/core/backup.js', 'js/core/loader.js', 'js/core/cloud.js', 'js/core/realtime.js',
   'js/vendor/qrcode.js', 'js/vendor/jsqr.js',
-  'js/games/registry.js', 'js/games/meta.js',
-  'js/shell/state.js', 'js/shell/gameart.js', 'js/shell/uiart.js', 'js/shell/chrome.js', 'js/shell/nav.js', 'js/shell/home.js', 'js/shell/view.js', 'js/shell/tutorial.js', 'js/shell/assist.js', 'js/shell/controls.js', 'js/shell/results.js',
+  'js/games/registry.js', 'js/games/meta.js', 'js/games/meta-en.js', 'js/games/meta-nl.js', 'js/games/meta-extra.js',
+  'js/shell/state.js', 'js/shell/gameart.js', 'js/shell/uiart.js', 'js/shell/chrome.js', 'js/shell/lazy.js', 'js/shell/nav.js', 'js/shell/home.js', 'js/shell/view.js', 'js/shell/tutorial.js', 'js/shell/assist.js', 'js/shell/controls.js', 'js/shell/results.js',
   'js/shell/screens.js', 'js/shell/event.js', 'js/shell/stats.js', 'js/shell/levels.js', 'js/shell/party.js', 'js/shell/lobby.js', 'js/shell/tv.js', 'js/shell/turns.js', 'js/shell/settings.js', 'js/shell/backup.js', 'js/shell/backup-ui.js', 'js/shell/display-settings.js', 'js/shell/credits.js', 'js/shell/make.js', 'js/shell/login.js', 'js/shell/welcome.js', 'js/shell/main.js',
   'js/builder/api.js', 'js/builder/studio.js', // Build with AI: loaded on demand, cached for offline playing
-  'js/shell/packs.js', 'js/packs/rules.js', 'js/packs/ui.js', 'css/packs.css', 'pack', 'pack-fetch', // community games (pack.html and pack-fetch.html, served without .html like 'sandbox'), the rest on demand (docs/game-packs.md)
+  'js/shell/packs.js', 'js/packs/rules.js', 'js/packs/ui.js', 'js/packs/studio.js', 'css/packs.css', 'css/studio.css', 'pack', 'pack-fetch', // community games + in-app Game Studio (pack.html and pack-fetch.html, served without .html like 'sandbox'), loaded on demand (docs/game-packs.md)
   'js/shell/tournament.js', 'js/shell/replay.js', 'js/shell/relay.js', 'css/tournament.css', 'css/replay.css', 'css/relay.css', // loaded on demand (party.js)
   'js/core/wizard.js', 'css/wizard.css', // ctx.wizard and ctx.cards: loaded while idle or on first use (App.loadWizard)
   'js/shell/votes.js', 'js/shell/suggest.js', 'css/votes.css', // votes, ratings and the level of the week: loaded while idle after the start (js/core/loader.js)
@@ -62,18 +62,24 @@ async function older(u) {
   }
   return null;
 }
-/** Puts every file of the app in the cache; returns the files that are still missing. */
+/** Puts every file of the app in the cache with bounded concurrency (6 at a time) so the first visit stays responsive;
+    returns the files that are still missing. */
 async function fill(cache, list) {
   const missing = [];
-  await Promise.all(list.map(async (u) => {
-    try {
-      const res = await timed(new Request(u, { cache: 'reload' }), 30000);
-      if (!res.ok || res.redirected) throw new Error(res.status);
-      await cache.put(u, res);
-    } catch (_err) {
-      missing.push(u);
+  let cursor = 0;
+  const worker = async () => {
+    while (cursor < list.length) {
+      const u = list[cursor++];
+      try {
+        const res = await timed(new Request(u, { cache: 'reload' }), 30000);
+        if (!res.ok || res.redirected) throw new Error(res.status);
+        await cache.put(u, res);
+      } catch (_err) {
+        missing.push(u);
+      }
     }
-  }));
+  };
+  await Promise.all(Array.from({ length: Math.min(6, list.length) }, worker));
   return missing;
 }
 /** Copies the files that didn't change from an older version's cache; returns the files still to download. */

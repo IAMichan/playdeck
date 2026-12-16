@@ -1,4 +1,5 @@
 /* Playdeck — minimal, professional game shell */
+[data-view="welcome"] #app, [data-view="app"] #welcome { display: none; }
 :root {
   --bg: #FAFAFA;
   --surface: #FFFFFF;
@@ -508,3 +509,5 @@ svg { display: block; }
   .install-btn .btn-label { display: none; }
   .install-btn { padding: 0 9px; }
 }
+.loading-game { animation: sync-pulse 1.1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .loading-game { animation: none; } }

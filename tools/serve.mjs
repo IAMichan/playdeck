@@ -14,7 +14,7 @@ import { join, extname, normalize } from 'node:path';
 import { root, swSource } from './version.mjs';
 import { renderIndex as renderIndexNow, robotsTxt, staticFiles as staticFilesNow } from './seo.mjs';
 import { securityHeaders, securityTxt } from './headers.mjs';
-import { metaSource as metaSourceNow } from './meta.mjs';
+import { metaFiles as metaFilesNow, metaSource as metaSourceNow } from './meta.mjs';
 import { fileHashes } from './hashes.mjs';
 import { localeFiles as localeFilesNow } from './i18n.mjs';
 import { starterFiles } from './pack.mjs';
@@ -46,12 +46,19 @@ const memo = (fn) => {
     return value;
   };
 };
-const metaSource = memo(metaSourceNow), staticFiles = memo(staticFilesNow), renderIndex = memo(renderIndexNow), localeFiles = memo(localeFilesNow);
+const metaSource = memo(metaSourceNow), metaFiles = memo(metaFilesNow), staticFiles = memo(staticFilesNow), renderIndex = memo(renderIndexNow), localeFiles = memo(localeFilesNow);
 const sw = memo(() => swSource(fileHashes()));
 
 const port = Number(process.argv[2] || process.env.PORT || 3000);
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8' };
-const GENERATED = { '/robots.txt': robotsTxt, '/.well-known/security.txt': securityTxt, '/js/games/meta.js': metaSource };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.woff2': 'font/woff2' };
+const GENERATED = {
+  '/robots.txt': robotsTxt,
+  '/.well-known/security.txt': securityTxt,
+  '/js/games/meta.js': metaSource,
+  '/js/games/meta-en.js': () => metaFiles()['js/games/meta-en.js'],
+  '/js/games/meta-nl.js': () => metaFiles()['js/games/meta-nl.js'],
+  '/js/games/meta-extra.js': () => metaFiles()['js/games/meta-extra.js'],
+};
 
 createServer(async (req, res) => {
   // the same security headers as dist/_headers, so a CSP violation also shows up in the tests

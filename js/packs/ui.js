@@ -228,7 +228,12 @@
         drop,
         h('p', { class: 'pg-note' }, T('Or get it from an address:', 'Of haal het op van een adres:')),
         form,
-        h('p', { class: 'pg-note' }, T('Want to make one? Read ', 'Zelf een maken? Lees '), h('a', { href: DOCS, target: '_blank', rel: 'noopener noreferrer' }, T('how game packs work', 'hoe spelpacks werken')), '.'),
+        h('h2', { class: 'pg-h' }, T('Make your own game', 'Maak je eigen spel')),
+        h('div', { class: 'pack-drop' },
+          icon('sparkle'),
+          h('p', null, T('Build from a template or wrap existing HTML/JS code with the Playdeck harness right in the app.', 'Bouw vanuit een sjabloon of verpak bestaande HTML/JS-code met het Playdeck-harnas direct in de app.')),
+          h('button', { class: 'btn primary', onclick: () => S.go('#/studio') }, icon('play'), T('Open Game Studio', 'Open Spelstudio'))),
+        h('p', { class: 'pg-note' }, T('Building in code? Read ', 'Bouwen in code? Lees '), h('a', { href: DOCS, target: '_blank', rel: 'noopener noreferrer' }, T('how game packs work', 'hoe spelpacks werken')), '.'),
       ], { back: () => S.go('#/') });
       const pending = S.packs.takePending();
       if (pending) { urlIn.value = pending; installUrl(pending); }
