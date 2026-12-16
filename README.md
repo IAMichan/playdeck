@@ -9,14 +9,14 @@
 [![Website](https://img.shields.io/website?url=https%3A%2F%2Fplaydeck.infaris.app&label=playdeck.infaris.app)](https://playdeck.infaris.app)
 [![License: MIT](https://img.shields.io/github/license/IAMichan/playdeck)](LICENSE)
 <br>
-[![Games](https://img.shields.io/badge/games-112-E5382B)](#games)
+[![Games](https://img.shields.io/badge/games-113-E5382B)](#games)
 [![PWA](https://img.shields.io/badge/PWA-works_offline-5A0FC8?logo=pwa)](https://playdeck.infaris.app)
 [![No dependencies](https://img.shields.io/badge/runtime_dependencies-0-brightgreen)](package.json)
 [![Tested with Playwright](https://img.shields.io/badge/tested_with-Playwright-2EAD33?logo=playwright)](tests)
 [![Biome](https://img.shields.io/badge/lint-Biome-60A5FA?logo=biome)](biome.json)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](CONTRIBUTING.md)
 
-**Free, open-source browser games that work offline: 112 puzzle, word, party, arcade, board and card games in one
+**Free, open-source browser games that work offline: 113 puzzle, word, party, arcade, board and card games in one
 installable web app, to play alone, together on one device, with someone next to you without internet, or online with
 friends.**
 
@@ -37,13 +37,13 @@ friends.**
 
 ## Features
 
-- **112 games in seven categories**: logic, puzzle, words, trivia, arcade, board and cards. Sudoku, Murderdoku,
+- **113 games in seven categories**: logic, puzzle, words, trivia, arcade, board and cards. Sudoku, Murderdoku,
   Nonogram, Solitaire, Chess, Four in a Row, Word Hunt, Snake, Pool and many more.
 - **Works offline.** Install it from the browser (Add to Home Screen / Install app); after the first visit every game
   runs without a connection.
 - **Daily challenge**: the same puzzle for everyone each day (74 games), with a streak and a shareable result.
 - **Duels**: play a round and challenge someone with a link or QR code. They get exactly the same puzzle.
-- **Levels**: over 3,900 fixed levels with stars and unlocking, in 93 games, then endless levels that keep getting harder in 46 of them.
+- **Levels**: over 3,900 fixed levels with stars and unlocking, in 94 games, then endless levels that keep getting harder in 46 of them.
 - **Play together**: taking turns or split screen on one device, game night for 2 to 8 players, **Nearby** for 2 to 6
   devices over WebRTC without internet (pair by QR code, works on a phone's hotspot), **Online** rooms with friends,
   and **At your pace**: turn-based games where each player moves whenever it suits them, with a push notification.
@@ -178,7 +178,7 @@ supports besides solo play; games with a score also get duels, leaderboards and 
 | [Tower Watch](js/games/tower-watch.js) | Build towers along the winding path and keep the critters away from the castle gate. | daily · 30 levels + endless · Make |
 | [Cloud Jumper](js/games/cloud-jumper.js) | Bounce a balloon frog up from cloud to cloud, as high as you dare. | daily · 30 levels + endless |
 
-### Board (22)
+### Board (23)
 
 | Game | What it is | Also |
 |---|---|---|
@@ -204,6 +204,7 @@ supports besides solo play; games with a score also get duels, leaderboards and 
 | [Mexxen](js/games/mexxen.js) | Shake the cup, beat the lowest throw and hope for Mex: the Dutch dice game for 2 to 12 players. | daily · 2–12 players · vs computer |
 | [Keezen](js/games/keezen.js) | The Dutch partnership marble game with cards: race your marbles home together with your partner. | 20 levels · vs computer · Nearby & Online · At your pace |
 | [Hidden Army](js/games/hidden-army.js) | Hide your animal army, unmask the other side and capture their Egg. | 30 levels · vs computer · Nearby & Online · At your pace |
+| [Flick Football](js/games/flick-football.js) | Take turns flicking one of your discs to knock the ball into the other goal. | 30 levels · vs computer · Nearby & Online · At your pace |
 
 ### Cards (11)
 

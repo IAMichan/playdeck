@@ -1,0 +1,78 @@
+import { test, expect } from '@playwright/test';
+import { watchErrors, skipIntros, loadGames } from './helpers.mjs';
+
+/* Flick Football (js/games/flick-football.js): a goal counts and resets to the kick-off with the conceding team to start,
+   an own goal counts for the other team, the goal target ends the round, the simulation is deterministic, the computer
+   only makes valid moves, and a round against the computer can be played with the mouse. */
+
+async function open(page) {
+  await skipIntros(page);
+  await page.goto('./#/');
+  await expect(page.locator('#app .topbar')).toBeVisible();
+  await loadGames(page, ['flick-football']);
+}
+
+test('Flick Football: goals, own goals, the goal target and a deterministic simulation', async ({ page }) => {
+  await open(page);
+  const r = await page.evaluate(() => {
+    const R = App.turnbased.def('flick-football').rules;
+    const rng = App.makeRng(5);
+    const base = () => R.setup(rng, { goals: '3' });
+    // a straight shot at the top goal with the keeper out of the way
+    const s = base(); s.p[3] = [50, 30]; s.p[10] = [50, 20]; s.p[5] = [10, 10];
+    const goal = R.apply(s, { d: 3, x: 0, y: -1000, p: 80 });
+    // the same shot by team 1 into its own goal at the top
+    const o = base(); o.turn = 1; o.p[8] = [50, 30]; o.p[10] = [50, 20]; o.p[5] = [10, 10];
+    const own = R.apply(o, { d: 3, x: 0, y: -1000, p: 80 });
+    // one goal short of the target
+    const w = base(); w.sc = [2, 0]; w.p[3] = [50, 30]; w.p[10] = [50, 20]; w.p[5] = [10, 10];
+    const win = R.apply(w, { d: 3, x: 0, y: -1000, p: 80 });
+    const a = JSON.stringify(R.apply(base(), { d: 4, x: -300, y: -950, p: 100 }));
+    const b = JSON.stringify(R.apply(base(), { d: 4, x: -300, y: -950, p: 100 }));
+    // the computer plays a whole round against itself with valid moves
+    let g = base(), plies = 0, bad = 0;
+    while (!R.result(g) && plies < 400) { const m = R.ai(g, 1, rng); if (!R.valid(g, m)) bad++; g = R.apply(g, m); plies++; }
+    return {
+      goal: goal.ev.goal, goalSc: goal.sc, goalTurn: goal.turn, ball: goal.p[10],
+      own: own.ev.goal, ownFlag: own.ev.own, ownSc: own.sc,
+      win: R.result(win), same: a === b, invalid: R.valid(base(), { d: 5, x: 0, y: -1000, p: 50 }),
+      over: !!R.result(g), bad,
+    };
+  });
+  expect(r.goal).toBe(0);
+  expect(r.goalSc).toEqual([1, 0]);
+  expect(r.goalTurn).toBe(1);
+  expect(r.ball).toEqual([50, 75]);
+  expect(r.own).toBe(0);
+  expect(r.ownFlag).toBe(true);
+  expect(r.ownSc).toEqual([1, 0]);
+  expect(r.win).toEqual({ winner: 0 });
+  expect(r.same).toBe(true);
+  expect(r.invalid).toBe(false);
+  expect(r.over).toBe(true);
+  expect(r.bad).toBe(0);
+});
+
+test('Flick Football: pull back a disc against the computer and let go', async ({ page }) => {
+  const errors = watchErrors(page);
+  await skipIntros(page);
+  await page.goto('./#/flick-football');
+  const vs = page.getByRole('button', { name: /computer/i }).first();
+  await vs.click();
+  const start = page.getByRole('button', { name: /^(start|play)/i }).first();
+  if (await start.isVisible().catch(() => false)) await start.click();
+  const cv = page.locator('.ff canvas');
+  await expect(cv).toBeVisible();
+  await expect(page.locator('.ff-ctl .btn')).toBeEnabled();
+  // the bottom team's right forward starts at (64, 99): press it and pull down to shoot up the pitch
+  const box = await cv.boundingBox();
+  const sx = box.width / 360, sy = box.height / 552;
+  const px = box.x + (20 + 64 * 3.2) * sx, py = box.y + (36 + 99 * 3.2) * sy;
+  await page.mouse.move(px, py);
+  await page.mouse.down();
+  await page.mouse.move(px, py + 60 * sy, { steps: 5 });
+  await page.mouse.up();
+  await expect(page.locator('.ff-ctl .btn')).toBeDisabled();
+  await expect(page.locator('.ff-ctl .btn')).toBeEnabled({ timeout: 20000 });
+  expect(errors).toEqual([]);
+});
