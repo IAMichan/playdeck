@@ -60,6 +60,38 @@
      switched off or not, so the stream is stopped for real as soon as no game is open any more (the home screen,
      Settings, any other page: idle), when the player switches the camera or microphone off in Settings (trim), or
      when the browser ends it. The next game then asks once more where the browser does not remember the permission. */
+  /* iPhone and iPad (Safari, and the app on the home screen) keep an allowed camera or microphone only while the page
+     is open: every restart and every reload asks again, also the reload that loads an update (js/shell/main.js),
+     unless the player set Playdeck to Allow in Safari's settings. No code can change that, so the player is told once,
+     the first time the browser asks again, where to set it for good; Settings keeps saying it (js/shell/settings.js). */
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  /** Where to allow the camera and microphone for good on this device, or null where the browser remembers it. */
+  function tip() {
+    if (!IOS) return null;
+    const T = App.T;
+    return navigator.standalone
+      ? T('iPhone and iPad ask again after every update or restart. To allow it for good: Settings app › Apps › Safari › Camera and Microphone › Allow.', 'iPhone en iPad vragen dit na elke update of herstart opnieuw. Voor altijd toestaan: app Instellingen › Apps › Safari › Camera en Microfoon › Sta toe.')
+      : T('iPhone and iPad ask again after every update or restart. To allow it for good: tap aA next to the address › Website Settings › Camera and Microphone › Allow.', 'iPhone en iPad vragen dit na elke update of herstart opnieuw. Voor altijd toestaan: tik op aA naast het adres › Website-instellingen › Camera en Microfoon › Sta toe.');
+  }
+  /** Whether the browser allows the camera and/or microphone without asking: true, false, or null when it can't say. */
+  function allowed(cam, mic) {
+    const P = navigator.permissions;
+    if (!P || !P.query) return Promise.resolve(null);
+    const one = (name) => P.query({ name }).then((r) => r.state, () => null);
+    return Promise.all([cam ? one('camera') : 'granted', mic ? one('microphone') : 'granted'])
+      .then((s) => (s.includes(null) ? null : s.every((x) => x === 'granted')));
+  }
+  const TIP = 'clip:tip';
+  /** Asked once more by a browser that forgets (iOS): says once where to allow it for good. */
+  function tipOnce(before) {
+    if (!tip() || App.store.get(TIP, false)) return;
+    before.then((ok) => {
+      if (ok !== false || App.store.get(TIP, false)) return; // allowed for good already, or no way to tell
+      App.store.set(TIP, true);
+      App.toast(tip(), 12000);
+    });
+  }
+
   const shared = { stream: null, users: 0, trim: null }; // trim: kinds to stop once the round that uses them ends
   let framedOpen = 0; // games in a frame that are open (framed below): the camera stays ready between their rounds
   const live = (stream, kind) => !!stream && stream.getTracks().some((t) => t.kind === kind && t.readyState === 'live');
@@ -68,13 +100,17 @@
     const md = navigator.mediaDevices;
     if ((!cam && !mic) || !md || !md.getUserMedia) return Promise.resolve(null);
     const had = shared.stream;
-    const ready = had && (!cam || live(had, 'video')) && (!mic || live(had, 'audio'))
+    const reuse = had && (!cam || live(had, 'video')) && (!mic || live(had, 'audio'));
+    // asked before the browser's question is answered: whether it is going to ask at all
+    const before = reuse || !IOS ? null : allowed(cam, mic);
+    const ready = reuse
       ? Promise.resolve(had)
       : md.getUserMedia({
         video: cam ? { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 24, max: 30 } } : false,
         audio: mic ? { echoCancellation: true, noiseSuppression: true } : false,
       }).then((st) => { if (shared.stream && shared.stream !== st && !shared.users) stopTracks(shared.stream); shared.stream = st; return st; });
     return ready.then((st) => {
+      if (before) tipOnce(before);
       shared.users++;
       // only what this round wants records: a camera that is there but not wanted now stays off
       st.getTracks().forEach((t) => { t.enabled = t.kind === 'video' ? cam : mic; });
@@ -1054,6 +1090,7 @@
     can,
     ask,
     trim,
+    tip,
     rows,
     list,
     get: (id) => list().find((x) => x.id === id) || null,

@@ -12,11 +12,27 @@
   const mediaToggle = (k, kind) => {
     const i = h('input', { type: 'checkbox', checked: store.get(k, false), onchange: () => {
       // off: the camera or microphone that stayed ready between rounds stops (js/core/clip.js)
-      if (!i.checked) { store.set(k, false); if (App.clips && App.clips.trim) App.clips.trim(kind); return; }
+      if (!i.checked) { store.set(k, false); if (App.clips && App.clips.trim) App.clips.trim(kind); mediaHint.update(); return; }
       i.disabled = true;
-      App.loadScript('js/core/clip.js').then(() => (App.clips ? App.clips.ask(kind) : false)).then((ok) => { i.checked = ok; store.set(k, ok); i.disabled = false; });
+      App.loadScript('js/core/clip.js').then(() => (App.clips ? App.clips.ask(kind) : false)).then((ok) => { i.checked = ok; store.set(k, ok); i.disabled = false; mediaHint.update(); });
     } });
     return h('label', { class: 'toggle' }, i, h('i'));
+  };
+  /** Under the camera and microphone: where a browser that asks again every visit (iPhone and iPad) allows them for good
+      (js/core/clip.js tip). Only while one of them is on. It stays: the browser says 'granted' for the rest of the visit
+      once allowed, so it can't tell here whether it will ask again next time. */
+  const mediaHint = {
+    el: null,
+    make() { mediaHint.el = h('p', { class: 'settings-hint', hidden: true }); mediaHint.update(); return mediaHint.el; },
+    update() {
+      const el = mediaHint.el;
+      if (!el) return;
+      if (!store.get('clip:cam', false) && !store.get('clip:mic', false)) { el.hidden = true; return; }
+      App.loadScript('js/core/clip.js').then(() => {
+        const text = App.clips && App.clips.tip();
+        if (text) { el.textContent = text; el.hidden = false; }
+      }).catch(() => {});
+    },
   };
   const seg = (opts, current, pick) => h('div', { class: 'seg' }, opts.map(([v, l]) =>
     h('button', { class: current === v ? 'active' : '', onclick: (e) => {
@@ -319,6 +335,7 @@
       group(T('Replays', 'Herhalingen'), [
         row(T('Camera in replays', 'Camera in herhalingen'), T('Films you while you play; stays on this device', 'Filmt jou terwijl je speelt; blijft op dit toestel'), mediaToggle('clip:cam', 'cam')),
         row(T('Microphone in replays', 'Microfoon in herhalingen'), T('Records your voice with the game sounds; stays on this device', 'Neemt je stem op met de spelgeluiden; blijft op dit toestel'), mediaToggle('clip:mic', 'mic')),
+        mediaHint.make(),
         row(T('Game sounds in replays', 'Spelgeluiden in herhalingen'), T('Each game can differ: its own settings, under the gear', 'Per spel anders te kiezen: bij de instellingen van het spel, onder het tandwiel'), toggle('clip:sound', true)),
         row(T('Show the REC badge', 'Toon het REC-knopje'), T('While the camera or microphone records; it records without it too. Per game under the gear', 'Terwijl de camera of microfoon opneemt; zonder neemt hij ook op. Per spel onder het tandwiel'), toggle('clip:badgeShow', true)),
       ], 'replays'),
