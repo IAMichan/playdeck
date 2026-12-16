@@ -133,6 +133,11 @@ languages. Each pull request gets its own line, so a game that has been improved
 game's settings (the gear at the top of the game) show all of it as a timeline. Small fixes such as a typo or a
 one-line bug fix don't need a line. `node tools/check.mjs` checks the format.
 
+Changed something players notice outside a single game (a screen, the menus, replays, profiles, updates)? Add one
+short line in both languages at the top of `NEWS` in `js/shell/credits.js`, dated the day it goes live. Together with
+the games' `changes` it makes up *What's new* (Settings → What's new, and the link after an update), which marks
+what is new since a player last looked.
+
 Changing a stored id or option value? Add the old value to the maps in `js/core/legacy.js`, so existing progress, links
 and duel codes keep working. Changing how a puzzle is generated changes the daily challenge and levels for everyone, so
 say so in the pull request.

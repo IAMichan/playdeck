@@ -17,11 +17,11 @@ test('Settings open the changelog and the credits; the help dialog leaves the cr
   await skipIntros(page);
   await page.goto('./#/');
   await page.getByRole('button', { name: 'Settings' }).first().click();
-  await page.locator('.settings-row', { hasText: 'Changelog' }).getByRole('button').click();
+  await page.locator('.settings-row', { hasText: "What's new" }).getByRole('button').click();
   await expect(page).toHaveURL(/#\/changelog$/);
   await expect(page.locator('.cl-row').first()).toBeVisible();
-  expect(await page.locator('.cl-row:not(.cl-change)').count()).toBe(gameIds.length); // one row per game, plus its changes
-  await expect(page.locator('.cl-row:not(.cl-change)', { hasText: 'Sudoku' })).toContainText('Added by @IAMichan');
+  expect(await page.locator('.cl-row:not(.cl-change):not(.cl-app)').count()).toBe(gameIds.length); // one row per game, plus its changes
+  await expect(page.locator('.cl-row:not(.cl-change):not(.cl-app)', { hasText: 'Sudoku' })).toContainText('Added by @IAMichan');
   await expect(page.locator('.cl-row a').first()).toHaveAttribute('href', 'https://github.com/IAMichan');
 
   await page.getByRole('tab', { name: 'Credits' }).click();
@@ -87,9 +87,36 @@ test('the gear in a game shows its settings, its makers and every change', async
   await expect(page.locator('.modal-bg')).toHaveCount(0);
   await expect(page.locator('.cr-maker', { hasText: '@IAMichan' })).toContainText('3 changes');
   await expect(page.locator('.pg-sec', { hasText: 'Improved by' }).locator('.cr-maker')).toHaveCount(2);
-  await page.getByRole('tab', { name: 'New games' }).click();
+  await page.getByRole('tab', { name: "What's new" }).click();
   await expect(page.locator('.cl-row.cl-change')).toHaveCount(6);
   await expect(page.locator('.cl-row.cl-change').first()).toContainText('Changed by @helper-one');
+  expect(errors).toEqual([]);
+});
+
+test("What's new lists the changes to the app and marks what is new since the last look", async ({ page }) => {
+  const errors = watchErrors(page);
+  await skipIntros(page);
+  await page.goto('./#/changelog');
+  await expect(page.locator('.cl-row.cl-app').first()).toBeVisible();
+  // every line of NEWS has a date and a text in both languages, newest first
+  const news = await page.evaluate(() => App.news.map((n) => ({ date: n.date, what: n.what })));
+  expect(news.length).toBeGreaterThan(0);
+  for (const n of news) { expect(n.date).toMatch(/^\d{4}-\d{2}-\d{2}$/); expect(n.what.length).toBeGreaterThan(10); }
+  expect(news.map((n) => n.date)).toEqual(news.map((n) => n.date).sort().reverse());
+  expect(await page.locator('.cl-row.cl-app').count()).toBe(news.length);
+  // the first look marks the newest day; the next look marks nothing, until something newer comes
+  const fresh = page.locator('.cl-row.cl-new');
+  expect(await fresh.count()).toBeGreaterThan(0);
+  await expect(page.locator('.cl-fresh')).toContainText('new since you last looked');
+  await page.goto('./#/settings');
+  await page.goto('./#/changelog');
+  await expect(page.locator('.cl-row').first()).toBeVisible();
+  await expect(fresh).toHaveCount(0);
+  await page.evaluate(() => App.store.set('news-seen', { d: '2000-01-01', k: [] }));
+  await page.goto('./#/settings');
+  await page.goto('./#/changelog');
+  await expect(page.locator('.cl-row').first()).toBeVisible();
+  expect(await fresh.count()).toBe(await page.locator('.cl-row').count());
   expect(errors).toEqual([]);
 });
 

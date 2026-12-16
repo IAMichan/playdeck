@@ -700,7 +700,7 @@ button.wk-q { cursor: pointer; }
 .link-btn { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .cl-row { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
 .cl-row:last-child { border-bottom: 0; }
-.cl-row .gi { width: 34px; height: 34px; }
+.cl-row .gi, .cl-row .ui-art { width: 34px; height: 34px; }
 .cl-row.cr-third { grid-template-columns: 1fr; }
 .cl-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .cl-main b, .cl-name { font-size: 14px; font-weight: 600; }
@@ -810,6 +810,9 @@ button.wk-q { cursor: pointer; }
 .modal .gc-foot { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); }
 .gc-foot code { font: 12px var(--mono); padding: 1px 5px; border-radius: 5px; background: var(--surface-2); }
 .cl-what { font-size: 13.5px; color: var(--ink-2); }
+.cl-row.cl-new { box-shadow: inset 3px 0 0 var(--accent); }
+.cl-tag.cl-new-tag { color: var(--accent-ink); background: var(--accent); }
+.cl-fresh { margin: 0; font-size: 14px; font-weight: 600; }
 .cl-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 99px; font-size: 12px; font-weight: 650; color: var(--ink); background: var(--surface-3); }
 
 /* Make & Gallery (js/shell/make.js) */

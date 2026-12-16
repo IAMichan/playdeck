@@ -16,6 +16,10 @@ places to see what changed:
 
 ### Added
 
+- *What's new* (`#/changelog`, the old Changelog, also opened from the message after an update) now lists the changes
+  to the app itself, not only new games and changes to games: `NEWS` in `js/shell/credits.js`, one line per change in
+  English and Dutch (see [CONTRIBUTING.md](CONTRIBUTING.md#improving-an-existing-game)). What came after a player's
+  last look is marked New (`news-seen`, kept per device).
 - Saved groups of players on one device (`js/shell/party.js`, `S.party.groups`): every player picker (Who's playing,
   Game night, Take turns, Tournament) can save the chosen profiles and guests as a group ("Family", "Friday club") and
   fills a group in with one tap; changes can be saved to the group, and groups can be renamed and deleted. The group
