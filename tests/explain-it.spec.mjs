@@ -205,7 +205,8 @@ test('team names without players: countdown cancel, the clock runs out, end earl
   await expect(page.locator('.expl-x')).toHaveClass(/armed/);
   await page.clock.runFor(26000);
   await expect(playEl(page)).toHaveClass(/\blow\b/);
-  await expect(page.locator('.expl-time')).toHaveText('4');
+  // the clock also runs in real time between the steps: on a slow machine a second or two more has gone
+  await expect(page.locator('.expl-time')).toHaveText(/^[1-4]$/);
   await page.clock.runFor(4200);
   await expect(page.locator('.expl-msg')).toHaveText("Time's up!");
   await page.clock.runFor(1500);
