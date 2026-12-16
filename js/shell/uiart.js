@@ -249,14 +249,17 @@
       `<g transform="translate(9.6 9.6) scale(1.2)" fill="none" stroke="${C.paper}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</g>`;
   }
 
-  /** Icons a group can pick (stored by name in sk_groups.icon); anything else shows the default. */
-  S.GROUP_ICONS = [['home', 'Home', 'Thuis'], ['groups', 'Group', 'Groep'], ['friends', 'Friends', 'Vrienden'], ['trophy', 'Trophy', 'Beker'], ['star', 'Star', 'Ster'], ['dice', 'Dice', 'Dobbelsteen'],
-    ['bolt', 'Lightning', 'Bliksem'], ['flag', 'Flag', 'Vlag'], ['online', 'World', 'Wereld'], ['swords', 'Duel', 'Duel'], ['robot', 'Robot', 'Robot'], ['clock', 'Clock', 'Klok']];
   /** Icons a player group on this device can pick (S.party.groups, stored by name); anything else shows 'friends'. */
   S.PLAYER_GROUP_ICONS = [['friends', 'Friends', 'Vrienden'], ['home', 'Home', 'Thuis'], ['heart', 'Family', 'Familie'], ['pizza', 'Game night', 'Spelavond'],
     ['cake', 'Birthday', 'Verjaardag'], ['tent', 'Camping', 'Kamperen'], ['beach', 'Holiday', 'Vakantie'], ['car', 'Road trip', 'Op reis'],
     ['ball', 'Sports club', 'Sportclub'], ['coffee', 'Colleagues', 'Collega\'s'], ['popcorn', 'Film night', 'Filmavond'], ['cat', 'Pets', 'Huisdieren'],
     ['rocket', 'Rocket', 'Raket'], ['ghost', 'Ghost', 'Spookje'], ['crown', 'Champions', 'Kampioenen'], ['trophy', 'Trophy', 'Beker'], ['dice', 'Dice', 'Dobbelsteen'], ['star', 'Star', 'Ster']];
+  /** Icons an online group can pick (stored by name in sk_groups.icon, any 1 to 12 letters a-z); anything else shows
+      the default, so a device that doesn't know a newer icon yet shows 'groups'. The first twelve, then the ones the
+      player groups brought (without the five both lists have). */
+  S.GROUP_ICONS = [['home', 'Home', 'Thuis'], ['groups', 'Group', 'Groep'], ['friends', 'Friends', 'Vrienden'], ['trophy', 'Trophy', 'Beker'], ['star', 'Star', 'Ster'], ['dice', 'Dice', 'Dobbelsteen'],
+    ['bolt', 'Lightning', 'Bliksem'], ['flag', 'Flag', 'Vlag'], ['online', 'World', 'Wereld'], ['swords', 'Duel', 'Duel'], ['robot', 'Robot', 'Robot'], ['clock', 'Clock', 'Klok']]
+    .concat(S.PLAYER_GROUP_ICONS.filter(([k]) => !['friends', 'home', 'trophy', 'dice', 'star'].includes(k)));
   S.playerGroupArt = (g, cls) => S.art(S.PLAYER_GROUP_ICONS.some(([k]) => k === (g && g.icon)) ? g.icon : 'friends', cls);
   S.groupArt = (g, cls) => S.art(S.GROUP_ICONS.some(([k]) => k === (g && g.icon)) ? g.icon : 'groups', cls);
   /** A group's icon and name side by side, for tabs, titles and headings. */

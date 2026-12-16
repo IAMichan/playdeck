@@ -201,3 +201,19 @@ test('player groups get an icon: a new one each time, and one to pick on the pro
   expect(await page.evaluate(() => App.shell.party.groups.list().find((g) => g.name === 'A').icon)).toBe('pizza');
   expect(errors).toEqual([]);
 });
+
+test('online groups can pick the new icons too', async ({ page }) => {
+  await skipIntros(page);
+  await page.goto('./#/');
+  const r = await page.evaluate(() => {
+    const keys = App.shell.GROUP_ICONS.map(([k]) => k);
+    return { keys, drawn: keys.every((k) => !!App.UI_ART[k]), server: keys.every((k) => /^[a-z]{1,12}$/.test(k)), html: App.shell.groupArt({ icon: 'popcorn' }).innerHTML === App.shell.art('popcorn').innerHTML };
+  });
+  // the first twelve stay, the new drawings follow, no doubles
+  expect(r.keys.slice(0, 2)).toEqual(['home', 'groups']);
+  for (const k of ['heart', 'pizza', 'cake', 'tent', 'beach', 'car', 'ball', 'coffee', 'popcorn', 'cat', 'rocket', 'ghost', 'crown']) expect(r.keys).toContain(k);
+  expect(new Set(r.keys).size).toBe(r.keys.length);
+  expect(r.drawn).toBe(true);
+  expect(r.server).toBe(true); // sk_groups.icon accepts 1 to 12 letters a-z (server/schema.sql)
+  expect(r.html).toBe(true);
+});

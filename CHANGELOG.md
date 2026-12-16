@@ -24,7 +24,9 @@ places to see what changed:
   a guest. Profile → Groups lists the player groups too (`playerGroupsSec` in `js/shell/screens.js`), to make, change
   (name, icon and players) and delete them there. 13 new illustrated icons in the style of the game icons
   (`js/shell/uiart.js`: heart, pizza, cake, tent, beach, car, ball, coffee, popcorn, cat, rocket, ghost, crown) make
-  up `S.PLAYER_GROUP_ICONS` with five existing ones; a new group gets one no other group has yet.
+  up `S.PLAYER_GROUP_ICONS` with five existing ones; a new group gets one no other group has yet. Online groups can pick
+  the 13 new icons too (`S.GROUP_ICONS`); no server change, as `sk_groups.icon` takes any 1 to 12 letters a-z, and a
+  device without the update shows the default icon for them.
 - A calmer top bar in a game (`js/shell/chrome.js`, `css/play.css`): on a phone (below 720 px) it keeps Back, the
   game's name, Undo, Hint and Restart, at a full tap target, and puts the referee, the cloud status, Keep screen on,
   Full screen, How to play and Game settings in a menu behind More (⋯, `S.openGameMenu`); a dot on More shows changes
