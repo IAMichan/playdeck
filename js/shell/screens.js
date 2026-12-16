@@ -405,7 +405,7 @@
       sec.append(...[
         h('p', { class: 'pg-note' }, T('The people you often play with on this device. Pick a group with one tap when you choose the players, and the group you used last is ready next time.', 'De mensen met wie je vaak op dit toestel speelt. Kies een groep met één tik als je de spelers kiest; de groep die je het laatst gebruikte, staat de volgende keer klaar.')),
         list.length ? h('div', { class: 'gr-list pgr-list' }, list.map((g) => h('button', { class: 'gr-row pgr-row', onclick: () => editPlayerGroup(g, root) },
-          h('span', { class: 'pp-gic pgr-ic' }, icon('users')),
+          S.playerGroupArt(g, 'gr-ic'),
           h('div', { class: 'gr-main' }, h('b', null, g.name), h('small', null, G.members(g).map((m) => m.name).join(', '))),
           icon('arrowR')))) : null,
         h('button', { class: 'btn block pgr-new', onclick: () => editPlayerGroup(null, root) }, icon('plus'), T('New player group', 'Nieuwe spelersgroep'))].filter(Boolean)); // append would write null as text
@@ -414,9 +414,15 @@
     else S.loadParty().then((ok) => { if (ok && S.party && sec.isConnected) fill(); });
     return sec;
   }
-  /** Make (g null) or change a player group: its name and its players (2 to 16), or delete it. */
+  /** Make (g null) or change a player group: its name, icon and players (2 to 16), or delete it. */
   function editPlayerGroup(g, root) {
     const G = S.party.groups;
+    let iconName = (g && S.PLAYER_GROUP_ICONS.some(([k]) => k === g.icon) && g.icon) || (g ? 'friends' : G.freeIcon());
+    const grid = h('div', { class: 'gr-icons pgr-icons', role: 'radiogroup', 'aria-label': T('Icon', 'Icoon') },
+      S.PLAYER_GROUP_ICONS.map(([k, en, nl]) => h('button', { type: 'button', class: 'gr-icon-opt' + (k === iconName ? ' on' : ''), role: 'radio', 'aria-checked': String(k === iconName), 'aria-label': T(en, nl), title: T(en, nl), 'data-icon': k, onclick: (ev) => {
+        iconName = k;
+        grid.querySelectorAll('.gr-icon-opt').forEach((b) => { const on = b === ev.currentTarget; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
+      } }, S.art(k))));
     const me = App.profile.active();
     const pick = S.party.playerPicker(2, 16, g ? G.members(g) : [{ id: me.id, name: me.name, avatar: me.avatar, color: me.color, profile: me.id }], { plain: true });
     const name = h('input', { class: 'input', maxlength: 30, value: g ? g.name : '', placeholder: T('Name, e.g. Family', 'Naam, bijv. Familie'), 'aria-label': T('Name of the group', 'Naam van de groep') });
@@ -424,6 +430,7 @@
     App.modal((close) => [
       h('h2', null, g ? T('Player group', 'Spelersgroep') : T('New player group', 'Nieuwe spelersgroep')),
       h('div', { class: 'pgr-name' }, name),
+      grid,
       pick.el,
       h('div', { class: 'actions' },
         g ? h('button', { class: 'btn danger-text', onclick: () => {
@@ -436,8 +443,8 @@
           const n = name.value.trim();
           if (!n) { App.toast(T('Give the group a name', 'Geef de groep een naam')); return name.focus(); }
           if (pick.chosen.length < 2) return App.toast(T('Pick at least 2 players', 'Kies minstens 2 spelers'));
-          if (g) G.update(g.id, { name: n, players: pick.chosen });
-          else G.save(n, pick.chosen);
+          if (g) G.update(g.id, { name: n, icon: iconName, players: pick.chosen });
+          else G.save(n, pick.chosen, iconName);
           close();
           App.toast(T(`Group ${n} saved`, `Groep ${n} bewaard`));
           back();

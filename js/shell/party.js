@@ -16,7 +16,7 @@
 
   /* ---------- saved groups of players (on this device) ----------
      "Family", "Friday club": the players you often play with, so you pick them with one tap instead of adding the
-     same guests every time. Stored as { id, name, players: [{ profile?, name, avatar, color }], used } under
+     same guests every time. Stored as { id, name, icon, players: [{ profile?, name, avatar, color }], used } under
      'player-groups' (synced like 'party:last'). A profile member follows that profile (its name and avatar today);
      one whose profile was deleted comes back as a guest with the saved name. */
   const GROUPS_KEY = 'player-groups';
@@ -41,8 +41,14 @@
       const a = g.players.map(key).sort(), b = players.map(key).sort();
       return a.length === b.length && a.every((k, i) => k === b[i]);
     },
-    save(name, players) {
-      const g = { id: 'grp' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), name: String(name).trim().slice(0, 30), players: groups.pack(players), used: Date.now() };
+    /** An icon (S.PLAYER_GROUP_ICONS in js/shell/uiart.js) that no group uses yet, so new groups look different. */
+    freeIcon() {
+      const taken = new Set(groups.list().map((g) => g.icon));
+      const free = (S.PLAYER_GROUP_ICONS || []).find(([k]) => !taken.has(k));
+      return free ? free[0] : 'friends';
+    },
+    save(name, players, icon) {
+      const g = { id: 'grp' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), name: String(name).trim().slice(0, 30), icon: icon || groups.freeIcon(), players: groups.pack(players), used: Date.now() };
       groups.put([g, ...groups.list()]);
       return g;
     },
@@ -116,7 +122,7 @@
         h('div', { class: 'pp-list' }, list.map((g) => {
           const on = groups.same(g, chosen);
           return h('button', { class: 'pf-chip pp-group' + (on ? ' active' : ''), type: 'button', 'aria-pressed': String(on), onclick: () => useGroup(g) },
-            h('span', { class: 'pp-gic' }, icon('users')), g.name, h('small', null, String(g.players.length)));
+            S.playerGroupArt(g, 'pp-gic'), g.name, h('small', null, String(g.players.length)));
         })));
     }
     function saveRow() {

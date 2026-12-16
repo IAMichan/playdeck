@@ -168,3 +168,36 @@ test('the player picker never shows an empty part as text', async ({ page }) => 
   await expect(pp.locator('.pp-guest')).toHaveCount(0);
   await expect(pp).not.toContainText('null');
 });
+
+test('player groups get an icon: a new one each time, and one to pick on the profile', async ({ page }) => {
+  const errors = watchErrors(page);
+  await skipIntros(page);
+  // a new group gets an icon no other group has yet
+  await page.goto('./#/party');
+  await expect(page.locator('.pp')).toBeVisible(); // party.js is loaded on demand
+  const made = await page.evaluate(() => {
+    const G = App.shell.party.groups;
+    const a = G.save('A', [{ name: 'X' }, { name: 'Y' }]);
+    const b = G.save('B', [{ name: 'X' }, { name: 'Z' }]);
+    return [a.icon, b.icon, App.shell.PLAYER_GROUP_ICONS.map(([k]) => k)];
+  });
+  expect(made[0]).not.toBe(made[1]);
+  expect(made[2]).toContain(made[0]);
+  expect(made[2]).toContain(made[1]);
+  // every icon has its own drawing (not the fallback line icon on a tile)
+  expect(await page.evaluate(() => App.shell.PLAYER_GROUP_ICONS.every(([k]) => !!App.UI_ART[k]))).toBe(true);
+  await page.reload();
+  await expect(page.locator('.pp-group .ui-art')).toHaveCount(2);
+
+  // pick another icon on the profile
+  await page.goto('./#/profile/groups');
+  const sec = page.locator('section', { has: page.locator('.pgr-new') });
+  await sec.locator('.pgr-row', { hasText: 'A' }).first().click();
+  const modal = page.locator('.modal');
+  await expect(modal.locator('.gr-icon-opt[aria-checked="true"]')).toHaveAttribute('data-icon', made[0]);
+  await modal.locator('.gr-icon-opt[data-icon="pizza"]').click();
+  await expect(modal.locator('.gr-icon-opt[aria-checked="true"]')).toHaveAttribute('data-icon', 'pizza');
+  await modal.locator('.btn.primary').click();
+  expect(await page.evaluate(() => App.shell.party.groups.list().find((g) => g.name === 'A').icon)).toBe('pizza');
+  expect(errors).toEqual([]);
+});

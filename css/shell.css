@@ -318,7 +318,8 @@ button.gr-member:hover { background: var(--surface-2); }
 .pp-gh { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; }
 .pp-gh b { font-size: 13px; font-weight: 650; color: var(--muted); }
 .pp-group { padding-left: 8px; }
-.pp-gic { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--accent-soft); color: var(--accent); }
+.ui-art.pp-gic { width: 28px; height: 28px; }
+.pf-chip .pp-gic svg { width: 100%; height: 100%; } /* not the 16 px of a line icon in a chip */
 .pp-group small { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .pp-gedit { display: flex; align-items: center; gap: 8px; }
 .pp-gedit .input { flex: 1; min-width: 0; }
@@ -329,8 +330,7 @@ button.gr-member:hover { background: var(--surface-2); }
 .pp-gsave .input { flex: 1; min-width: 0; }
 /* player groups on the profile (js/shell/screens.js playerGroupsSec) */
 .pgr-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
-.pgr-ic { width: 40px; height: 40px; }
-.pgr-ic svg { width: 20px; height: 20px; }
+.pgr-icons { margin: 12px 0 2px; }
 .pgr-name { margin-top: 12px; }
 .pgr-name .input { width: 100%; max-width: none; }
 .party-games { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }

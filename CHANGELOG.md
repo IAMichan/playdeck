@@ -22,7 +22,9 @@ places to see what changed:
   used last is on by default in the next picker, except when a game passes the players of the round before. Stored
   under `player-groups` (synced and backed up like the other keys); a member whose profile was deleted comes back as
   a guest. Profile → Groups lists the player groups too (`playerGroupsSec` in `js/shell/screens.js`), to make, change
-  (name and players) and delete them there.
+  (name, icon and players) and delete them there. 13 new illustrated icons in the style of the game icons
+  (`js/shell/uiart.js`: heart, pizza, cake, tent, beach, car, ball, coffee, popcorn, cat, rocket, ghost, crown) make
+  up `S.PLAYER_GROUP_ICONS` with five existing ones; a new group gets one no other group has yet.
 - A calmer top bar in a game (`js/shell/chrome.js`, `css/play.css`): on a phone (below 720 px) it keeps Back, the
   game's name, Undo, Hint and Restart, at a full tap target, and puts the referee, the cloud status, Keep screen on,
   Full screen, How to play and Game settings in a menu behind More (⋯, `S.openGameMenu`); a dot on More shows changes
