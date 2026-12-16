@@ -7,7 +7,11 @@ const GAMES = ['air-hockey', 'binairo', 'block-fit', 'brick-breaker', 'bubble-po
   'double-up', 'gem-swap', 'hangman', 'hoops', 'kakuro', 'lights-out', 'link-up', 'memory', 'merge-tiles',
   'minesweeper', 'murderdoku', 'nonogram', 'pipe-link', 'planet-drop', 'quiz', 'reaction-duel', 'reflex',
   'rock-blaster', 'sequence', 'sky-hopper', 'sliding-puzzle', 'snack-tycoon', 'snake', 'sudoku', 'table-tennis',
-  'tower-stack', 'word-duel', 'word-hunt', 'word-search'];
+  'tower-stack', 'word-duel', 'word-hunt', 'word-search',
+  'hex-merge', 'number-chain', 'drop-merge', 'reach-twenty', 'dice-trio', 'number-pairs', 'shelf-sort', 'hex-stack',
+  'hex-fit', 'arrow-out', 'roll-path', 'slide-out', 'sand-drop', 'tangram', 'paint-roll', 'one-stroke', 'color-blast',
+  'marble-chain', 'stick-span', 'zigzag', 'balloon-guard', 'fill-glass', 'shatter', 'bounce-shot', 'lava-dash',
+  'draw-road', 'crossroads', 'bottle-flip', 'twin-balls', 'sumo-ring'];
 
 test('the helpers rise towards a limit, rotate and count rings', async ({ page }) => {
   await skipIntros(page);
