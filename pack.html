@@ -43,6 +43,28 @@ input,textarea,select,[contenteditable=""],[contenteditable="true"],[contentedit
 (function () {
   'use strict';
   var parentWin = window.parent;
+  // the game's sounds for a replay (js/core/clip.js, frameRecorder): every sound node that plays to the speakers is
+  // handed to the recorder of the round, which plays it into its recording too. Installed before the game runs, so the
+  // nodes it makes before the round's recorder arrives are known as well.
+  var tapped = [], tapFn = null;
+  try {
+    var AN = window.AudioNode, AD = window.AudioDestinationNode, connect = AN && AN.prototype.connect;
+    if (connect && AD) {
+      AN.prototype.connect = function (to) {
+        var r = connect.apply(this, arguments);
+        if (to instanceof AD) {
+          if (tapped.indexOf(this) < 0 && tapped.length < 200) tapped.push(this);
+          if (tapFn) try { tapFn(this); } catch (e) { /* not recorded */ }
+        }
+        return r;
+      };
+    }
+  } catch (e) { /* no sound in the replay */ }
+  var tap = function (fn) {
+    tapFn = fn;
+    tapped.slice().forEach(function (n) { try { fn(n); } catch (e) { /* not recorded */ } });
+    return function () { if (tapFn === fn) tapFn = null; };
+  };
   var up = function (m) { m.pdp = 1; try { parentWin.postMessage(m, '*'); } catch (e) { /* the app is gone */ } };
   var started = false;
 
@@ -152,7 +174,8 @@ input,textarea,select,[contenteditable=""],[contenteditable="true"],[contentedit
   }
 
   /* The replay (js/core/clip.js): the app sends a recorder, as source text, with a port to post the page to. It runs
-     here like the pack does (an inline script, which this page's policy allows), once per round. */
+     here like the pack does (an inline script, which this page's policy allows), once per round, with the sounds the
+     pack plays itself (tap, above; ctx.sound plays in the app and is recorded there). */
   function record(d) {
     var s = document.createElement('script');
     s.textContent = 'window.__pdRecord = ' + d.src + ';';
@@ -160,7 +183,7 @@ input,textarea,select,[contenteditable=""],[contenteditable="true"],[contentedit
     s.remove();
     var fn = window.__pdRecord;
     try { delete window.__pdRecord; } catch (e) { window.__pdRecord = undefined; }
-    if (typeof fn === 'function') try { fn(d.port); } catch (e) { /* no replay of the screen */ }
+    if (typeof fn === 'function') try { fn(d.port, d.sound ? tap : null); } catch (e) { /* no replay of the screen */ }
   }
 
   window.addEventListener('message', function (e) {

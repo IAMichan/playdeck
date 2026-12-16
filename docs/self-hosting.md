@@ -31,7 +31,8 @@ Then:
    Netlify. On another server (nginx, Apache, Caddy) set the same headers yourself; `tools/headers.mjs` lists them.
    The Content-Security-Policy is also in a `<meta>` tag in `index.html`, so the app is protected even without them.
    `sandbox.html`, `pack.html`, `pack-fetch.html` and `clip-view.html` get their own, stricter policies (in `_headers` and in their own
-   `<meta>` tags).
+   `<meta>` tags). The app opens them without `.html` (`/sandbox`, `/pack`, `/clip-view`, as `tools/serve.mjs` and
+   Cloudflare serve them); the replay screen falls back to `clip-view.html` by itself.
 5. **Match the host behaviour** that `tools/serve.mjs` mimics: a folder serves its `index.html`, `/index.html`
    redirects to `/`, an unknown path gets `404.html`, and `sw.js` must not be cached for long (send
    `Cache-Control: no-cache` for it).

@@ -26,7 +26,8 @@ Contents: [For players](#for-players) · [Making a pack](#making-a-pack) · [The
   online (top players). Community games never count for records, leaderboards, the daily challenge, duels, weekly
   tasks, play counts or any other achievement.
 - **Replays**: every finished round is recorded like in any other game (`js/core/clip.js`): the screen, the taps and
-  keys, the sounds the app plays for the pack and, when *Camera in replays* or *Microphone in replays* is on in
+  keys, the sounds the app plays for the pack and those the pack plays itself with Web Audio and, when *Camera in
+  replays* or *Microphone in replays* is on in
   Settings, your camera and voice (with the REC badge while they record). The app sends the pack's frame a small
   recorder that posts the page back; the end screen offers *Watch replay*. A pack needs no code for this and gets no
   access to the camera or microphone. How that stays safe: point 8 of the security model.
@@ -160,8 +161,9 @@ or other games' data, can't run code in Playdeck's origin and can't weaken Playd
 7. **Leaving the sandbox.** If the frame loads a second document (the pack navigated itself away), the app stops it.
 8. **Replays.** For a replay the app posts `{ pdp: 'rec', src, port }` to the frame: a recorder (`frameRecorder` in
    `js/core/clip.js`) that `pack.html` runs as an inline script, with the port of a `MessageChannel` of its own. It
-   posts snapshots of the page, its styles, taps and keys and the video of its largest canvas through that port,
-   never through the message channel above. The pack runs in the same frame and can post anything there, so the app
+   posts snapshots of the page, its styles, taps and keys, the video of its largest canvas and the sounds the pack
+   plays itself (`pack.html` hands it every Web Audio node that plays to the speakers) through that port, never
+   through the message channel above. The pack runs in the same frame and can post anything there, so the app
    checks every message (known types, types and sizes of every field, at most 2 MB a snapshot, 30 MB a piece of video,
    the totals of every clip) and closes the port after 40 bad ones. The recording is never put in the app's page:
    `js/shell/replay.js` shows it in `clip-view.html`, another `sandbox="allow-scripts"` frame whose policy runs only

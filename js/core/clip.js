@@ -16,7 +16,8 @@
    A game that runs in a sandboxed frame (a community game, js/packs/ui.js; a game made with AI, js/builder/studio.js)
    can't be looked into from here: App.clips.framed() records its rounds. The app sends the frame a small recorder
    (frameRecorder below, run by pack.html and sandbox.html) with a MessageChannel; it records the frame's own page the
-   way this file records a stage and posts it back. The game runs in that same frame, so nothing it posts is trusted:
+   way this file records a stage and posts it back, with the game's own sounds (its Web Audio, which pack.html and
+   sandbox.html tap for it) as a recording of their own. The game runs in that same frame, so nothing it posts is trusted:
    every message is checked and capped (fromFrame), and js/shell/replay.js shows that screen only inside another
    sandboxed frame (clip-view.html) that runs no script of the game and cleans what it shows.
    The HTML (gzipped where the browser can) and the videos go to IndexedDB (store 'clips', js/core/idb.js); the list
@@ -155,6 +156,7 @@
   function start(game, stage, session, opts) {
     if (!wanted(game, session)) return null;
     const port = (opts && opts.port) || null;
+    const fsound = !!(port && opts.sound); // the frame may send its own sounds
     const t0 = performance.now();
     const screen = !game.frame; // a game in a frame: its screen comes from the frame (port), if at all
     let hiddenAt = document.hidden ? t0 : null, hiddenFor = 0;
@@ -412,6 +414,7 @@
     /* ---- the screen of a game in a frame: what frameRecorder posts through the port. The game runs in that frame
        too and can post anything, so every message is checked and capped; too many bad ones close the port. ---- */
     const fsegs = {}, looks = { css: [], cssChars: 0 };
+    let fa = null; // the frame's own sounds: { t0, t1, type, chunks, bytes, ended, stopped, end }
     let fw = 0, fh = 0, strikes = 0, frameOff = !port, skew = null, lastStamp = 0, lastSent = -1e9;
     /** When something happened in the frame, on this clock: the frame says when it posted (its own clock); the
         smallest gap seen between the two clocks is the best guess, so a busy moment here doesn't bunch things up. */
@@ -428,6 +431,7 @@
       const m = e.data;
       if (!m || typeof m !== 'object' || typeof m.k !== 'string') return strike();
       if (m.k === 'vd' || m.k === 've') return fromVideo(m); // the last of a video still comes in after the stop
+      if (m.k === 'ad' || m.k === 'ae') return fromSound(m); // and of the sound
       if (done || hiddenAt != null || frameOff) return;
       const at = stamp(m, now());
       if (at > MAX_TIME) { cut = true; return stopRecording(); }
@@ -463,6 +467,14 @@
         }
         return;
       }
+      if (m.k === 'as') {
+        // the game's own sounds start: their pieces follow as 'ad', their end as 'ae' (one recording per round)
+        if (!fsound || fa || typeof m.type !== 'string' || m.type.length > 100 || !/^audio\/[\w.+-]+(;[\w.,=+ -]*)?$/.test(m.type)) return strike();
+        const x = { t0: at, t1: null, type: m.type, chunks: [], bytes: 0, ended: false, stopped: null, end: null };
+        x.stopped = new Promise((resolve) => { x.end = resolve; });
+        fa = x;
+        return;
+      }
       if (m.k === 'vs') {
         // a canvas video starts: its pieces follow as 'vd', its end as 've'
         if (!Number.isInteger(m.n) || m.n < 0 || m.n >= 200 || fsegs[m.n] || typeof m.type !== 'string' || !/^video\/[\w.+-]+(;[\w.,=+ -]*)?$/.test(m.type) || m.type.length > 100) return strike();
@@ -484,6 +496,14 @@
       s.bytes += m.data.size;
       videoBytes += m.data.size;
     }
+    function fromSound(m) {
+      if (!fa || fa.ended) return strike();
+      if (m.k === 'ae') { if (fa.t1 == null) fa.t1 = now(); fa.ended = true; return fa.end(); }
+      if (!(m.data instanceof Blob) || m.data.size > 30e6) return strike();
+      if (fa.bytes + m.data.size > MAX_AV) return;
+      fa.chunks.push(m.data);
+      fa.bytes += m.data.size;
+    }
     let portTimer = null;
     function closePort() {
       if (!port || frameOff === 'closed') return;
@@ -492,6 +512,7 @@
       try { port.close(); } catch (_e) { /* closed */ }
       // a video that never said it ended ends here
       Object.keys(fsegs).forEach((n) => { const s = fsegs[n]; if (!s.ended) { s.ended = true; if (s.t1 == null) s.t1 = now(); s.end(); } });
+      if (fa && !fa.ended) { fa.ended = true; if (fa.t1 == null) fa.t1 = now(); fa.end(); }
     }
     if (port) {
       port.onmessage = fromFrame;
@@ -503,6 +524,7 @@
       try { port.postMessage({ k: 'stop' }); } catch (_e) { /* closed */ }
       const at = now();
       Object.keys(fsegs).forEach((n) => { if (fsegs[n].t1 == null) fsegs[n].t1 = at; });
+      if (fa && fa.t1 == null) fa.t1 = at;
       frameOff = true;
       portTimer = setTimeout(closePort, 2500);
     }
@@ -549,7 +571,7 @@
 
     function save(info) {
       const x = av;
-      const end = Math.max(frames.length ? frames[frames.length - 1][0] : 0, ...segs.map((s) => s.t1 || 0), x ? x.t1 || 0 : 0);
+      const end = Math.max(frames.length ? frames[frames.length - 1][0] : 0, ...segs.map((s) => s.t1 || 0), x ? x.t1 || 0 : 0, fa && fa.bytes ? fa.t1 || 0 : 0);
       if (frames.length < 2 && !segs.some((s) => s.bytes) && !(x && x.bytes)) return;
       const rect = stage.getBoundingClientRect();
       const meta = { id: info.id, g: game.id, t: Date.now(), d: Math.round(end / 1000), mode: session.mode, win: info.win, score: info.score, cut };
@@ -558,15 +580,17 @@
       if (info.replay) meta.r = info.replay; // the same round's board game replay (App.replays): listed once, as this clip
       const body = { v: 2, w: Math.round(rect.width), h: Math.round(rect.height), cls: stage.className, style: stage.getAttribute('style') || '', f: frames, s: segs.map((s) => ({ t0: s.t0, t1: s.t1 })), i: inputs };
       if (x) body.a = { t0: x.t0, t1: x.t1, cam: x.cam, mic: x.mic };
+      const ga = fa && fa.bytes ? fa : null;
+      if (ga) body.ga = { t0: ga.t0, t1: ga.t1 }; // the sounds of a game in a frame
       if (port && frames.length) Object.assign(body, { fr: 1, w: fw, h: fh, c: looks.css, cls: '', style: '' }); // the screen of a game in a frame
       else if (!screen) body.ns = 1; // no screen recorded
-      const p = Promise.all(segs.map((s) => s.stopped).concat(x ? [x.stopped] : [])).then(() => pack(JSON.stringify(body))).then((html) => {
+      const p = Promise.all(segs.map((s) => s.stopped).concat(x ? [x.stopped] : [], fa ? [fa.stopped] : [])).then(() => pack(JSON.stringify(body))).then((html) => {
         // stored as ArrayBuffers: not every WebKit keeps Blobs in IndexedDB
-        const blobs = [html.data, x && x.bytes ? new Blob(x.chunks) : null].concat(segs.map((s) => (s.bytes ? new Blob(s.chunks) : null)));
-        return Promise.all(blobs.map((b) => (b ? b.arrayBuffer() : null))).then(([data, avData, ...videos]) => {
-          meta.size = data.byteLength + (avData ? avData.byteLength : 0) + videos.reduce((a, b) => a + (b ? b.byteLength : 0), 0);
+        const blobs = [html.data, x && x.bytes ? new Blob(x.chunks) : null, ga ? new Blob(ga.chunks) : null].concat(segs.map((s) => (s.bytes ? new Blob(s.chunks) : null)));
+        return Promise.all(blobs.map((b) => (b ? b.arrayBuffer() : null))).then(([data, avData, gaData, ...videos]) => {
+          meta.size = data.byteLength + (avData ? avData.byteLength : 0) + (gaData ? gaData.byteLength : 0) + videos.reduce((a, b) => a + (b ? b.byteLength : 0), 0);
           const types = segs.map((s) => s.type.split(';')[0]);
-          return DB().set('clips', info.id, { html: data, gz: html.gz, videos, types, av: avData, avType: x ? x.type.split(';')[0] : null }).then(() => keep(meta));
+          return DB().set('clips', info.id, { html: data, gz: html.gz, videos, types, av: avData, avType: x ? x.type.split(';')[0] : null, ga: gaData, gaType: ga ? ga.type.split(';')[0] : null }).then(() => keep(meta));
         });
       }).catch((e) => {
         console.warn('[Playdeck] clip could not be saved', e);
@@ -633,8 +657,10 @@
      Runs INSIDE the frame, not here: framed() sends it as source text, pack.html and sandbox.html run it with the port
      of a MessageChannel. It does for the frame's own page what start() does for a stage: a snapshot of the page when
      it changes (at most 20 a second; no scripts; canvases as pictures, the largest one as a video), the styles when
-     they change, and the taps and keys, all posted to the app. Plain old JavaScript, as it runs in any game's page. */
-  const frameRecorder = function (port) {
+     they change, the taps and keys, and the game's own sounds, all posted to the app. tap(fn), from pack.html and
+     sandbox.html (null when the player doesn't want the game's sounds in replays): fn gets every sound node of the page
+     that plays to the speakers, now and later. Plain old JavaScript, as it runs in any game's page. */
+  const frameRecorder = function (port, tap) {
     'use strict';
     var GAP = 50, PIC_GAP = 150, MOVE_GAP = 30;
     var KEYS = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Enter: '↵', Backspace: '⌫', Delete: '⌦', ' ': '␣', Escape: 'Esc', Tab: '⇥' };
@@ -647,6 +673,51 @@
       return null;
     })();
     var seg = null, nSeg = 0, videoOff = !vtype, pics = new WeakMap();
+    // the game's sounds: every node that plays to the speakers plays into one recording too ('as', 'ad', 'ae'); a
+    // second sound context (a game that makes one per sound) is mixed into the first one's
+    var atype = (function () {
+      if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported) return null;
+      var l = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+      for (var i = 0; i < l.length; i++) if (MediaRecorder.isTypeSupported(l[i])) return l[i];
+      return null;
+    })();
+    var snd = null, sndOff = !atype || typeof tap !== 'function', heard = [], others = [];
+    function hear(node) {
+      if (done || sndOff) return;
+      try {
+        var ac = node.context, to = null;
+        if (!snd) {
+          var dest = ac.createMediaStreamDestination();
+          var rec = new MediaRecorder(dest.stream, { mimeType: atype, audioBitsPerSecond: 64000 });
+          snd = { ac: ac, dest: dest, rec: rec };
+          rec.ondataavailable = function (e) { if (e.data && e.data.size) send({ k: 'ad', data: e.data }); };
+          rec.onstop = function () { send({ k: 'ae' }); };
+          send({ k: 'as', type: rec.mimeType || atype });
+          rec.start(1000);
+          if (d.hidden) rec.pause();
+        }
+        if (ac === snd.ac) to = snd.dest;
+        else {
+          for (var i = 0; i < others.length; i++) if (others[i].ac === ac) to = others[i].dest;
+          if (!to) {
+            if (others.length >= 16) return;
+            to = ac.createMediaStreamDestination();
+            var src = snd.ac.createMediaStreamSource(to.stream);
+            src.connect(snd.dest);
+            others.push({ ac: ac, dest: to, src: src });
+          }
+        }
+        for (var j = 0; j < heard.length; j++) if (heard[j][0] === node && heard[j][1] === to) return;
+        node.connect(to);
+        if (heard.length < 500) heard.push([node, to]);
+      } catch (_e) { if (!snd) sndOff = true; }
+    }
+    function endSound() {
+      heard.forEach(function (p) { try { p[0].disconnect(p[1]); } catch (_e) { /* not connected */ } });
+      others.forEach(function (o) { try { o.src.disconnect(); } catch (_e) { /* not connected */ } });
+      heard = []; others = [];
+      if (snd) try { if (snd.rec.state !== 'inactive') snd.rec.stop(); } catch (_e) { /* stopped */ }
+    }
     // copies are made in a document without a window: a copy in this page would load its pictures all over again
     var inert = d.implementation.createHTMLDocument('');
     function mainCanvas() {
@@ -787,6 +858,7 @@
     addEventListener('keydown', onKey, true);
     function onVis() {
       if (seg) try { if (d.hidden) seg.rec.pause(); else seg.rec.resume(); } catch (_e) { /* not recording */ }
+      if (snd) try { if (d.hidden) snd.rec.pause(); else snd.rec.resume(); } catch (_e) { /* not recording */ }
       if (!d.hidden) soon();
     }
     d.addEventListener('visibilitychange', onVis);
@@ -805,10 +877,13 @@
       removeEventListener('keydown', onKey, true);
       d.removeEventListener('visibilitychange', onVis);
       endSeg();
+      if (untap) untap();
+      endSound();
     }
     port.onmessage = function (e) { if (e.data && e.data.k === 'stop') stop(); };
     // the page gone (a restart makes a new frame): the app keeps what it has
     addEventListener('pagehide', stop);
+    var untap = sndOff ? null : tap(hear);
     soon();
   };
   /** frameRecorder as source text, for the frame to run. */
@@ -819,7 +894,8 @@
       begin() as a round starts (a round that was still running is thrown away, a finished one saved now),
       finish(o) → the clip's id or null as it ends, close() when the player leaves the game.
       begin(send): send(message, transfer) posts to the game's frame, which runs message.src (frameRecorder) with
-      message.port; without it, or without MessageChannel, only the camera and microphone are recorded. */
+      message.port (and message.sound: whether it records the game's own sounds); without it, or without MessageChannel,
+      only the camera and microphone are recorded. */
   function framed(game) {
     const g = Object.assign({}, game, { frame: true });
     let rec = null, last = null, closed = false;
@@ -831,10 +907,11 @@
         if (rec) rec.stop();
         rec = null;
         const ch = typeof send === 'function' && typeof MessageChannel !== 'undefined' ? new MessageChannel() : null;
-        try { rec = start(g, document.createElement('div'), { mode: 'solo' }, ch ? { port: ch.port1 } : null); } catch (e) { console.warn('[Playdeck] clip', e); }
+        const sound = !!want.sound(g); // the game's own sounds in the replay (the frame's Web Audio)
+        try { rec = start(g, document.createElement('div'), { mode: 'solo' }, ch ? { port: ch.port1, sound } : null); } catch (e) { console.warn('[Playdeck] clip', e); }
         if (!ch) return;
         if (!rec) { ch.port1.close(); return; }
-        try { send({ src: RECORDER, port: ch.port2 }, [ch.port2]); } catch (e) { console.warn('[Playdeck] clip: frame not reached', e); }
+        try { send({ src: RECORDER, port: ch.port2, sound }, [ch.port2]); } catch (e) { console.warn('[Playdeck] clip: frame not reached', e); }
       },
       finish(o) {
         if (!rec) return null;
@@ -980,8 +1057,9 @@
     rows,
     list,
     get: (id) => list().find((x) => x.id === id) || null,
-    /** The whole clip, or null: { meta, body, videos: [Blob|null], av: Blob|null }. body: { w, h, cls, style,
-        f: [[ms, html]], s: [{ t0, t1 }] (canvas videos), i: [[ms, kind, …]] (input), a: { t0, t1, cam, mic } (av) }. */
+    /** The whole clip, or null: { meta, body, videos: [Blob|null], av: Blob|null, ga: Blob|null }. body: { w, h, cls,
+        style, f: [[ms, html]], s: [{ t0, t1 }] (canvas videos), i: [[ms, kind, …]] (input), a: { t0, t1, cam, mic } (av),
+        ga: { t0, t1 } (the own sounds of a game in a frame) }. */
     load(id) {
       const meta = App.clips.get(id);
       if (!meta) return Promise.resolve(null);
@@ -991,6 +1069,7 @@
           meta: App.clips.get(id) || meta, body: JSON.parse(text),
           videos: (rec.videos || []).map((v, k) => (v ? new Blob([v], { type: (rec.types || [])[k] || 'video/webm' }) : null)),
           av: rec.av ? new Blob([rec.av], { type: rec.avType || 'audio/webm' }) : null,
+          ga: rec.ga ? new Blob([rec.ga], { type: rec.gaType || 'audio/webm' }) : null,
         }));
       }).catch((e) => { console.warn('[Playdeck] clip could not be read', e); return null; });
     },

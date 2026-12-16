@@ -8,6 +8,7 @@
        - reports errors to the app, so the player can ask the AI to fix them,
        - offers window.playdeck.score(n) and window.playdeck.gameOver({ score, win }) for the best score,
        - runs the recorder the app sends for a replay (js/core/clip.js, frameRecorder), which posts this page back,
+         and hands it the game's sounds (Web Audio),
        - in a test run (probe: before publishing, js/builder/studio.js) keeps nothing, then looks at the game: does it
          show something, and does it change when it is tapped, clicked and played with the keyboard. -->
 <html lang="en">
@@ -47,6 +48,29 @@
       };
     }
     var local = makeStorage(store, !probe), session = makeStorage({}, false);
+    // the game's sounds for a replay (js/core/clip.js, frameRecorder): every sound node that plays to the speakers is
+    // handed to the recorder of the round, which plays it into its recording too. Installed before the game runs, so the
+    // nodes it makes before the round's recorder arrives are known as well.
+    var tapped = [], tapFn = null;
+    try {
+      var AN = window.AudioNode, AD = window.AudioDestinationNode, connect = AN && AN.prototype.connect;
+      if (connect && AD) {
+        AN.prototype.connect = function (to) {
+          var r = connect.apply(this, arguments);
+          if (to instanceof AD) {
+            if (tapped.indexOf(this) < 0 && tapped.length < 200) tapped.push(this);
+            if (tapFn) try { tapFn(this); } catch (e) { /* not recorded */ }
+          }
+          return r;
+        };
+      }
+    } catch (e) { /* no sound in the replay */ }
+    var tap = function (fn) {
+      tapFn = fn;
+      tapped.slice().forEach(function (n) { try { fn(n); } catch (e) { /* not recorded */ } });
+      return function () { if (tapFn === fn) tapFn = null; };
+    };
+
     try { Object.defineProperty(window, 'localStorage', { value: local, configurable: true }); } catch (e) { /* keep the original */ }
     try { Object.defineProperty(window, 'sessionStorage', { value: session, configurable: true }); } catch (e) { /* keep the original */ }
     // errors: the first few, without repeats. Lines as in the game's own file (this script adds lines after <head>).
@@ -122,7 +146,7 @@
     addEventListener('message', function (e) {
       var m = e.data;
       if (probe || e.source !== parent || !m || m.pd !== 'rec' || typeof m.src !== 'string' || !m.port) return;
-      try { (0, eval)(m.src)(m.port); } catch (err) { /* no replay of the screen */ }
+      try { (0, eval)(m.src)(m.port, m.sound ? tap : null); } catch (err) { /* no replay of the screen */ }
     });
     // the test run: what the game shows (elements with a size, text, canvas pixels), then taps, clicks and keys, and
     // whether anything changed. Synthetic events: a game that only listens to trusted ones counts as not responding.
