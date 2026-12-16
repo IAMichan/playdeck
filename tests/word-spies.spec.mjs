@@ -34,23 +34,23 @@ test('Word Spies duo: hint, tap, turn, lose, win and leave', async ({ page }) =>
   const clue = (side, word, n) => page.evaluate(([sel, word, n]) => {
     const w = document.querySelector(sel + ' .ws.duo');
     w.querySelector('.ws-input').value = word;
-    w.querySelectorAll('.ws-nums button')[n ? n - 1 : 9].click();
+    w.querySelector('.ws-nums button[data-n="' + n + '"]').click();
   }, [side, word, n]);
   const clearModals = () => page.evaluate(() => document.querySelectorAll('.modal-bg').forEach((m) => m.remove()));
 
   await expect(guest.locator('.ws-panel')).toContainText('Waiting for the hint from Host');
   await expect(host.locator('.ws-input')).toBeVisible();
-  await expect(left(host)).toHaveText('13');
+  await expect(left(host)).toHaveText('15');
 
   // round 0: the host gives a hint, the guest finds an agent of the host's key, then a bystander
   let [A, B] = await keys();
   await clue('#app', 'zebrafish', 2);
-  await expect(guest.locator('.ws-panel')).toContainText('"zebrafish" 2');
+  await expect(guest.locator('.ws-hint')).toHaveText('zebrafish2');
   await expect(host.locator('.ws-panel')).toContainText('Guest is guessing');
   const agentA = A.indexOf('a');
   await tap('#guest', agentA);
-  await expect(left(host)).toHaveText('12');
-  await expect(left(guest)).toHaveText('12');
+  await expect(left(host)).toHaveText('14');
+  await expect(left(guest)).toHaveText('14');
   await expect(host.locator('.ws-card').nth(agentA)).toHaveClass(/found/);
   await expect(guest.locator('.ws-card').nth(agentA)).toHaveClass(/found/);
   const byA = A.findIndex((c, i) => c === 'n' && B[i] === 'n');
@@ -62,23 +62,23 @@ test('Word Spies duo: hint, tap, turn, lose, win and leave', async ({ page }) =>
 
   // the guest gives a hint, the host taps a traitor of the guest's key: both lose
   await clue('#guest', 'quartz', 1);
-  await expect(host.locator('.ws-panel')).toContainText('"quartz" 1');
+  await expect(host.locator('.ws-hint')).toHaveText('quartz1');
   await tap('#app', B.indexOf('x'));
   await expect(page.locator('.modal h2')).toHaveText('Mission failed');
   await expect.poll(() => page.evaluate(() => window.__finB && window.__finB.win)).toBe(false);
 
-  // rematch from the host's end screen, then win by finding all 13 agents
+  // rematch from the host's end screen, then win by finding all 15 agents
   await page.getByRole('button', { name: 'Another round' }).click();
   await expect.poll(() => page.evaluate(() => document.querySelector('#guest .ws.duo').ws.round)).toBe(1);
-  await expect(left(guest)).toHaveText('13');
+  await expect(left(guest)).toHaveText('15');
   [A, B] = await keys();
-  await clue('#app', 'nebula', 0);
-  await expect(guest.locator('.ws-panel')).toContainText('"nebula" ∞');
+  await clue('#app', 'nebula', -1);
+  await expect(guest.locator('.ws-hint')).toHaveText('nebula∞');
   for (let i = 0; i < 25; i++) if (A[i] === 'a') await tap('#guest', i);
   await expect.poll(async () => (await state()).g).toBe(1); // all host agents found: the guest gives hints
-  await expect(left(host)).toHaveText('5');
-  await clue('#guest', 'harbor', 0);
-  await expect(host.locator('.ws-panel')).toContainText('"harbor" ∞');
+  await expect(left(host)).toHaveText('6');
+  await clue('#guest', 'harbor', -1);
+  await expect(host.locator('.ws-hint')).toHaveText('harbor∞');
   for (let i = 0; i < 25; i++) if (B[i] === 'a' && A[i] !== 'a') await tap('#app', i);
   await expect(page.locator('.modal h2')).toHaveText('You found them all');
   await expect.poll(() => page.evaluate(() => window.__finB && window.__finB.win)).toBe(true);
@@ -87,5 +87,114 @@ test('Word Spies duo: hint, tap, turn, lose, win and leave', async ({ page }) =>
   // the host leaves: the guest stops with a message
   await page.evaluate(() => App.shell.go('#/'));
   await expect(guest.locator('.ws-panel')).toContainText('has left the game');
+  expect(errors).toEqual([]);
+});
+
+/* Word Spies on one device, by the rules: the starting team has 9 agents, a turn needs at least one guess,
+   a hint of 0 allows any number of guesses, a hint word on the grid is refused, and revealing the other
+   team's last agent makes them win. */
+test('Word Spies one device: starting team, at least one guess, 0 and the other team\'s last agent', async ({ page }) => {
+  const errors = watchErrors(page);
+  await skipIntros(page);
+  await page.goto('./');
+  await loadGames(page, ['word-spies']);
+  await page.evaluate(() => {
+    App.shell.mount(App.byId['word-spies'], document.getElementById('app'), { mode: 'local', seed: 777, onFinish: (o) => { window.__fin = o; },
+      players: [['Ann', '🙂'], ['Bob', '😎'], ['Cas', '🐱'], ['Dee', '🦊']].map(([name, avatar]) => ({ name, avatar, local: true })) });
+  });
+  const ws = page.locator('#app .ws');
+  await ws.getByRole('button', { name: 'Start' }).click();
+  // the key: read it from the handler modal
+  await ws.getByRole('button', { name: 'Key for handlers' }).click();
+  await page.locator('.modal').getByRole('button', { name: 'Show key' }).click();
+  const key = await page.$$eval('.modal .ws-key .ws-card', (els) => els.map((e) => (e.className.match(/k-(\w)/) || [])[1]));
+  const words = await page.$$eval('.modal .ws-key .ws-card', (els) => els.map((e) => e.textContent));
+  await page.locator('.modal').getByRole('button', { name: 'Hide key' }).click();
+  const red = key.filter((k) => k === 'r').length, blue = key.filter((k) => k === 'b').length;
+  const first = red === 9 ? 'r' : 'b', second = first === 'r' ? 'b' : 'r';
+  expect([red, blue].sort()).toEqual([8, 9]);
+  await expect(ws.locator('.ws-team.on .first')).toHaveText('starts');
+  await expect(ws.locator('.ws-panel .ws-turn')).toHaveText((first === 'r' ? 'Team Red' : 'Team Blue') + ' is up');
+
+  const tap = (i) => page.evaluate((i) => { const c = document.querySelectorAll('#app .ws > .ws-grid .ws-card')[i]; c.click(); c.click(); }, i);
+  const clue = (word, n) => page.evaluate(([word, n]) => {
+    document.querySelector('#app .ws-panel .ws-input').value = word;
+    document.querySelector('#app .ws-nums button[data-n="' + n + '"]').click();
+  }, [word, n]);
+
+  // a hint word that is on the grid is refused
+  await clue(words[0], 2);
+  await expect(ws.locator('.ws-nums')).toBeVisible();
+  // a hint of 0: no limit, but stopping needs a guess first
+  await clue('harbour', 0);
+  await expect(ws.locator('.ws-hint')).toHaveText('harbour0');
+  await expect(ws.getByRole('button', { name: 'Stop guessing' })).toBeDisabled();
+  await expect(ws.locator('.ws-panel')).not.toContainText('null');
+  const mine = key.map((k, i) => (k === first ? i : -1)).filter((i) => i >= 0);
+  for (const i of mine.slice(0, 8)) await tap(i); // far more than 0 + 1: still guessing
+  await expect(ws.locator('.ws-panel .ws-turn')).toContainText('guesses');
+  await ws.getByRole('button', { name: 'Stop guessing' }).click();
+  await expect(ws.locator('.ws-log li')).toHaveCount(2); // one hint, and "no hints yet" for the other team
+
+  // the second team reveals the first team's last agent: the first team wins
+  await clue('', -1);
+  await tap(mine[8]);
+  await expect.poll(() => page.evaluate(() => window.__fin && window.__fin.title)).toBe((first === 'r' ? 'Team Red' : 'Team Blue') + ' wins');
+  expect(second).not.toBe(first);
+  expect(errors).toEqual([]);
+});
+
+/* Duo: when the 9 turns are used up, sudden death starts: no hints, a tap is checked on the partner's key,
+   and a bystander loses. */
+test('Word Spies duo: sudden death after 9 turns', async ({ page }) => {
+  const errors = watchErrors(page);
+  await skipIntros(page);
+  await page.goto('./');
+  await loadGames(page, ['word-spies']);
+  await page.evaluate(() => {
+    const game = App.byId['word-spies'];
+    const [a, b] = App.net.loopback();
+    App.shell.mount(game, document.getElementById('app'), { mode: 'nearby', net: a, host: true, seed: 99, opponent: 'Guest', opponentAvatar: '🙂' });
+    const div = document.createElement('div');
+    div.id = 'guest';
+    document.body.appendChild(div);
+    const ctx = App.makeContext(game, div, { session: { mode: 'nearby', net: b, host: false, seed: 99, opponent: 'Host', opponentAvatar: '🙂' }, restart() {}, home() {}, played() {}, finish() {} });
+    game.mount(div, ctx);
+  });
+  const sel = ['#app', '#guest'];
+  const state = () => page.evaluate(() => document.querySelector('#app .ws.duo').ws.state);
+  const [A, B] = await page.evaluate(() => document.querySelector('#app .ws.duo').ws.board.keys);
+  const keys = [A, B];
+  const tap = (side, i) => page.evaluate(([s, i]) => { const c = document.querySelectorAll(s + ' .ws.duo .ws-card')[i]; c.click(); c.click(); }, [side, i]);
+  const clue = (side, word, n) => page.evaluate(([s, word, n]) => {
+    const w = document.querySelector(s + ' .ws.duo');
+    w.querySelector('.ws-input').value = word;
+    w.querySelector('.ws-nums button[data-n="' + n + '"]').click();
+  }, [side, word, n]);
+  const used = [new Set(), new Set()];
+  for (let t = 0; t < 9; t++) {
+    const g = t % 2;
+    await expect(page.locator(sel[g] + ' .ws-input')).toBeVisible();
+    await clue(sel[g], 'word' + 'abcdefghi'[t], 1);
+    // the guesser taps a bystander of the giver's key that is not an agent on either key
+    const i = keys[g].findIndex((c, i) => c === 'n' && keys[1 - g][i] !== 'a' && !used[g].has(i));
+    used[g].add(i);
+    await expect(page.locator(sel[1 - g] + ' .ws-hint')).toBeVisible();
+    await tap(sel[1 - g], i);
+    await expect.poll(async () => (await state()).k).toBe(t + 1);
+  }
+  await expect.poll(async () => (await state()).p).toBe('sd');
+  await expect(page.locator('#guest .ws-panel .ws-turn')).toHaveText('Sudden death');
+  await expect(page.locator('#guest .ws-panel')).toContainText('No more hints');
+  await expect(page.locator('#guest .ws-panel')).not.toContainText('object');
+  // the host taps an agent of the guest's key: found
+  const agentB = B.findIndex((c, i) => c === 'a' && A[i] !== 'a');
+  await tap('#app', agentB);
+  await expect.poll(async () => (await state()).f & (1 << agentB)).not.toBe(0);
+  // the guest taps a bystander of the host's key: lost
+  const byA = A.findIndex((c, i) => c === 'n' && !used[0].has(i) && B[i] !== 'a');
+  await tap('#guest', byA);
+  await expect.poll(async () => (await state()).e).toBe('sd');
+  await expect(page.locator('.modal h2')).toHaveText('Mission failed');
   expect(errors).toEqual([]);
 });
