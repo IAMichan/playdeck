@@ -14,15 +14,141 @@
   const POINTS = [3, 2, 1];
   const GUEST_AV = ['🐻', '🐰', '🦝', '🐮', '🐷', '🐵', '🐔', '🦦'];
 
+  /* ---------- saved groups of players (on this device) ----------
+     "Family", "Friday club": the players you often play with, so you pick them with one tap instead of adding the
+     same guests every time. Stored as { id, name, players: [{ profile?, name, avatar, color }], used } under
+     'player-groups' (synced like 'party:last'). A profile member follows that profile (its name and avatar today);
+     one whose profile was deleted comes back as a guest with the saved name. */
+  const GROUPS_KEY = 'player-groups';
+  const MAX_GROUPS = 24;
+  const groups = {
+    list: () => (App.store.get(GROUPS_KEY, null) || []).filter((g) => g && g.id && Array.isArray(g.players)),
+    put(list) { App.store.set(GROUPS_KEY, list.slice(0, MAX_GROUPS)); },
+    /** A group's members as picker entries (profiles as they are now, guests with a fresh id). */
+    members(g) {
+      const profiles = App.profile.list();
+      return g.players.map((m, i) => {
+        const p = m.profile && profiles.find((x) => x.id === m.profile);
+        return p ? { id: p.id, name: p.name, avatar: p.avatar, color: p.color, profile: p.id }
+          : { id: 'g' + Date.now().toString(36) + i, name: m.name, avatar: m.avatar || GUEST_AV[i % GUEST_AV.length], color: m.color || App.profile.COLORS[(i + 3) % 8], guest: true };
+      });
+    },
+    /** What is saved of a chosen player. */
+    pack: (players) => players.map((p) => (p.profile ? { profile: p.profile, name: p.name, avatar: p.avatar, color: p.color } : { name: p.name, avatar: p.avatar, color: p.color })),
+    /** The same people, in any order: a profile by its id, a guest by name. */
+    same(g, players) {
+      const key = (p) => (p.profile ? 'p:' + p.profile : 'g:' + String(p.name || '').trim().toLowerCase());
+      const a = g.players.map(key).sort(), b = players.map(key).sort();
+      return a.length === b.length && a.every((k, i) => k === b[i]);
+    },
+    save(name, players) {
+      const g = { id: 'grp' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), name: String(name).trim().slice(0, 30), players: groups.pack(players), used: Date.now() };
+      groups.put([g, ...groups.list()]);
+      return g;
+    },
+    update(id, patch) {
+      const list = groups.list();
+      const g = list.find((x) => x.id === id);
+      if (!g) return null;
+      if (patch.players) patch = Object.assign({}, patch, { players: groups.pack(patch.players) });
+      Object.assign(g, patch);
+      groups.put(list);
+      return g;
+    },
+    remove(id) { groups.put(groups.list().filter((g) => g.id !== id)); },
+    /** The group used last (picked, saved or changed): a new player picker starts with it. */
+    last: () => groups.list().reduce((a, g) => (!a || (g.used || 0) > (a.used || 0) ? g : a), null),
+  };
+
   /* ---------- choosing players ---------- */
-  function playerPicker(min, max, initial) {
+  /** opts.last: start with the group used last instead of initial (default true; false when a game passes the
+      players of the round before, as 'pick again'). */
+  function playerPicker(min, max, initial, opts) {
     const chosen = (initial || []).slice();
     const box = h('div', { class: 'pp' });
+    let using = null; // the id of the group picked last, to offer saving changes to it
+    const lastGroup = !(opts && opts.last === false) && groups.last();
+    if (lastGroup) {
+      chosen.splice(0, chosen.length, ...groups.members(lastGroup).slice(0, max));
+      using = lastGroup.id;
+    }
+    let naming = false; // the 'Save as group' field is open
+    let editing = false; // renaming and deleting groups
+    const setChosen = (list) => { chosen.splice(0, chosen.length, ...list); };
+    function useGroup(g) {
+      let list = groups.members(g);
+      if (list.length > max) {
+        App.toast(T(`${g.name} has ${list.length} players; this game takes up to ${max}`, `${g.name} heeft ${list.length} spelers; dit spel kan met maximaal ${max}`));
+        list = list.slice(0, max);
+      }
+      setChosen(list);
+      using = g.id;
+      naming = false;
+      groups.update(g.id, { used: Date.now() });
+      draw();
+    }
+    function groupsRow() {
+      const list = groups.list().sort((a, b) => (b.used || 0) - (a.used || 0));
+      if (!list.length) return null;
+      if (editing) {
+        return h('div', { class: 'pp-groups editing' },
+          h('div', { class: 'pp-gh' }, h('b', null, T('Groups', 'Groepen')),
+            h('button', { class: 'btn sm', type: 'button', onclick: () => { editing = false; draw(); } }, icon('check'), T('Done', 'Klaar'))),
+          list.map((g) => {
+            const input = h('input', { class: 'input', maxlength: 30, value: g.name, 'aria-label': T('Name of the group', 'Naam van de groep') });
+            input.addEventListener('change', () => { const n = input.value.trim(); if (n) groups.update(g.id, { name: n }); else input.value = g.name; });
+            return h('div', { class: 'pp-gedit' }, input,
+              h('small', null, g.players.length + T(' players', ' spelers')),
+              h('button', { class: 'icon-btn', type: 'button', title: T('Delete group', 'Verwijder groep'), 'aria-label': T('Delete ', 'Verwijder ') + g.name, onclick: () => {
+                if (!confirm(T(`Delete the group ${g.name}? The players themselves stay.`, `De groep ${g.name} verwijderen? De spelers zelf blijven.`))) return;
+                groups.remove(g.id);
+                if (using === g.id) using = null;
+                if (!groups.list().length) editing = false;
+                draw();
+              } }, icon('x')));
+          }));
+      }
+      return h('div', { class: 'pp-groups' },
+        h('div', { class: 'pp-gh' }, h('b', null, T('Groups', 'Groepen')),
+          h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { editing = true; naming = false; draw(); } }, icon('pencil'), T('Edit', 'Bewerk'))),
+        h('div', { class: 'pp-list' }, list.map((g) => {
+          const on = groups.same(g, chosen);
+          return h('button', { class: 'pf-chip pp-group' + (on ? ' active' : ''), type: 'button', 'aria-pressed': String(on), onclick: () => useGroup(g) },
+            h('span', { class: 'pp-gic' }, icon('users')), g.name, h('small', null, String(g.players.length)));
+        })));
+    }
+    function saveRow() {
+      if (editing || chosen.length < 2) return null;
+      const list = groups.list();
+      if (list.some((g) => groups.same(g, chosen))) return null; // these players are a group already
+      const was = using && list.find((g) => g.id === using);
+      if (naming) {
+        const input = h('input', { class: 'input', maxlength: 30, placeholder: T('Name, e.g. Family', 'Naam, bijv. Familie'), 'aria-label': T('Name of the group', 'Naam van de groep') });
+        const save = () => {
+          const n = input.value.trim();
+          if (!n) return input.focus();
+          const g = groups.save(n, chosen);
+          using = g.id;
+          naming = false;
+          App.toast(T(`Group ${g.name} saved`, `Groep ${g.name} bewaard`));
+          draw();
+        };
+        input.addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); else if (e.key === 'Escape') { naming = false; draw(); } });
+        setTimeout(() => input.isConnected && input.focus(), 0);
+        return h('div', { class: 'g-row pp-gsave' }, input,
+          h('button', { class: 'btn primary', type: 'button', onclick: save }, T('Save', 'Bewaar')),
+          h('button', { class: 'btn ghost', type: 'button', onclick: () => { naming = false; draw(); } }, T('Cancel', 'Annuleer')));
+      }
+      return h('div', { class: 'pp-gacts' },
+        was ? h('button', { class: 'btn sm', type: 'button', onclick: () => { groups.update(was.id, { players: chosen, used: Date.now() }); App.toast(T(`${was.name} updated`, `${was.name} bijgewerkt`)); draw(); } }, icon('check'), T('Save changes to ', 'Wijzigingen bewaren in ') + was.name) : null,
+        h('button', { class: 'btn sm ghost', type: 'button', onclick: () => { naming = true; draw(); } }, icon('users'), was ? T('Save as new group', 'Bewaar als nieuwe groep') : T('Save as group', 'Bewaar als groep')));
+    }
     const draw = () => {
       const profiles = App.profile.list();
       const isOn = (p) => chosen.some((c) => c.id === p.id);
       const guests = chosen.filter((c) => c.guest);
       box.replaceChildren(
+        groupsRow(),
         h('div', { class: 'pp-list' },
           profiles.map((p) => h('button', { class: 'pf-chip' + (isOn(p) ? ' active' : ''), onclick: () => {
             if (isOn(p)) chosen.splice(chosen.findIndex((c) => c.id === p.id), 1);
@@ -32,7 +158,8 @@
           } }, App.profile.avatar(p, 26), p.name)),
           guests.map((g) => h('button', { class: 'pf-chip active', title: T('Remove', 'Verwijder'), onclick: () => { chosen.splice(chosen.indexOf(g), 1); draw(); } }, App.profile.avatar(g, 26), g.name, icon('x', 'pp-x')))),
         chosen.length < max ? addGuest() : null,
-        h('p', { class: 'pg-note' }, T(`${chosen.length} of ${max} players`, chosen.length + ' van ' + max + ' spelers') + (chosen.length < min ? T(` · pick at least ${min}`, ' · kies er minstens ' + min) : '')));
+        h('p', { class: 'pg-note' }, T(`${chosen.length} of ${max} players`, chosen.length + ' van ' + max + ' spelers') + (chosen.length < min ? T(` · pick at least ${min}`, ' · kies er minstens ' + min) : '')),
+        saveRow());
     };
     function addGuest() {
       const input = h('input', { class: 'input', placeholder: T("Guest's name", 'Naam van een gast'), maxlength: 16 });
@@ -42,10 +169,10 @@
         const i = chosen.length;
         chosen.push({ id: 'g' + Date.now().toString(36) + i, name: n, avatar: GUEST_AV[i % GUEST_AV.length], color: App.profile.COLORS[(i + 3) % 8], guest: true });
         draw();
-        setTimeout(() => { const el = box.querySelector('input'); el && el.focus(); }, 0);
+        setTimeout(() => { const el = box.querySelector('.pp-guest input'); el && el.focus(); }, 0);
       };
       input.addEventListener('keydown', (e) => e.key === 'Enter' && add());
-      return h('div', { class: 'g-row pp-add' }, input, h('button', { class: 'btn', onclick: add }, icon('plus'), T('Guest', 'Gast')));
+      return h('div', { class: 'g-row pp-add pp-guest' }, input, h('button', { class: 'btn', onclick: add }, icon('plus'), T('Guest', 'Gast')));
     }
     draw();
     return { el: box, chosen };
@@ -61,7 +188,7 @@
         ? { id: p.profile, name: p.name, avatar: p.avatar, color: p.color, profile: p.profile }
         : { id: 'g' + Date.now().toString(36) + i, name: p.name, avatar: p.avatar, color: p.color, guest: true }))
       : [{ id: me.id, name: me.name, avatar: me.avatar, color: me.color, profile: me.id }];
-    const pick = playerPicker(pl.min, pl.max, start);
+    const pick = playerPicker(pl.min, pl.max, start, { last: !(Array.isArray(initial) && initial.length) });
     App.modal((close) => [
       S.art('friends', 'ico-art'),
       h('h2', null, T("Who's playing?", 'Wie spelen er mee?')),
@@ -83,7 +210,7 @@
   function partyGames(n) {
     return App.games.filter((g) => togetherOk(g, n) || turnsOk(g));
   }
-  S.party = { playerPicker, togetherOk, turnsOk, partyGames };
+  S.party = { playerPicker, groups, togetherOk, turnsOk, partyGames };
 
   /* ---------- loaded on demand: tournaments and replays ---------- */
   const lazy = {};
