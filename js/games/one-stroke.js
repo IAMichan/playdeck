@@ -242,19 +242,32 @@
       /* ---------- view ---------- */
       const NS = 'http://www.w3.org/2000/svg';
       const ctr = (i) => [(i % n) + 0.5, ((i / n) | 0) + 0.5];
-      let grid = '';
+      // built with DOM calls, not markup: no value (saved game, shared board, option) is ever parsed as HTML
+      const el = (tag, attrs, parent) => {
+        const e = document.createElementNS(NS, tag);
+        for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+        if (parent) parent.appendChild(e);
+        return e;
+      };
+      const [sx, sy] = ctr(start), [ex, ey] = ctr(sol[sol.length - 1]);
+      const svg = el('svg', { viewBox: `0 0 ${n} ${n}`, role: 'img' });
+      const gGrid = el('g', {}, svg);
       for (let i = 0; i < N; i++) {
         const x = i % n, y = (i / n) | 0;
-        grid += hole[i] ? `<rect class="os-hole" x="${x + 0.07}" y="${y + 0.07}" width=".86" height=".86" rx=".16"/><path class="os-hole-gl" d="M${x + 0.25} ${y + 0.22}h.3"/>`
-          : `<rect class="os-cell" x="${x + 0.05}" y="${y + 0.05}" width=".9" height=".9" rx=".14"/>`;
+        if (hole[i]) {
+          el('rect', { class: 'os-hole', x: x + 0.07, y: y + 0.07, width: '.86', height: '.86', rx: '.16' }, gGrid);
+          el('path', { class: 'os-hole-gl', d: `M${x + 0.25} ${y + 0.22}h.3` }, gGrid);
+        } else el('rect', { class: 'os-cell', x: x + 0.05, y: y + 0.05, width: '.9', height: '.9', rx: '.14' }, gGrid);
       }
-      const [sx, sy] = ctr(start), [ex, ey] = ctr(sol[sol.length - 1]);
-      const svg = document.createElementNS(NS, 'svg');
-      svg.setAttribute('viewBox', `0 0 ${n} ${n}`);
-      svg.setAttribute('role', 'img');
-      svg.innerHTML = `<g>${grid}</g><g class="os-fills"></g><rect class="os-end" x="${ex - 0.36}" y="${ey - 0.36}" width=".72" height=".72" rx=".14"/>` +
-        `<g class="os-paths"></g><g class="os-start"><circle cx="${sx}" cy="${sy + 0.04}" r=".32" fill="#231F2A"/><circle cx="${sx}" cy="${sy}" r=".32" fill="#F2C641"/><text x="${sx}" y="${sy + 0.01}">${T('GO', 'GA')}</text></g>` +
-        '<circle class="os-head" r=".17"/><g class="os-fx"></g>';
+      el('g', { class: 'os-fills' }, svg);
+      el('rect', { class: 'os-end', x: ex - 0.36, y: ey - 0.36, width: '.72', height: '.72', rx: '.14' }, svg);
+      el('g', { class: 'os-paths' }, svg);
+      const gStart = el('g', { class: 'os-start' }, svg);
+      el('circle', { cx: sx, cy: sy + 0.04, r: '.32', fill: '#231F2A' }, gStart);
+      el('circle', { cx: sx, cy: sy, r: '.32', fill: '#F2C641' }, gStart);
+      el('text', { x: sx, y: sy + 0.01 }, gStart).textContent = T('GO', 'GA');
+      el('circle', { class: 'os-head', r: '.17' }, svg);
+      el('g', { class: 'os-fx' }, svg);
       const gFills = svg.querySelector('.os-fills'), gPaths = svg.querySelector('.os-paths'), headEl = svg.querySelector('.os-head'), endEl = svg.querySelector('.os-end'), gFx = svg.querySelector('.os-fx');
       const board = h('div', { class: 'os-board', tabindex: '0', 'aria-label': T('Board: draw one line through every open square', 'Bord: trek één lijn door elk open vakje') }, svg);
       const bar = ctx.bar([
@@ -265,16 +278,18 @@
       const timer = ctx.timer((s) => bar.set('t', ctx.fmtTime(s)));
 
       function render() {
-        let fills = '';
-        path.forEach((x, i) => { fills += `<rect class="os-fill" style="--d:${(i * 0.015).toFixed(3)}s" x="${(x % n) + 0.05}" y="${((x / n) | 0) + 0.05}" width=".9" height=".9" rx=".14"/>`; });
-        gFills.innerHTML = fills;
-        let lines = '';
+        gFills.replaceChildren();
+        path.forEach((x, i) => {
+          el('rect', { class: 'os-fill', x: (x % n) + 0.05, y: ((x / n) | 0) + 0.05, width: '.9', height: '.9', rx: '.14' }, gFills)
+            .style.setProperty('--d', (i * 0.015).toFixed(3) + 's');
+        });
+        gPaths.replaceChildren();
         if (path.length > 1) {
           const pts = path.map((x) => ctr(x).join(',')).join(' ');
-          lines += `<polyline class="os-out" points="${pts}"/><polyline class="os-line" points="${pts}"/>`;
+          el('polyline', { class: 'os-out', points: pts }, gPaths);
+          el('polyline', { class: 'os-line', points: pts }, gPaths);
         }
-        if (hintCells.length) lines += `<polyline class="os-hintl" points="${[path[path.length - 1], ...hintCells].map((x) => ctr(x).join(',')).join(' ')}"/>`;
-        gPaths.innerHTML = lines;
+        if (hintCells.length) el('polyline', { class: 'os-hintl', points: [path[path.length - 1], ...hintCells].map((x) => ctr(x).join(',')).join(' ') }, gPaths);
         const [hx, hy] = ctr(path[path.length - 1]);
         headEl.setAttribute('cx', hx); headEl.setAttribute('cy', hy);
         headEl.style.display = path.length > 1 ? '' : 'none';
