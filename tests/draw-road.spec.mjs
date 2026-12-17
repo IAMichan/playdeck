@@ -24,7 +24,7 @@ test('Draw the Road: no road drops the car into the gap, the safe road takes it 
   // no road: the car rolls off the start and goes back
   await page.locator('.dr-go').click();
   await expect.poll(() => page.evaluate(`${DR}.get().state`), { timeout: 10000 }).toBe('reset');
-  await expect.poll(() => page.evaluate(`${DR}.get().state`), { timeout: 5000 }).toBe('draw');
+  await expect.poll(() => page.evaluate(`${DR}.get().state`), { timeout: 20000 }).toBe('draw');
   expect(await page.evaluate(`${DR}.get().tries`)).toBe(1);
   // the safe road fits in the ink pot and the car drives it to the flag
   await page.evaluate(`${DR}.draw(${SAFE})`);

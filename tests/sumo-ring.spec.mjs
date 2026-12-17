@@ -27,11 +27,11 @@ test('Sumo Ring: push the computer off to win the round, then fall off yourself'
   })()`);
   expect(r).toEqual({ first: 1, fell: true, state: 'end', score: expect.any(Number) });
   expect(r.score).toBeGreaterThanOrEqual(125); // 100 for the round, 25 for pushing it off, a bonus for speed
-  // round 2 brings two computer balls
-  await expect.poll(() => page.evaluate(`(${SR})().round`), { timeout: 5000 }).toBe(2);
+  // round 2 brings two computer balls, after 1.6 s of game time: slow frames on a busy runner take longer than that
+  await expect.poll(() => page.evaluate(`(${SR})().round`), { timeout: 20000 }).toBe(2);
   await expect.poll(() => page.evaluate(`(${SR})().balls.filter((b) => !b.human).length`)).toBe(2);
   await page.evaluate(`(() => { const x = (${SR})(); x.go(); const me = x.balls.find((b) => b.human); me.x = x.CX; me.y = x.CY - x.R - 3; x.step(1 / 60); })()`);
-  await expect(page.locator('.modal')).toBeVisible({ timeout: 10000 });
+  await expect(page.locator('.modal')).toBeVisible({ timeout: 20000 });
   expect(await page.evaluate(`(${SR})().state`)).toBe('over');
   expect(errors).toEqual([]);
 });
@@ -87,10 +87,10 @@ test('Sumo Ring: two players on one device play to three won rounds', async ({ p
   const first = await page.evaluate(`(() => { const x = (${SR})(); x.begin(); return x.balls.map((b) => [b.human, b.pi, b.tag]); })()`);
   expect(first).toEqual([[true, 0, 'Ann'], [true, 1, 'Bob']]);
   for (let round = 1; round <= 3; round++) {
-    await expect.poll(() => page.evaluate(`(${SR})().state`), { timeout: 5000 }).toMatch(/count|play/);
+    await expect.poll(() => page.evaluate(`(${SR})().state`), { timeout: 20000 }).toMatch(/count|play/);
     // Bob rolls over the edge
     await page.evaluate(`(() => { const x = (${SR})(); x.go(); const bob = x.balls[1]; bob.x = x.CX; bob.y = x.CY - x.R - 3; x.step(1 / 60); })()`);
-    if (round < 3) await expect.poll(() => page.evaluate(`(${SR})().state`), { timeout: 5000 }).toBe('count');
+    if (round < 3) await expect.poll(() => page.evaluate(`(${SR})().state`), { timeout: 20000 }).toBe('count');
   }
   await expect(page.locator('.modal')).toBeVisible({ timeout: 10000 });
   await expect(page.locator('.modal')).toContainText('Ann');

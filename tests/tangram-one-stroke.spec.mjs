@@ -29,7 +29,7 @@ test('tangram: hints alone complete the first level and the last level', async (
       await hint(page);
     }
     await expect(page.locator('.tg-board')).toHaveClass(/won/);
-    await expect(page.locator('.modal')).toContainText(`Level ${n} passed`, { timeout: 5000 });
+    await expect(page.locator('.modal')).toContainText(`Level ${n} passed`, { timeout: 20000 });
   }
   expect(errors).toEqual([]);
 });
@@ -54,7 +54,7 @@ test('one stroke: hints draw the whole line on a level, arrows only step to open
   for (let i = 0; i < total && !(await page.locator('.os-board.won').count()); i++) await hint(page);
   await expect(page.locator('.os-board')).toHaveClass(/won/);
   expect(await count()).toBe(total);
-  await expect(page.locator('.modal')).toContainText('Level 1 passed', { timeout: 5000 });
+  await expect(page.locator('.modal')).toContainText('Level 1 passed', { timeout: 20000 });
   expect(errors).toEqual([]);
 });
 

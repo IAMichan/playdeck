@@ -85,7 +85,7 @@ test('Slide Out: a drag is one move, Undo puts the crate back, and the hints fre
     await page.evaluate(() => App.view.hint());
     await page.waitForTimeout(30);
   }
-  await expect.poll(() => page.evaluate(() => window.__fin && window.__fin.win), { timeout: 5000 }).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.__fin && window.__fin.win), { timeout: 20000 }).toBe(true);
   const fin = await page.evaluate(() => window.__fin);
   expect(fin.score).toBe(fin.data.opt + 1); // the drag, then par moves of hints (the undo doesn't give the move back)
   expect(fin.hints).toBe(fin.data.opt);

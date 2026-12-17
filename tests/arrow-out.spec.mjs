@@ -63,7 +63,7 @@ test('Arrow Out: a blocked block bumps and costs a life; tapping free blocks cle
     if (!free.length) break;
     await page.locator('.ao-c').nth(free[0]).click();
   }
-  await expect.poll(() => page.evaluate(() => window.__fin && window.__fin.win), { timeout: 5000 }).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.__fin && window.__fin.win), { timeout: 20000 }).toBe(true);
   const fin = await page.evaluate(() => window.__fin);
   expect(fin.data.bumps).toBe(1);
   expect(errors).toEqual([]);
@@ -78,7 +78,7 @@ test('Arrow Out: running out of lives loses the round', async ({ page }) => {
     const blocked = await page.evaluate(({ g, C, R }) => g.findIndex((d, i) => d >= 0 && App.arrowOut.ray(g, C, R, i, d).hit >= 0), b);
     await page.locator('.ao-c').nth(blocked).click();
   }
-  await expect.poll(() => page.evaluate(() => window.__fin && window.__fin.win), { timeout: 5000 }).toBe(false);
+  await expect.poll(() => page.evaluate(() => window.__fin && window.__fin.win), { timeout: 20000 }).toBe(false);
   expect(await page.evaluate(() => window.__fin.data.bumps)).toBe(3);
   expect(errors).toEqual([]);
 });

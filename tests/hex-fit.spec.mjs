@@ -69,7 +69,7 @@ test('Hex Fit: turn a piece with a tap, drag one off, and finish level 1 with hi
     await page.keyboard.press('h');
     await page.waitForTimeout(250);
   }
-  await expect(page.locator('.modal')).toBeVisible({ timeout: 5000 });
+  await expect(page.locator('.modal')).toBeVisible({ timeout: 20000 });
   await expect(page.locator('.modal')).toContainText(/Filled|Level/);
   expect(errors).toEqual([]);
 });

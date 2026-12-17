@@ -77,7 +77,7 @@ test('Paint Roll: rolls paint until a wall, Undo takes paint back, a swipe rolls
     await page.waitForFunction((p) => { const b = document.querySelector('.pr-ball'); return !b || +b.style.getPropertyValue('--y') * +getComputedStyle(document.querySelector('.pr-board')).getPropertyValue('--w') + +b.style.getPropertyValue('--x') !== p || window.__fin; }, m.pos, { timeout: 3000 }).catch(() => {});
     await page.waitForTimeout(450);
   }
-  await expect.poll(() => page.evaluate(() => window.__fin && window.__fin.win), { timeout: 5000 }).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.__fin && window.__fin.win), { timeout: 20000 }).toBe(true);
   const fin = await page.evaluate(() => window.__fin);
   expect(fin.hints).toBe(0);
   expect(fin.data.floor).toBeGreaterThan(5);

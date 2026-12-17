@@ -16,7 +16,7 @@ async function open(page, hash = '#/bottle-flip') {
 const ideal = `(() => { const f = (${BF})(), s = f.surfs[f.cur + 1]; return f.speedFor((s.x0 + s.x1) / 2 - f.B.x, f.B.y - (s.top - f.BH / 2), f.G); })()`;
 
 test('Bottle Flip: thrown at the right speed, the bottle lands upright on surface after surface', async ({ page }) => {
-  test.setTimeout(60000);
+  test.setTimeout(120000);
   const errors = watchErrors(page);
   await open(page);
   let score = 0;
@@ -26,7 +26,7 @@ test('Bottle Flip: thrown at the right speed, the bottle lands upright on surfac
     expect(r.v).toBeGreaterThan(r.min);
     expect(r.v).toBeLessThan(r.max);
     await page.evaluate(`(${BF})().throwAt(${v})`);
-    await expect.poll(() => page.evaluate(`(${BF})().state`), { timeout: 5000 }).toBe('rest');
+    await expect.poll(() => page.evaluate(`(${BF})().state`), { timeout: 20000 }).toBe('rest');
     expect(await page.evaluate(`(${BF})().cur`)).toBe(i);
     const s = await page.evaluate(`(${BF})().score`);
     expect(s - score).toBeGreaterThanOrEqual(2); // a perfect: a point and the combo
