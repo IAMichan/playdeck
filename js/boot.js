@@ -24,10 +24,11 @@ if (location.protocol === 'http:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(
   // scripts in <body>. Only a language listed in locales/index.js, so the name is never taken from the address as is.
   var L = self.PLAYDECK_LOCALES;
   if (typeof l === 'string' && l !== 'en' && l !== 'nl' && L && Object.prototype.hasOwnProperty.call(L, l) && /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(l)) {
-    document.write('<script src="locales/' + l + '.js"></script>');
+    document.write('<script defer src="locales/' + l + '.js"></script>');
   }
   // Only load the active language's slim game metadata (~150 kB instead of ~417 kB for both languages + changelog).
-  document.write('<script src="js/games/meta-' + (l === 'nl' ? 'nl' : 'en') + '.js"></script>');
+  // defer keeps document order with the deferred body scripts while never blocking <head> parsing.
+  document.write('<script defer src="js/games/meta-' + (l === 'nl' ? 'nl' : 'en') + '.js"></script>');
   // New visitors (and search engines) see the welcome page first; anyone who already plays or has
   // installed the app goes straight to the home screen. See js/shell/welcome.js.
   // Theme and language alone don't count: they can be set on the welcome page itself.

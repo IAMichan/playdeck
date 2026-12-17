@@ -194,6 +194,8 @@ test('team names without players: countdown cancel, the clock runs out, end earl
   await expect(playEl(page)).toHaveCount(0);
   await expect(page.locator('.expl-banner b')).toHaveText('Aces');
 
+  // from here the clock only moves with runFor: real time between the steps no longer counts
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
   await page.getByRole('button', { name: 'Ready? Go!' }).click();
   await page.clock.runFor(2700);
   await expect(cardWords(page)).toHaveCount(5);

@@ -89,7 +89,7 @@
 
   /** Every 10 minutes (the token lasts 15) and after signing in: give the open channels a fresh token. */
   async function refresh() {
-    if (!ws || ws.readyState !== 1) return;
+    if (!ws || ws.readyState !== 1 || document.hidden) return;
     const t = await freshToken();
     if (!t || t === token) return;
     token = t;

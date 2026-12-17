@@ -38,12 +38,22 @@
     });
   }
 
+  let activeCache = null, activeQueued = false;
+  function clearActiveCache() { activeCache = null; activeQueued = false; }
+  function getActive() {
+    if (activeCache) return activeCache;
+    const l = list(), id = store.get('activeProfile', l[0].id);
+    activeCache = l.find((x) => x.id === id) || l[0];
+    if (!activeQueued) { activeQueued = true; queueMicrotask(clearActiveCache); }
+    return activeCache;
+  }
+
   App.profile = {
     merge,
     COLORS, AVATARS,
     list,
-    active() { const l = list(), id = store.get('activeProfile', l[0].id); return l.find((x) => x.id === id) || l[0]; },
-    setActive(id) { store.set('activeProfile', id); if (App.online) App.online.catchUp(); App.profile.paint(); },
+    active: getActive,
+    setActive(id) { clearActiveCache(); store.set('activeProfile', id); if (App.online) App.online.catchUp(); App.profile.paint(); },
     /** Sticker book reward (js/core/collection.js, loaded later) of the active profile: 'theme' or 'frame', or null.
         Read here, at the start, so the app colour and the avatar frame are there before the first paint. */
     look(kind) { const id = store.get('activeProfile', null), d = id && store.get('p:' + id + ':stickers', null); return (d && d[kind]) || null; },
@@ -52,13 +62,14 @@
     /** Adds the chosen avatar frame (.fr-<id>, css/shell.css) to an avatar element. */
     framed(el) { const f = App.profile.look('frame'); if (f) el.classList.add('fr-' + f); return el; },
     /** Key within the active profile. */
-    key(k) { return 'p:' + App.profile.active().id + ':' + k; },
+    key(k) { return 'p:' + getActive().id + ':' + k; },
     get(k, d) { return store.get(App.profile.key(k), d); },
     set(k, v) { store.set(App.profile.key(k), v); },
     /** Reads a key of any profile on this device (for the family leaderboard). */
     getFor(id, k, d) { return store.get('p:' + id + ':' + k, d); },
-    update(id, patch) { const l = list(); const p = l.find((x) => x.id === id); if (p) Object.assign(p, patch, { updated: Date.now() }); store.set('profiles', l); return p; },
+    update(id, patch) { clearActiveCache(); const l = list(); const p = l.find((x) => x.id === id); if (p) Object.assign(p, patch, { updated: Date.now() }); store.set('profiles', l); return p; },
     add(name, avatar, color) {
+      clearActiveCache();
       const l = list();
       let id = 'p' + Date.now().toString(36);
       while (l.some((x) => x.id === id)) id += 'x'; // two profiles in the same millisecond must not share their progress
@@ -67,6 +78,7 @@
       return p;
     },
     remove(id) {
+      clearActiveCache();
       const l = list().filter((x) => x.id !== id);
       if (!l.length) return;
       store.set('profilesRemoved', Object.assign({}, store.get('profilesRemoved', {}), { [id]: Date.now() }));

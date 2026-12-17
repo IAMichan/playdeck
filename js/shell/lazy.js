@@ -176,9 +176,11 @@
   /* ---------- lazy loaders for each heavy shell module ---------- */
   S.loadSettings = () => Promise.all([
     App.loadScript('js/shell/display-settings.js'),
+    App.loadScript('js/shell/fit.js'),
+    App.loadScript('js/core/clip.js'),
     App.loadScript('js/shell/backup.js'),
     App.loadScript('js/shell/settings.js'),
-  ]).then((r) => r.every(Boolean));
+  ]).then((r) => r[0] && r[3] && r[4]);
 
   S.loadScreens = () => Promise.all([
     App.loadScript('js/shell/settings.js'), // profile renders S.cloudCard()
@@ -186,7 +188,10 @@
   ]).then((r) => r[1]);
 
   S.loadMake = () => App.loadScript('js/shell/make.js');
-  S.loadLobby = () => App.loadScript('js/shell/lobby.js');
+  S.loadLobby = () => Promise.all([
+    App.loadScript('js/core/social.js'),
+    App.loadScript('js/shell/lobby.js'),
+  ]).then((r) => r[1]);
   S.loadLevels = () => App.loadScript('js/shell/levels.js');
   S.loadParty = () => App.loadScript('js/shell/party.js');
   S.loadTurns = () => App.loadScript('js/shell/turns.js');
@@ -290,12 +295,20 @@
     },
   };
   if (html.dataset.view === 'welcome') S.loadWelcome();
+  else {
+    // Returning visitors go straight to the app: drop the ~3,000 hidden SEO game-card nodes from #welcome
+    // (keeping one card node so CSS queries still see a .card) so they don't bloat DOM queries, style recalc, or memory.
+    // welcome.js rebuilds #wc-games if #/welcome opens.
+    const wg = document.getElementById('wc-games');
+    if (wg && wg.children.length > 1) wg.replaceChildren(wg.firstElementChild);
+  }
 
   /* ---------- prefetch lazy route chunks on hover / pointerdown so clicks feel instant ---------- */
   const ROUTE_PREFETCH = {
     '#/profile': S.loadScreens, '#/daily': S.loadScreens, '#/groups': S.loadScreens, '#/friends': S.loadScreens, '#/achievements': S.loadScreens,
     '#/settings': S.loadSettings, '#/make': S.loadMake, '#/gallery': S.loadMake, '#/build': S.loadMake,
-    '#/party': S.loadParty, '#/nearby': S.loadLobby, '#/online': S.loadLobby, '#/studio': S.loadStudio,
+    '#/party': S.loadParty, '#/nearby': S.loadLobby, '#/online': S.loadLobby, '#/tv': S.loadLobby,
+    '#/turns': S.loadTurns, '#/credits': S.loadCredits, '#/changelog': S.loadCredits, '#/studio': S.loadStudio,
   };
   const warmedRoutes = new Set();
   function warmHref(el) {

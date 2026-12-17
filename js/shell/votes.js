@@ -22,7 +22,7 @@
     ['easy', () => T('Too easy', 'Te makkelijk')], ['creative', () => T('Creative', 'Creatief')], ['relaxing', () => T('Relaxing', 'Ontspannend')]];
 
   const read = (k) => { try { return JSON.parse(localStorage.getItem('playdeck-cache:' + k)); } catch (e) { return null; } };
-  const write = (k, v) => { try { localStorage.setItem('playdeck-cache:' + k, JSON.stringify(v)); } catch (e) {} };
+  const write = (k, v) => { if (k === 'votes') clearVoteCache(); try { localStorage.setItem('playdeck-cache:' + k, JSON.stringify(v)); } catch (e) {} };
   /** The server does not have this function (an older server). */
   const missing = (e) => !!e && (e.status === 404 || /could not find the function|does not exist/i.test(e.message || ''));
   const configured = () => !!(App.online && App.online.configured());
@@ -39,18 +39,29 @@
 
   /* ---------- thumbs up or down per game ---------- */
   let flushing = null;
-  const totalsCache = () => read('votes') || { at: 0, data: {} };
+  let totalsMemo = null, cacheQueued = false;
+  function clearVoteCache() { totalsMemo = null; cacheQueued = false; }
+  function queueVoteClear() { if (!cacheQueued) { cacheQueued = true; queueMicrotask(clearVoteCache); } }
+  const totalsCache = () => {
+    if (totalsMemo) return totalsMemo;
+    totalsMemo = read('votes') || { at: 0, data: {} };
+    queueVoteClear();
+    return totalsMemo;
+  };
+  // your own votes are read fresh: the profile can change them within the same turn (a sync, another profile)
+  const myVotes = () => P.get('votes', null) || {};
   function keepTotals(id, up, down) {
     const c = totalsCache();
     c.data = Object.assign({}, c.data, { [id]: [Math.max(0, up), Math.max(0, down)] });
     write('votes', c);
+    clearVoteCache();
   }
   const votes = {
     MIN: MIN_VOTES,
     /** A server is set up and (as far as we know) has the vote functions. */
-    available: () => configured() && !gone(read('votes')),
+    available: () => configured() && !gone(totalsCache()),
     /** Your vote on a game in this profile: 1, -1 or 0. */
-    mine: (id) => (P.get('votes', null) || {})[id] || 0,
+    mine: (id) => myVotes()[id] || 0,
     /** How many players gave a game a thumbs up and down: { up, down, n }, or null before the first vote. */
     counts(id) {
       const t = totalsCache().data[id];
@@ -76,6 +87,7 @@
       const before = votes.mine(id), mine = Object.assign({}, P.get('votes', null) || {});
       if (v) mine[id] = v; else delete mine[id];
       P.set('votes', mine);
+      clearVoteCache();
       const t = totalsCache().data[id] || [0, 0];
       keepTotals(id, t[0] - (before === 1) + (v === 1), t[1] - (before === -1) + (v === -1));
       P.set('voteq', Object.assign({}, P.get('voteq', null) || {}, { [id]: v || 0 }));

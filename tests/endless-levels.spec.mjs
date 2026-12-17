@@ -150,6 +150,7 @@ test("a board game level: 'Play again' replays the level, 'Level 2' goes on", as
   // perfect play on the 3×3 board until the level is passed (the easy computer slips up sooner or later)
   const best = () => {
     const cells = [...document.querySelectorAll('.ttt.board button')];
+    if (cells.length !== 9) return -1; // the board is not (re)drawn yet
     const b = cells.map((c) => (/cross|kruisje/.test(c.getAttribute('aria-label')) ? 0 : /circle|rondje/.test(c.getAttribute('aria-label')) ? 1 : null));
     const L = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
     const won = (p) => L.some((l) => l.every((i) => b[i] === p));

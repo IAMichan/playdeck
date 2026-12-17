@@ -61,13 +61,21 @@
       return Math.min(max(game), top + 1);
     },
     totals(game) {
-      const d = App.levels.data(game.id);
-      const passed = Object.values(d).filter((s) => s > 0).length;
-      const st = Object.values(d).reduce((a, b) => a + b, 0);
-      const three = Object.values(d).filter((s) => s >= 3).length;
-      let deep = 0, fixed = 0, fixedStars = 0;
-      Object.keys(d).forEach((n) => { if (d[n] > 0) { if (+n > game.levels.count) deep = Math.max(deep, +n - game.levels.count); else { fixed++; fixedStars += d[n]; } } });
-      return { passed, stars: st, three, count: game.levels.count, endless: isEndless(game), deep, fixed, fixedStars };
+      const d = App.levels.data(game.id), c = game.levels.count;
+      let passed = 0, st = 0, three = 0, deep = 0, fixed = 0, fixedStars = 0;
+      for (const n in d) {
+        const s = d[n];
+        if (!s) continue;
+        st += s;
+        if (s > 0) {
+          passed++;
+          if (s >= 3) three++;
+          const num = +n;
+          if (num > c) deep = Math.max(deep, num - c);
+          else { fixed++; fixedStars += s; }
+        }
+      }
+      return { passed, stars: st, three, count: c, endless: isEndless(game), deep, fixed, fixedStars };
     },
     totalsAll() {
       return App.games.filter(App.levels.has).reduce((acc, g) => { const t = App.levels.totals(g); acc.passed += t.passed; acc.stars += t.stars; acc.three += t.three; return acc; }, { passed: 0, stars: 0, three: 0 });

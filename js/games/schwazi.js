@@ -1,5 +1,5 @@
 /* Schwazi: a finger chooser. Everyone puts a finger on the screen; after a short
-   countdown the game picks one (or several), splits the table into teams or decides the order.
+   moment the game picks one (or several), splits the table into teams or decides the order.
    No score and no end screen: lift all fingers and the next round starts straight away. */
 (function (App) {
   'use strict';
@@ -7,14 +7,12 @@
   const COLORS = ['#D6453D', '#3A78C9', '#F2C641', '#4E9F5E', '#7B5CC8', '#EE8E33', '#E0679A', '#2E9C9A', '#8A5A35', '#22324F'];
   const TEAM = ['#D6453D', '#3A78C9', '#4E9F5E', '#F2C641'];
   const TEAM_NAME = ['A', 'B', 'C', 'D'];
-  const WAIT = 1200; // fingers must be still in number for this long before the countdown
-  const COUNT = 2400; // countdown length
+  const WAIT = 2000; // nobody may join or leave for this long before the game decides
   const secs = (v) => { const t = String(Math.round(v / 100) / 10); return T(t + ' s', t.replace('.', ',') + ' s'); };
-  /* docs/game-contract.md. The waits are feel settings (under the gear): they never change who gets picked, the shuffle is
+  /* docs/game-contract.md. The wait is a feel setting (under the gear): they never change who gets picked, the shuffle is
      drawn the same. The roulette values are for the Sandbox; ctx.rand(4) is still drawn, so the picks stay the same too. */
   const TUNE = [
-    { key: 'wait', name: T('Wait for more fingers', 'Wachten op meer vingers'), desc: T('How long nobody may join before the countdown starts.', 'Hoe lang er niemand meer bij mag komen voordat het aftellen begint.'), min: 400, max: 4000, step: 100, def: WAIT, feel: true, fmt: secs },
-    { key: 'count', name: T('Countdown', 'Aftellen'), min: 900, max: 6000, step: 100, def: COUNT, feel: true, fmt: secs },
+    { key: 'wait', name: T('Wait for more fingers', 'Wachten op meer vingers'), desc: T('How long nobody may join before the game decides.', 'Hoe lang er niemand meer bij mag komen voordat het spel kiest.'), min: 400, max: 4000, step: 100, def: WAIT, feel: true, fmt: secs },
     { key: 'hops', name: T('Roulette length', 'Lengte van de roulette'), desc: T('How many fingers the light passes before it stops.', 'Langs hoeveel vingers het licht gaat voordat het stopt.'), min: 2, max: 40, step: 1, def: 10 },
     { key: 'slow', name: T('Roulette slowdown', 'Afremmen van de roulette'), desc: T('How much the roulette slows down towards the end.', 'Hoeveel de roulette op het eind afremt.'), min: 0, max: 4, step: 0.1, def: 1.2 },
   ];
@@ -30,13 +28,11 @@
   .sz-arena.has .sz-hint { opacity: 0; }
   .sz-status { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 5; max-width: calc(100% - 24px); box-sizing: border-box; padding: 6px 14px; border-radius: 99px; background: var(--ill-ink); color: var(--p-paper); font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
   .sz-status:empty { display: none; }
-  .sz-count { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 5; font-size: 40px; font-weight: 900; color: var(--ink); opacity: .2; pointer-events: none; }
-  .sz-f { position: absolute; left: 0; top: 0; width: 92px; height: 92px; margin: -46px 0 0 -46px; z-index: 2; pointer-events: none; transition: opacity .35s, filter .35s; }
-  .sz-dot { position: absolute; inset: 10px; border-radius: 50%; background: var(--c); border: 3px solid var(--sz-ink); box-shadow: 0 4px 0 var(--sz-ink), inset 0 -6px 0 rgba(0, 0, 0, .18); animation: pop .25s; transition: transform .3s, background .3s; display: grid; place-items: center; }
+  .sz-f { position: absolute; left: 0; top: 0; width: 140px; height: 140px; margin: -70px 0 0 -70px; z-index: 2; pointer-events: none; transition: opacity .35s, filter .35s; }
+  .sz-dot { position: absolute; inset: 16px; border-radius: 50%; background: var(--c); border: 3px solid var(--sz-ink); box-shadow: 0 4px 0 var(--sz-ink), inset 0 -6px 0 rgba(0, 0, 0, .18); animation: pop .25s; transition: transform .3s, background .3s; display: grid; place-items: center; }
   .sz-dot::before { content: ""; position: absolute; left: 20%; top: 16%; width: 26%; height: 14%; border-radius: 99px; background: rgba(255, 255, 255, .4); transform: rotate(-30deg); }
-  .sz-dot b { position: relative; font-size: 28px; font-weight: 900; color: #fff; -webkit-text-stroke: 1.5px var(--sz-ink); paint-order: stroke; animation: pop .3s; }
-  .sz-ring { position: absolute; inset: 0; border-radius: 50%; border: 4px solid var(--c); opacity: .55; animation: sz-pulse 1.2s ease-out infinite; }
-  .sz-arena.arming .sz-ring { animation: sz-close var(--sz-t) linear forwards; opacity: .9; }
+  .sz-dot b { position: relative; font-size: 40px; font-weight: 900; color: #fff; -webkit-text-stroke: 1.5px var(--sz-ink); paint-order: stroke; animation: pop .3s; }
+  .sz-ring { position: absolute; inset: 0; border-radius: 50%; border: 5px solid var(--c); opacity: .55; animation: sz-pulse 1.2s ease-out infinite; }
   .sz-f.hot .sz-dot { transform: scale(1.18); }
   .sz-f.won { z-index: 4; }
   .sz-f.won .sz-dot { transform: scale(1.35); box-shadow: 0 0 0 4px var(--p-paper), 0 0 0 6px var(--sz-ink), 0 8px 0 6px rgba(0, 0, 0, .25); }
@@ -46,11 +42,9 @@
   .sz-flood { position: absolute; left: 0; top: 0; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; background: var(--c); z-index: 1; transform: scale(0); transition: transform .7s cubic-bezier(.2, .7, .2, 1); pointer-events: none; }
   .sz-flood.on { transform: scale(var(--s)); }
   .sz-arena.flooded .sz-status { background: var(--p-paper); color: var(--ill-ink); }
-  .sz-arena.flooded .sz-count { display: none; }
   .sz-keys { font-size: 12px; color: var(--muted); text-align: center; }
   @media (pointer: coarse) { .sz-keys { display: none; } }
   @keyframes sz-pulse { from { transform: scale(.8); opacity: .7; } to { transform: scale(1.35); opacity: 0; } }
-  @keyframes sz-close { from { transform: scale(2.2); opacity: .2; } to { transform: scale(.82); opacity: 1; } }
   @keyframes sz-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
   @media (prefers-reduced-motion: reduce) { .sz-ring, .sz-hint svg { animation: none !important; } .sz-flood { transition: none; } }
   `;
@@ -59,7 +53,7 @@
   App.register({
     id: 'schwazi',
     by: 'IAMichan', added: '2026-12-07',
-    changes: [{ by: 'IAMichan', date: '2026-12-09', what: T('Set how long it waits and counts down under the gear, and play with the roulette in the Sandbox.', 'Stel onder het tandwiel in hoe lang het wacht en aftelt, en speel met de roulette in de zandbak.') }, { by: 'IAMichan', date: '2026-12-12', what: T('Enter decides right away during the countdown.', 'Enter beslist meteen tijdens het aftellen.') }],
+    changes: [{ by: 'IAMichan', date: '2026-12-16', what: T('No more countdown: once nobody joins for a moment, the game decides. Fingers may move, and the circles around them are bigger so you can see them next to your finger.', 'Geen aftellen meer: komt er even niemand bij, dan kiest het spel. Je vingers mogen bewegen, en de rondjes eromheen zijn groter, zodat je ze naast je vinger ziet.') }, { by: 'IAMichan', date: '2026-12-09', what: T('Set how long it waits and counts down under the gear, and play with the roulette in the Sandbox.', 'Stel onder het tandwiel in hoe lang het wacht en aftelt, en speel met de roulette in de zandbak.') }, { by: 'IAMichan', date: '2026-12-12', what: T('Enter decides right away during the countdown.', 'Enter beslist meteen tijdens het aftellen.') }],
     tune: TUNE,
     name: 'Schwazi',
     cat: 'arcade',
@@ -80,14 +74,14 @@
     })(),
     bestLabel: (rec) => { const v = rec.get('stat:picks', 0); return v ? T(v + (v === 1 ? ' pick' : ' picks'), v + '× gekozen') : null; },
     help: T(`<p>Can't decide who starts, who does the dishes or who is on which team? Let Schwazi choose.</p>
-      <ul><li>Everyone puts one finger on the screen and keeps it there.</li>
-      <li>Once nobody joins for a moment, the countdown starts. Then the game decides.</li>
+      <ul><li>Everyone puts one finger on the screen and keeps it there. Moving it is fine.</li>
+      <li>Once nobody joins for a moment, the game decides.</li>
       <li><b>Pick</b>: chooses 1, 2 or 3 people. <b>Teams</b>: splits everyone into 2, 3 or 4 fair teams. <b>Order</b>: gives everyone a number.</li>
       <li>Lift all fingers and play again.</li></ul>
       <p>With a mouse you click to place or remove a dot; on a keyboard, Space adds one, Backspace removes one and Enter starts right away.</p>`,
     `<p>Kunnen jullie niet kiezen wie begint, wie afwast of wie bij wie in het team zit? Laat Schwazi het doen.</p>
-      <ul><li>Iedereen legt één vinger op het scherm en houdt hem daar.</li>
-      <li>Komt er even niemand meer bij, dan begint het aftellen. Daarna kiest het spel.</li>
+      <ul><li>Iedereen legt één vinger op het scherm en houdt hem daar. Bewegen mag.</li>
+      <li>Komt er even niemand meer bij, dan kiest het spel.</li>
       <li><b>Kiezen</b>: kiest 1, 2 of 3 mensen. <b>Teams</b>: verdeelt iedereen over 2, 3 of 4 eerlijke teams. <b>Volgorde</b>: geeft iedereen een nummer.</li>
       <li>Til alle vingers op en speel opnieuw.</li></ul>
       <p>Met een muis klik je om een stip te zetten of weg te halen; op een toetsenbord zet Spatie er een bij, haalt Backspace er een weg en start Enter meteen.</p>`),
@@ -112,12 +106,11 @@
         mode === 'teams' ? ctx.optionSeg('teams', [[2, T('2 teams', '2 teams')], [3, T('3 teams', '3 teams')], [4, T('4 teams', '4 teams')]], 2) : null);
 
       const status = h('div', { class: 'sz-status', 'aria-live': 'polite' });
-      const count = h('div', { class: 'sz-count' });
       const hint = h('div', { class: 'sz-hint' });
       hint.innerHTML = HAND;
       hint.append(h('b', null, T('Everyone, one finger on the screen', 'Iedereen een vinger op het scherm')),
-        h('span', null, T('At least ' + need + ' fingers. Keep them still until the game decides.', 'Minstens ' + need + ' vingers. Houd ze stil tot het spel kiest.')));
-      const arena = h('div', { class: 'sz-arena', tabindex: '0', role: 'application', 'aria-label': 'Schwazi' }, hint, status, count);
+        h('span', null, T('At least ' + need + ' fingers. Keep them on the screen until the game decides.', 'Minstens ' + need + ' vingers. Houd ze op het scherm tot het spel kiest.')));
+      const arena = h('div', { class: 'sz-arena', tabindex: '0', role: 'application', 'aria-label': 'Schwazi' }, hint, status);
       const keysInfo = h('p', { class: 'sz-keys' }, T('Mouse: click to place or remove a dot · Space adds · Backspace removes · Enter starts', 'Muis: klik om een stip te zetten of weg te halen · Spatie zet er een bij · Backspace haalt weg · Enter start'));
       root.append(row, arena, keysInfo);
 
@@ -127,7 +120,7 @@
 
       /* ---------- fingers ---------- */
       const fingers = new Map(); // id → { x, y, el, dot, color, sticky }
-      let phase = 'wait'; // wait → arming → spin → done
+      let phase = 'wait'; // wait → spin → done
       let token = 0, seq = 0;
       const used = () => new Set([...fingers.values()].map((f) => f.color));
       const freeColor = () => { const u = used(); return COLORS.find((c) => !u.has(c)) || COLORS[fingers.size % COLORS.length]; };
@@ -160,7 +153,7 @@
         fingers.forEach((f) => f.el.remove());
         fingers.clear();
         arena.querySelectorAll('.sz-flood').forEach((x) => x.remove());
-        arena.classList.remove('flooded', 'arming');
+        arena.classList.remove('flooded');
         phase = 'wait';
         changed();
       }
@@ -170,38 +163,15 @@
         if (phase === 'spin' || phase === 'done') return;
         const my = ++token;
         arena.classList.toggle('has', fingers.size > 0);
-        arena.classList.remove('arming');
-        count.textContent = '';
         phase = 'wait';
         if (fingers.size < need) {
           status.textContent = fingers.size ? T((need - fingers.size) + ' more…', 'Nog ' + (need - fingers.size) + '…') : '';
           return;
         }
         status.textContent = T('Anyone else?', 'Nog iemand?');
-        ctx.timeout(() => { if (my === token) arm(my); }, ctx.tune('wait'));
+        ctx.timeout(() => { if (my === token) decide(my); }, ctx.tune('wait'));
       }
-      function arm(my) {
-        phase = 'arming';
-        const COUNT = ctx.tune('count'); // read once per countdown, so the ring and the numbers stay in step
-        arena.style.setProperty('--sz-t', COUNT + 'ms');
-        // restart the closing ring animation
-        fingers.forEach((f) => { const r = f.el.querySelector('.sz-ring'); r.style.animation = 'none'; void r.offsetWidth; r.style.animation = ''; });
-        arena.classList.add('arming');
-        status.textContent = T('Keep still…', 'Niet bewegen…');
-        const steps = 3;
-        for (let i = 0; i < steps; i++) {
-          ctx.timeout(() => {
-            if (my !== token) return;
-            count.textContent = String(steps - i);
-            ctx.tone(520 + i * 80, 0.06, 'sine', 0.05);
-          }, (COUNT / steps) * i);
-        }
-        ctx.timeout(() => { if (my === token) decide(my); }, COUNT);
-      }
-
       function decide(my) {
-        arena.classList.remove('arming');
-        count.textContent = '';
         const list = ctx.shuffle([...fingers.values()]);
         ctx.setStat('picks', ctx.stat('picks', 0) + 1);
         if (mode === 'pick') return spin(my, list);
@@ -275,7 +245,7 @@
           if (phase === 'done') return reset();
           if (phase === 'spin') return;
           // click on an existing dot removes it
-          const hit = [...fingers.values()].find((f) => f.sticky && Math.hypot(f.x - p.x, f.y - p.y) < 40);
+          const hit = [...fingers.values()].find((f) => f.sticky && Math.hypot(f.x - p.x, f.y - p.y) < 56);
           if (hit) return remove(hit.id);
           return add('m' + ++seq, p.x, p.y, true);
         }
@@ -304,18 +274,16 @@
           const r = arena.getBoundingClientRect();
           // spread the dots over a circle so they never overlap
           const k = fingers.size, a = -Math.PI / 2 + k * (Math.PI * 2 / 10);
-          const rad = Math.min(r.width, r.height) * 0.32;
+          const rad = Math.min(r.width, r.height) * 0.38;
           add('k' + ++seq, r.width / 2 + Math.cos(a) * rad, r.height / 2 + Math.sin(a) * rad, true);
         } else if ((e.key === 'Backspace' || e.key === 'Delete') && phase !== 'spin') {
           e.preventDefault();
           if (phase === 'done') return reset();
           const sticky = [...fingers.values()].filter((f) => f.sticky).pop();
           if (sticky) remove(sticky.id);
-        } else if (e.key === 'Enter' && (phase === 'wait' || phase === 'arming') && fingers.size >= need) {
+        } else if (e.key === 'Enter' && phase === 'wait' && fingers.size >= need) {
           e.preventDefault();
-          token++;
-          count.textContent = '';
-          decide(token);
+          decide(++token);
         } else if (e.key === 'Escape' && fingers.size) {
           e.preventDefault();
           reset();

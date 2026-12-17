@@ -157,7 +157,9 @@
       timeout(fn, ms) { const id = setTimeout(fn, ms); cleanups.push(() => clearTimeout(id)); return id; },
       loop(fn) {
         let id, last = performance.now(), alive = true;
-        // while held (the referee looks back, js/shell/replay.js) the loop waits, and carries on without a jump
+        // while held (the referee looks back, js/shell/replay.js) the loop waits, and carries on without a jump.
+        // No check on document.hidden: a hidden tab gets no animation frames anyway, and some browsers (headless
+        // WebKit) report a page that is on screen as hidden, which froze every game.
         const step = (t) => { if (!alive) return; const dt = Math.min(0.05, (t - last) / 1000); last = t; if (!held) fn(dt, t); id = requestAnimationFrame(step); };
         id = requestAnimationFrame(step);
         const stop = () => { alive = false; cancelAnimationFrame(id); };
@@ -260,7 +262,10 @@
           return h('div', { class: 'stat' + (it.hl ? ' hl' : '') + (zenHide.includes(it.key) ? ' zen-off' : ''), dataset: it.key != null ? { key: it.key } : null }, h('span', null, it.label), b);
         }));
         el.set = (k, v) => {
-          if (els[k]) els[k].textContent = v;
+          if (els[k]) {
+            const sv = v == null ? '' : String(v);
+            if (els[k].textContent !== sv) els[k].textContent = sv;
+          }
           // '1.240', '1,240' and '12/40' (score/target) all read as the score
           if (k === scoreKey && v != null) { const n = String(v).split('/')[0].replace(/[^\d]/g, ''); if (n) ctx.live(+n); }
         };
@@ -362,17 +367,25 @@
         return b;
       },
       timer(onTick) {
-        let start = 0, acc = 0, running = false, id = null;
-        const tick = () => { const s = t.get(); if (onTick) onTick(s); if (hooks.onTime) hooks.onTime(s); };
+        let start = 0, acc = 0, running = false, id = null, lastS = -1;
+        const tick = (force) => {
+          const s = t.get();
+          if (!force && s === lastS) return;
+          lastS = s;
+          if (onTick) onTick(s);
+          if (hooks.onTime) hooks.onTime(s);
+        };
         const t = {
           get() { return Math.floor((acc + (running ? performance.now() - start : 0)) / 1000); },
-          start() { if (running) return; running = true; start = performance.now(); id = setInterval(tick, 250); tick(); },
+          start() { if (running) return; running = true; start = performance.now(); id = setInterval(tick, 250); tick(true); },
           stop() { if (!running) return; acc += performance.now() - start; running = false; clearInterval(id); },
           reset(sec) {
             t.stop();
             // resuming a daily attempt: the clock never goes back to before you left
             if (timeFloor) { sec = Math.max(sec || 0, timeFloor); timeFloor = 0; }
-            acc = (sec || 0) * 1000; onTick && onTick(t.get());
+            acc = (sec || 0) * 1000;
+            lastS = -1;
+            if (onTick) onTick(t.get());
           },
           get running() { return running; },
         };
@@ -405,20 +418,30 @@
         wrap.appendChild(cv);
         (parent || root).appendChild(wrap);
         const g = cv.getContext('2d');
+        let rect = null;
+        const clearRect = () => { rect = null; };
+        ctx.on(window, 'resize', clearRect, { passive: true });
+        ctx.on(window, 'scroll', clearRect, { passive: true });
+        ctx.on(cv, 'pointerdown', clearRect, { passive: true, capture: true });
         const fit = () => {
-          const dpr = Math.min(3, devicePixelRatio || 1);
+          const dpr = Math.min(2, devicePixelRatio || 1);
           cv.width = w * dpr; cv.height = hgt * dpr;
           g.setTransform(dpr, 0, 0, dpr, 0, 0);
         };
         /** Another logical size, for a game that fills the screen in full screen (js/games/spiral-bounce.js). */
         const resize = (nw, nh) => {
           w = nw; hgt = nh;
+          clearRect();
           fit();
           cv.style.aspectRatio = w + ' / ' + hgt;
         };
         resize(w, hgt);
-        // convert client coords to logical coords
-        const pt = (e) => { const r = cv.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * w, y: ((e.clientY - r.top) / r.height) * hgt }; };
+        // convert client coords to logical coords without forcing layout on every pointermove
+        const pt = (e) => {
+          const r = rect || (rect = cv.getBoundingClientRect());
+          if (!r.width || !r.height) { rect = null; return { x: 0, y: 0 }; }
+          return { x: ((e.clientX - r.left) / r.width) * w, y: ((e.clientY - r.top) / r.height) * hgt };
+        };
         return { wrap, cv, g, w, h: hgt, pt, resize };
       },
       swipe(el, fn) {

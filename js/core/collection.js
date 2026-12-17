@@ -31,15 +31,22 @@
   /** Tier 0 (none) to 3 (gold) of game g for stats s. */
   function tier(g, s) {
     s = s || PR.stats();
-    const pg = s.perGame[g.id] || {}, lv = hasLevels(g) ? App.levels.totals(g).passed : 0, gp = goldProgress(g, s);
-    return !pg.played && !lv ? 0 : gp.have >= gp.need ? 3 : pg.wins || lv ? 2 : 1;
+    const pg = s.perGame[g.id] || {};
+    const hl = hasLevels(g);
+    const lv = hl ? App.levels.totals(g).passed : 0;
+    const have = hl ? lv : (pg.wins || 0);
+    const need = hl ? Math.min(GOLD_LEVELS, g.levels.count) : GOLD_WINS;
+    return !pg.played && !lv ? 0 : have >= need ? 3 : pg.wins || lv ? 2 : 1;
   }
   /** { games: [{ game, tier }], count, total, gold, next: the next reward or null }. */
   let memo = null;
   function state(s) {
     if (s && memo && memo.s === s) return memo.r; // a round tests every achievement with the same stats
-    const games = App.games.map((game) => ({ game, tier: tier(game, s) })), count = games.filter((x) => x.tier).length;
-    const r = { games, count, total: games.length, gold: games.filter((x) => x.tier === 3).length, next: UNLOCKS.find((u) => u.at > count) || null };
+    const st = s || PR.stats();
+    const games = App.games.map((game) => ({ game, tier: tier(game, st) }));
+    let count = 0, gold = 0;
+    for (const x of games) { if (x.tier) count++; if (x.tier === 3) gold++; }
+    const r = { games, count, total: games.length, gold, next: UNLOCKS.find((u) => u.at > count) || null };
     if (s) memo = { s, r };
     return r;
   }

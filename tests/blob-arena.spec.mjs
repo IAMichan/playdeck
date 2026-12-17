@@ -145,7 +145,7 @@ test('two devices share one arena: the victim decides, the eater gets the mass, 
   const errors = watchErrors(page);
   await boot(page);
   await twoDevices(page, { mode: 'classic', match: '3', bots: '8', ai: 'easy' });
-  await expect.poll(() => page.evaluate(() => [__A(0).phase, __A(1).phase].join()), { timeout: 8000 }).toBe('play,play');
+  await expect.poll(() => page.evaluate(() => [__A(0).phase, __A(1).phase].join()), { timeout: 20000 }).toBe('play,play'); // two arenas on one page: the countdown is slow on a busy machine
 
   // the guest sees the host's computer blobs and the host's player; the host sees the guest
   await expect.poll(() => page.evaluate(() => {
