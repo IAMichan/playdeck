@@ -15,17 +15,23 @@ async function open(page, hash = '#/shatter') {
 test('Shatter: throws shatter glass, crashes cost balls, crystals give balls, and no balls ends the game', async ({ page }) => {
   const errors = watchErrors(page);
   await open(page);
+  // You glide on while the test waits, on a busy runner for seconds: glass the test did not put there must go first,
+  // or you glide into it and that crash (10 balls) counts instead of the one below. So all glass built so far (some
+  // 60 m ahead, more than the test glides) breaks before the start, and again before every step.
+  await page.evaluate(`${SH}.rows.forEach((r) => { if (r.k === 'pane') r.broken = true; })`);
   await page.locator('.sh-wrap').click({ position: { x: 100, y: 100 } });
   await expect.poll(() => page.evaluate(`${SH}.get().state`)).toBe('play');
-  // aim at the middle of the nearest pane in front of you: it breaks
-  const z = await page.evaluate(`(() => { const s = ${SH}; const o = s.rows.find((r) => r.k === 'pane' && !r.broken && r.z > s.get().camZ + 4); o.slide = null; o.hp = 1;
+  // aim at the middle of the nearest pane in front of you, made whole again: it breaks
+  const z = await page.evaluate(`(() => { const s = ${SH}; const o = s.rows.find((r) => r.k === 'pane' && r.z > s.get().camZ + 4);
+    s.rows.forEach((r) => { if (r.k === 'pane') r.broken = true; if (r.k === 'gem') r.got = true; });
+    o.broken = false; o.slide = null; o.hp = 1;
     const p = s.P((o.x0 + o.x1) / 2, (o.y0 + o.y1) / 2, o.z); s.throwAt(p[0], p[1]); window.__pane = o; return o.z; })()`);
   expect(z).toBeGreaterThan(0);
-  await expect.poll(() => page.evaluate('window.__pane.broken'), { timeout: 5000 }).toBe(true);
+  await expect.poll(() => page.evaluate('window.__pane.broken'), { timeout: 15000 }).toBe(true);
   const after = await page.evaluate(`${SH}.get()`);
   expect(after.panes).toBeGreaterThanOrEqual(1);
   expect(after.crashes).toBe(0);
-  await expect.poll(() => page.evaluate(`${SH}.get().shots`), { timeout: 5000 }).toBe(0);
+  await expect.poll(() => page.evaluate(`${SH}.get().shots`), { timeout: 15000 }).toBe(0);
   // a whole pane right in front of you: a crash costs 10 balls
   await page.evaluate(`(() => { const s = ${SH}; s.setBalls(30); const c = s.get().camZ;
     s.rows.forEach((r) => { if (r.k === 'pane') r.broken = true; });
@@ -36,7 +42,7 @@ test('Shatter: throws shatter glass, crashes cost balls, crystals give balls, an
   await page.evaluate(`(() => { const s = ${SH}; const c = s.get().camZ; s.rows.forEach((r) => { if (r.k === 'pane') r.broken = true; if (r.k === 'gem') r.got = true; });
     const gem = { k: 'gem', z: c + 9, x: 0, y: 0, r: 0.3, got: false, spin: 0 }; s.rows.push(gem); window.__gem = gem;
     const p = s.P(0, 0, c + 9); s.throwAt(p[0], p[1]); })()`);
-  await expect.poll(() => page.evaluate('window.__gem.got'), { timeout: 5000 }).toBe(true);
+  await expect.poll(() => page.evaluate('window.__gem.got'), { timeout: 15000 }).toBe(true);
   expect(await page.evaluate(`${SH}.get().balls`)).toBe(22);
   // out of balls: the game ends with the end screen
   await page.evaluate(`${SH}.setBalls(0)`);

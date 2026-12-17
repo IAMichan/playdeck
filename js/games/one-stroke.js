@@ -219,8 +219,9 @@
       const { h } = ctx;
       const isLevel = ctx.mode === 'level';
       const lockedOpt = (k) => ctx.locked && k in (ctx.session.options || {});
-      let n = +ctx.option('size', 6);
-      if (!(n >= 4 && n <= 9)) n = 6;
+      // the size comes from a fixed list (not the option's own value), so nothing from outside reaches the SVG markup
+      const SIDES = [4, 5, 6, 7, 8, 9];
+      const n = SIDES[SIDES.indexOf(+ctx.option('size', 6))] || 6;
       const N = n * n;
       const tk = [ctx.tune('holes'), ctx.tune('wind')].join();
 

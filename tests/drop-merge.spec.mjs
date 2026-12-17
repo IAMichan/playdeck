@@ -64,27 +64,28 @@ test('Drop Merge: arrows and Space drop in the chosen column', async ({ page }) 
   expect(errors).toEqual([]);
 });
 
-/** Waits until a drop has landed and settled: the next block waits on top again, or the game is over. */
-const settled = (page, before) => expect.poll(() => page.evaluate((before) => !!document.querySelector('.dm-board .overlay') || (App.shell.current().ctx.load()?.drops !== before && !!document.querySelector('.dm-t.hover')), before)).toBe(true);
+/** Waits until a drop has landed and settled: the next block waits on top again, or the game is over. Checks every
+    frame: with the escalating pauses of expect.poll a game of a hundred drops took most of the test's time on a slow
+    runner, and ran out of it. */
+const settled = (page, before) => page.waitForFunction((before) => !!document.querySelector('.dm-board .overlay') || (App.shell.current().ctx.load()?.drops !== before && !!document.querySelector('.dm-t.hover')), before, { polling: 'raf', timeout: 15_000 });
 
-/** Drops in the column where the block scores most (or, with dumb, the first column that takes it). */
-async function dropOne(page, dumb) {
-  const c = await page.evaluate((dumb) => {
+/** Drops in the column where the block scores most, or with fill where it melts least, to fill the well fast (the first
+    column that takes it played some 270 drops, too many for a slow runner). False when the game is over. */
+async function dropOne(page, fill) {
+  const { c, before } = await page.evaluate((fill) => {
     const st = App.shell.current().ctx.load();
-    if (!st) return -1;
+    if (!st || window.__fin || document.querySelector('.dm-board .overlay')) return { c: -1 }; // over
     const { drop } = App.dropMergeRules;
     let best = -1, bs = -1e9;
     for (let c = 0; c < st.C; c++) {
       const r = drop(st.grid, st.C, c, st.queue[0]);
       if (!r) continue;
-      if (dumb) return c;
-      const sc = r.pts - r.grid.filter(Boolean).length * 3;
+      const n = r.grid.filter(Boolean).length, sc = fill ? n * 1e6 - r.pts : r.pts - n * 3;
       if (sc > bs) { bs = sc; best = c; }
     }
-    return best;
-  }, dumb);
+    return { c: best, before: st.drops };
+  }, fill);
   if (c < 0) return false;
-  const before = await page.evaluate(() => App.shell.current().ctx.load().drops);
   await page.locator(`.dm-col[data-c="${c}"]`).click();
   await settled(page, before);
   return true;
@@ -95,14 +96,14 @@ test('Drop Merge: a level is won with real clicks, and a free game ends when the
   const errors = watchErrors(page);
   await open(page);
   await mount(page, { mode: 'level', level: 1, seed: 8, options: { goal: 5 } });
-  for (let k = 0; k < 150 && !(await page.evaluate(() => window.__fin)); k++) if (!(await dropOne(page, false))) break;
+  for (let k = 0; k < 150; k++) if (!(await dropOne(page, false))) break;
   await expect.poll(() => page.evaluate(() => window.__fin)).not.toBeNull();
   let fin = await page.evaluate(() => window.__fin);
   expect(fin.win).toBe(true);
   expect(fin.data.top).toBeGreaterThanOrEqual(5);
 
   await mount(page, { mode: 'solo', seed: 12 });
-  for (let k = 0; k < 400 && !(await page.evaluate(() => window.__fin)); k++) if (!(await dropOne(page, true))) break;
+  for (let k = 0; k < 400; k++) if (!(await dropOne(page, true))) break;
   await expect.poll(() => page.evaluate(() => window.__fin)).not.toBeNull();
   fin = await page.evaluate(() => window.__fin);
   const shown = await page.locator('.g-bar .stat.hl b').textContent();

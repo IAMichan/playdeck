@@ -421,8 +421,13 @@
         if (!toSpawn && !chain.length && !fly) return cleared();
         const f = frontFrac();
         if (f > 0.82 && !rolling) { danger += dt; if (danger > 0.7) { danger = 0; ctx.tone(150, 0.12, 'square', 0.025); } }
-        if (cur != null && !present().includes(cur) && chain.length) cur = pickColour();
-        if (nxt != null && !present().includes(nxt) && chain.length) nxt = pickColour();
+        // a colour that is gone from the chain is swapped for one that is there (and the label says so)
+        const there = present();
+        if (chain.length && (!there.includes(cur) || !there.includes(nxt))) {
+          if (!there.includes(cur)) cur = pickColour();
+          if (!there.includes(nxt)) nxt = pickColour();
+          updateBar();
+        }
       }
 
       /* ---------- the end ---------- */

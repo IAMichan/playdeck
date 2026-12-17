@@ -339,7 +339,7 @@
       background: repeating-linear-gradient(var(--a), var(--p-paper) 0 7px, #3B3546 7px 14px); }
     .dg-c.xb { --a: 0deg; }
     .dg-c.xr { --a: 90deg; }
-    .dg-c.xb::before, .dg-c.xr::before { content: ""; width: 34%; aspect-ratio: 1; border: solid var(--ill-ink); border-width: 4px 4px 0 0; background: none; opacity: .5; transform: rotate(var(--r)); }
+    .dg-c.xb::before, .dg-c.xr::before { content: ""; grid-area: 1 / 1; width: 34%; aspect-ratio: 1; border: solid var(--ill-ink); border-width: 4px 4px 0 0; background: none; opacity: .5; transform: rotate(var(--r)); }
     .dg-c.xb::before { --r: 45deg; margin-right: 12%; }
     .dg-c.xr::before { --r: -45deg; margin-top: 12%; }
     .dg-c.xb.na, .dg-c.xr.na { opacity: .32; }
@@ -348,7 +348,9 @@
     .dg-c:focus-visible { box-shadow: inset 0 0 0 2px var(--ill-ink), 0 0 0 3px var(--p-blue); z-index: 4; }
     .dg-c.last::after { content: ""; position: absolute; left: 8%; top: 8%; width: 16%; aspect-ratio: 1; border-radius: 50%; background: var(--p-yellow); box-shadow: 0 0 0 1.5px var(--ill-ink); z-index: 2; }
     .dg-c.sel { background-color: color-mix(in srgb, var(--p-teal) 65%, #59546A); }
-    .dg-c.tg .dg-dot { position: absolute; width: 30%; aspect-ratio: 1; border-radius: 50%; background: var(--p-teal); box-shadow: 0 0 0 2.5px var(--ill-ink); z-index: 3; }
+    /* the dot is in the flow (same grid area as an exit's arrow): in WebKit (Safari on iPhone) an empty square button
+       whose only child is absolutely placed collapses to zero height, so the square vanished and could not be tapped */
+    .dg-c.tg .dg-dot { grid-area: 1 / 1; position: relative; width: 30%; aspect-ratio: 1; border-radius: 50%; background: var(--p-teal); box-shadow: 0 0 0 2.5px var(--ill-ink); z-index: 3; }
     .dg-c.tg.xb, .dg-c.tg.xr { opacity: 1; }
     .dg-car { width: 84%; height: 84%; position: relative; z-index: 1; pointer-events: none; filter: drop-shadow(0 2.5px 0 rgba(35,31,42,.45)); }
     .dg-car.r { transform: rotate(-90deg); }

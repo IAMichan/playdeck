@@ -23,7 +23,7 @@ weekly, each as one grouped pull request.
 Infaris Hosting only deploys to production once the checks it requires **by name** have passed: `Controle en lint`,
 `Tests (chromium)` and `Tests (webkit-mobile)`. Do not rename these jobs without changing the Hosting configuration and
 the branch ruleset at the same time; a rename silently blocks every deploy. The tests themselves run in the shard jobs
-`Tests (chromium 1/2)`, `Tests (webkit-mobile 1/4)` and so on; `Tests (chromium)` and `Tests (webkit-mobile)` only
+`Tests (chromium 1/3)`, `Tests (webkit-mobile 1/5)` and so on; `Tests (chromium)` and `Tests (webkit-mobile)` only
 pass when every shard of their browser passed, so adding or removing shards needs no Hosting change.
 
 The shared steps of a shard live in `.github/actions/e2e`. It caches the browser itself (`~/.cache/ms-playwright`) and

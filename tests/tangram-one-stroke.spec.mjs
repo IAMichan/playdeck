@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { watchErrors, skipIntros, loadGames, gameButton } from './helpers.mjs';
+import { watchErrors, skipIntros, loadGames } from './helpers.mjs';
 
 /* Tangram and One Stroke: hints alone finish a level (so the stored solutions are right), One Stroke's keyboard drawing
    follows the rules, and a level is the same puzzle every time. */
@@ -10,6 +10,10 @@ async function open(page, hash) {
   await page.goto('./' + hash);
   await page.evaluate(() => document.querySelectorAll('.modal-bg').forEach((m) => m.remove()));
 }
+
+/* Hint stays in the top bar on every screen (js/shell/assist.js), also on a phone where More (⋯) holds the rest: so
+   press it there, not through gameButton, which looks in the More menu whenever More shows. */
+const hint = (page) => page.locator('.game-top .tb-hint').click();
 
 test('tangram: hints alone complete the first level and the last level', async ({ page }) => {
   const errors = watchErrors(page);
@@ -22,7 +26,7 @@ test('tangram: hints alone complete the first level and the last level', async (
     await expect(page.locator('.tg-board')).toBeVisible();
     for (let i = 0; i < 7; i++) {
       await expect(page.locator('.tg-board')).not.toHaveClass(/won/);
-      await gameButton(page, 'Hint');
+      await hint(page);
     }
     await expect(page.locator('.tg-board')).toHaveClass(/won/);
     await expect(page.locator('.modal')).toContainText(`Level ${n} passed`, { timeout: 5000 });
@@ -47,7 +51,7 @@ test('one stroke: hints draw the whole line on a level, arrows only step to open
   }
   await page.keyboard.press('Escape');
   await expect.poll(count).toBe(1);
-  for (let i = 0; i < total && !(await page.locator('.os-board.won').count()); i++) await gameButton(page, 'Hint');
+  for (let i = 0; i < total && !(await page.locator('.os-board.won').count()); i++) await hint(page);
   await expect(page.locator('.os-board')).toHaveClass(/won/);
   expect(await count()).toBe(total);
   await expect(page.locator('.modal')).toContainText('Level 1 passed', { timeout: 5000 });
