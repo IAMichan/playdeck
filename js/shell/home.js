@@ -34,20 +34,25 @@
     const favBtn = h('button', { class: 'fav' + (fav ? ' on' : ''), 'aria-label': fav ? T('Remove from favourites', 'Verwijder uit favorieten') : T('Add to favourites', 'Voeg toe aan favorieten'),
       onclick: (e) => { e.stopPropagation(); S.favs.toggle(g.id); S.render(); } }, icon(fav ? 'starFill' : 'star'));
     const lt = App.levels.has(g) ? App.levels.totals(g) : null;
-    // The category always shows; once played, the record (levels, best or how often) sits next to it.
-    const rec = lt && lt.passed ? [h('span', null, 'Level'), h('b', null, lt.endless ? lt.passed : lt.passed + '/' + lt.count), h('span', { class: 'lv-stars' }, icon('starFill', 'on')), h('b', null, lt.stars)]
-      : best ? [h('span', null, T('Best', 'Beste')), h('b', null, best)]
-      : m && m.plays ? [h('b', null, m.plays), h('span', null, T(m.plays === 1 ? 'play' : 'plays', 'keer gespeeld'))]
-      : null;
-    const metaLine = [catTag(g.cat), rec ? h('span', { class: 'rec' }, rec) : null];
+    // The footer strip holds the record (levels, best or how often), or that the game is still unplayed,
+    // with what players think on the right. Words a screen reader needs sit in .gk-sr; the eye gets an icon.
+    const sr = (t) => h('span', { class: 'gk-sr' }, t);
+    const stat = (ic, ...kids) => h('span', { class: 'gk-stat' }, ic, ...kids);
+    const rec = lt && lt.passed ? [stat(icon('flag'), sr('Level '), h('b', null, lt.endless ? lt.passed : lt.passed + '/' + lt.count)),
+        stat(icon('starFill', 'gk-star'), h('b', null, lt.stars), sr(T(' stars', ' sterren')))]
+      : best ? [stat(icon('trophy'), sr(T('Best ', 'Beste ')), h('b', null, best))]
+      : m && m.plays ? [stat(icon('play'), h('b', { 'aria-hidden': 'true' }, m.plays + '×'), sr(m.plays + ' ' + T(m.plays === 1 ? 'play' : 'plays', 'keer gespeeld')))]
+      : [h('span', { class: 'gk-none' }, T('Not played', 'Niet gespeeld'))];
+    const bar = lt && lt.passed && !lt.endless && lt.count
+      ? h('i', { class: 'gk-bar' + (lt.passed >= lt.count ? ' full' : ''), style: { width: Math.min(100, Math.round(lt.passed / lt.count * 100)) + '%' } }) : null;
     // The card itself is no button: the favourite button may not sit inside another control.
     // The game name is the button; its ::after stretches over the whole card (css/app.css .card-link).
-    return h('div', { class: 'card', style: { animationDelay: Math.min(i * 18, 300) + 'ms' } },
-      favBtn,
-      badge(g, meta),
-      S.gameIcon(g),
-      h('div', null, h('h3', null, h('button', { class: 'card-link', dataset: { warm: g.id }, onclick: () => S.go('#/' + g.id) }, g.name)), h('p', null, g.desc)),
-      h('div', { class: 'meta' }, metaLine, S.gameVoteMini ? S.gameVoteMini(g) : null)); // what players think (js/shell/votes.js)
+    return h('div', { class: 'card gk', style: { animationDelay: Math.min(i * 18, 300) + 'ms' } },
+      h('div', { class: 'gk-main' },
+        h('div', { class: 'gk-top' }, S.gameIcon(g), badge(g, meta), favBtn),
+        h('h3', null, h('button', { class: 'card-link', dataset: { warm: g.id }, onclick: () => S.go('#/' + g.id) }, g.name)),
+        h('p', null, g.desc)),
+      h('div', { class: 'gk-foot' }, bar, rec, S.gameVoteMini ? S.gameVoteMini(g) : null)); // what players think (js/shell/votes.js)
   }
   /** A game's badge. 'New' only shows until this player has played the game: after that it is no news to them
       (other badges, such as a pack's or a built game's, always show). */
