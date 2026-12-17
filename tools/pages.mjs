@@ -232,8 +232,9 @@ const page = (L, opts, main) => `${head(L, opts)}
 </html>
 `;
 
-const card = (L, g, h = 'h3') => `<a class="card" href="${ROUTES[L].game(g.id)}">${tile(g)}<div><${h}>${esc(g.name)}</${h}><p>${esc(g.desc)}</p></div>` +
-  `<div class="meta"><span class="pg-cat" style="--c:${g.catColor || 'var(--muted)'}">${esc(g.catLabel)}</span></div></a>`;
+/** The same card as in the app (css/toy.css .card.gk): icon, name, two lines of description and a footer with the category. */
+const card = (L, g, h = 'h3') => `<a class="card gk" href="${ROUTES[L].game(g.id)}"><div class="gk-main"><div class="gk-top">${tile(g)}</div><${h}>${esc(g.name)}</${h}><p>${esc(g.desc)}</p></div>` +
+  `<div class="gk-foot"><span class="pg-cat" style="--c:${g.catColor || 'var(--muted)'}">${esc(g.catLabel)}</span></div></a>`;
 
 const SITE_NODE = { '@type': 'WebSite', '@id': SITE_URL + '#website', url: SITE_URL, name: 'Playdeck' };
 
