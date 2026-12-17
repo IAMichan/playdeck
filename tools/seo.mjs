@@ -27,9 +27,10 @@ const pageHref = (id) => ROUTES.en.game(id).slice(1);
 /** Every game in English, as the app registers it (name, category and label, description, art, help, makers...). */
 export const games = () => catalog().en.games;
 
-export const cardHtml = (g) => `<a class="card" href="${pageHref(g.id)}" data-game="${esc(g.id)}" data-cat="${esc(g.cat)}">${tile(g)}` +
-  `<div><h3>${esc(g.name)}</h3><p>${esc(g.desc)}</p></div>` +
-  `<div class="meta"><span class="lp-cat" style="--c:${g.catColor || 'var(--muted)'}">${esc(g.catLabel)}</span></div></a>`;
+/** The same card as in the app (css/toy.css .card.gk): icon, name, two lines of description and a footer with the category. */
+export const cardHtml = (g) => `<a class="card gk" href="${pageHref(g.id)}" data-game="${esc(g.id)}" data-cat="${esc(g.cat)}">` +
+  `<div class="gk-main"><div class="gk-top">${tile(g)}</div><h3>${esc(g.name)}</h3><p>${esc(g.desc)}</p></div>` +
+  `<div class="gk-foot"><span class="lp-cat" style="--c:${g.catColor || 'var(--muted)'}">${esc(g.catLabel)}</span></div></a>`;
 
 function heroHtml(list) {
   const pick = HERO.map((id) => list.find((g) => g.id === id)).filter(Boolean);

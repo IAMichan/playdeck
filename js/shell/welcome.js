@@ -104,10 +104,10 @@
 
   // every game links to its static page (tools/pages.mjs) for search engines and new tabs; a plain click opens it in the app
   const pageHref = (id) => (App.lang === 'nl' ? 'nl/spellen/' : 'games/') + id + '/';
-  const card = (g) => h('a', { class: 'card', href: pageHref(g.id), dataset: { game: g.id, cat: g.cat } },
-    S.gameIcon(g),
-    h('div', null, h('h3', null, g.name), h('p', null, g.desc)),
-    h('div', { class: 'meta' }, h('span', { class: 'lp-cat', style: { '--c': App.CATS[g.cat].color } }, App.catLabel(g.cat))));
+  // the same card as in the app (css/toy.css .card.gk) and as rendered on the server (tools/seo.mjs cardHtml)
+  const card = (g) => h('a', { class: 'card gk', href: pageHref(g.id), dataset: { game: g.id, cat: g.cat } },
+    h('div', { class: 'gk-main' }, h('div', { class: 'gk-top' }, S.gameIcon(g)), h('h3', null, g.name), h('p', null, g.desc)),
+    h('div', { class: 'gk-foot' }, h('span', { class: 'lp-cat', style: { '--c': App.CATS[g.cat].color } }, App.catLabel(g.cat))));
 
   function renderChips() {
     const counts = { [ALL]: App.games.length };

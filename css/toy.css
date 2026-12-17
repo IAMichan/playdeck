@@ -196,6 +196,31 @@ h1, h2, h3, .brand, .btn, .chip, .seg button, .stat b, .lv-tile b, .lv-nums b, .
 .card .gi.art { width: 50px; height: 50px; }
 .card .meta b { color: var(--ink); }
 .card .meta .lv-stars .on { color: var(--p-yellow); }
+/* game card (js/shell/home.js card, S.gameCard): icon on top, the name on one line, the description always two lines and a
+   sunk footer strip with the record (or the category) and the votes, so the cards in a row line up whatever they hold */
+.card.gk { padding: 0; gap: 0; min-height: 0; overflow: hidden; contain-intrinsic-size: auto 196px; }
+.gk-main { display: flex; flex-direction: column; gap: 4px; padding: 14px 14px 12px; }
+.gk-top { position: relative; display: flex; align-items: flex-start; margin-bottom: 8px; }
+.card.gk .gi { width: 52px; height: 52px; }
+.card.gk .gi:not(.art) svg { width: 26px; height: 26px; }
+.card.gk .badge { display: inline-flex; position: absolute; top: -6px; left: 40px; right: auto; }
+.card.gk .fav { top: -8px; right: -8px; width: 44px; height: 44px; }
+.card.gk .fav svg { width: 20px; height: 20px; }
+.card.gk h3 { font-size: 16.5px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root[data-text] .card.gk h3 { white-space: normal; }
+.card.gk p { margin: 0; font-size: 13px; line-height: 1.35; min-height: 2.7em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.gk-foot { position: relative; margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 40px; padding: 7px 10px 7px 12px; box-sizing: border-box;
+  background: var(--surface-2); border-top: 2px solid var(--edge); font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.gk-foot b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.gk-stat { display: inline-flex; align-items: center; gap: 4px; }
+.gk-stat svg { width: 13px; height: 13px; flex: none; }
+.gk-star { color: var(--p-yellow); filter: drop-shadow(0 1px 0 var(--edge)); }
+.gk-bar { position: absolute; top: 0; left: 0; height: 4px; background: var(--p-yellow); }
+.gk-bar.full { background: var(--p-green); }
+.gk-foot .cat-tag { box-shadow: none; }
+.gk-none { color: var(--muted); }
+.card.gk .gv-n.down { display: none; } /* the thumbs-up share alone; the label still reads both */
+.gk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .badge { height: 22px; border: 2px solid var(--edge); border-radius: 99px; background: #BD4378; /* darker than --p-pink: white text needs 4.5:1 */ color: #fff; font-weight: 800; padding: 0 8px; box-shadow: var(--toy-sm); }
 .fav { border-radius: 10px; }
 .fav.on { color: var(--p-yellow); }

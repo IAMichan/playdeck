@@ -31,9 +31,9 @@ test('the welcome page is plain HTML in the page (SEO)', async ({ request }) => 
   const html = await (await request.get('./')).text();
   expect(html).toContain('<link rel="canonical" href="https://playdeck.infaris.app/">');
   expect(html).toContain('"@type":"ItemList"');
-  expect((html.match(/class="card"/g) || []).length).toBe(gameIds.length);
+  expect((html.match(/class="card gk"/g) || []).length).toBe(gameIds.length);
   // every card is a real link for crawlers: the game's static page (tools/pages.mjs)
-  for (const id of gameIds) expect(html).toContain(`<a class="card" href="games/${id}/" data-game="${id}"`);
+  for (const id of gameIds) expect(html).toContain(`<a class="card gk" href="games/${id}/" data-game="${id}"`);
   expect(html).not.toContain('href="#/sudoku"');
   const robots = await (await request.get('./robots.txt')).text();
   expect(robots).toContain('sitemap.xml');

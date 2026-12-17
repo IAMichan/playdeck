@@ -20,11 +20,12 @@
 
   /** Game card in the look of the home grid, for screens where you pick a game.
       The name is the button; its ::after stretches over the whole card (css/app.css .card-link). */
-  S.gameCard = (g, sub, onPick, i) => h('div', { class: 'card', style: { animationDelay: Math.min((i || 0) * 18, 300) + 'ms' } },
-    g.badge ? h('span', { class: 'badge', style: { right: '14px' } }, g.badge) : null,
-    S.gameIcon(g),
-    h('div', null, h('h3', null, h('button', { class: 'card-link', onclick: onPick }, g.name)), h('p', null, sub)),
-    h('div', { class: 'meta' }, S.catTag(g.cat)));
+  S.gameCard = (g, sub, onPick, i) => h('div', { class: 'card gk', style: { animationDelay: Math.min((i || 0) * 18, 300) + 'ms' } },
+    h('div', { class: 'gk-main' },
+      h('div', { class: 'gk-top' }, S.gameIcon(g), g.badge ? h('span', { class: 'badge' }, g.badge) : null),
+      h('h3', null, h('button', { class: 'card-link', onclick: onPick }, g.name)),
+      h('p', null, sub)),
+    h('div', { class: 'gk-foot' }, S.catTag(g.cat)));
 
   /* ---------- cloud status ----------
      A chip in every top bar that always says whether you are connected to the cloud service: connected (with your
