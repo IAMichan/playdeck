@@ -9,14 +9,14 @@
 [![Website](https://img.shields.io/website?url=https%3A%2F%2Fplaydeck.infaris.app&label=playdeck.infaris.app)](https://playdeck.infaris.app)
 [![License: MIT](https://img.shields.io/github/license/IAMichan/playdeck)](LICENSE)
 <br>
-[![Games](https://img.shields.io/badge/games-156-E5382B)](#games)
+[![Games](https://img.shields.io/badge/games-157-E5382B)](#games)
 [![PWA](https://img.shields.io/badge/PWA-works_offline-5A0FC8?logo=pwa)](https://playdeck.infaris.app)
 [![No dependencies](https://img.shields.io/badge/runtime_dependencies-0-brightgreen)](package.json)
 [![Tested with Playwright](https://img.shields.io/badge/tested_with-Playwright-2EAD33?logo=playwright)](tests)
 [![Biome](https://img.shields.io/badge/lint-Biome-60A5FA?logo=biome)](biome.json)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](CONTRIBUTING.md)
 
-**Free, open-source browser games that work offline: 156 puzzle, word, party, arcade, board and card games in one
+**Free, open-source browser games that work offline: 157 puzzle, word, party, arcade, board and card games in one
 installable web app, to play alone, together on one device, with someone next to you without internet, or online with
 friends.**
 
@@ -37,13 +37,13 @@ friends.**
 
 ## Features
 
-- **156 games in seven categories**: logic, puzzle, words, trivia, arcade, board and cards. Sudoku, Murderdoku,
+- **157 games in seven categories**: logic, puzzle, words, trivia, arcade, board and cards. Sudoku, Murderdoku,
   Nonogram, Solitaire, Chess, Four in a Row, Word Hunt, Snake, Pool and many more.
 - **Works offline.** Install it from the browser (Add to Home Screen / Install app); after the first visit every game
   runs without a connection.
 - **Daily challenge**: the same puzzle for everyone each day (116 games), with a streak and a shareable result.
 - **Duels**: play a round and challenge someone with a link or QR code. They get exactly the same puzzle.
-- **Levels**: over 5,400 fixed levels with stars and unlocking, in 136 games, then endless levels that keep getting harder in 76 of them.
+- **Levels**: over 5,400 fixed levels with stars and unlocking, in 137 games, then endless levels that keep getting harder in 76 of them.
 - **Play together**: taking turns or split screen on one device, game night for 2 to 8 players, **Nearby** for 2 to 6
   devices over WebRTC without internet (pair by QR code, works on a phone's hotspot), **Online** rooms with friends,
   and **At your pace**: turn-based games where each player moves whenever it suits them, with a push notification.
@@ -113,7 +113,7 @@ supports besides solo play; games with a score also get duels, leaderboards and 
 | [Tangram](js/games/tangram.js) | Turn, flip and slide the seven classic pieces to fill a silhouette exactly. | daily · 43 levels + endless |
 | [One Stroke](js/games/one-stroke.js) | Draw one line from the start through every open square, each exactly once. | daily · 60 levels + endless |
 
-### Puzzle (23)
+### Puzzle (24)
 
 | Game | What it is | Also |
 |---|---|---|
@@ -140,6 +140,7 @@ supports besides solo play; games with a score also get duels, leaderboards and 
 | [Sand Drop](js/games/sand-drop.js) | Falling blocks of coloured sand crumble as they land: pour one colour from wall to wall to clear it. | daily · 30 levels + endless |
 | [Paint Roll](js/games/paint-roll.js) | Roll the paint ball through the maze until every square of the floor is painted. | daily · 60 levels + endless |
 | [Color Blast](js/games/color-blast.js) | Tap groups of coloured blocks to pop them; big groups leave rockets and bombs behind. | daily · 30 levels + endless |
+| [Paradox Paths](js/games/paradox-paths.js) | Turn and slide an impossible building until the paths line up: what looks connected, is. | 21 levels |
 
 ### Words (14)
 

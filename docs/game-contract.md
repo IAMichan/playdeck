@@ -289,7 +289,7 @@ levels: {
 but stays playable; `App.levels.cycle(k, list)` rotates variants and `App.levels.tier(k, size)` counts rings of `size`
 levels (a boss every ring, for example). The level map shows the fixed worlds, then chapters of ten endless levels
 (*Endless 1*, *Endless 2* …, the last few only). Every game with its own levels has them except Mini Golf, Little Bot,
-Alchemy, Chess Puzzles, Ricochet and Blob Arena, whose levels are hand-made; board games keep their 30 standard levels.
+Alchemy, Chess Puzzles, Ricochet, Blob Arena and Paradox Paths, whose levels are hand-made; board games keep their 30 standard levels.
 
 In a level `ctx.mode === 'level'`, `ctx.session.level` is the number, and `ctx.rng` and the options are fixed, so level
 n is the same for everyone. Board games get 30 standard levels against an ever stronger computer unless they pass their
