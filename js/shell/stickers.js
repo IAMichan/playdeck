@@ -203,7 +203,7 @@
   /* ---------- after a round ---------- */
   const open = (x) => {
     document.querySelectorAll('.modal-bg').forEach((m) => m.remove());
-    S.stickersBack = location.hash;
+    S.stickersBack = App.nav.hash();
     // the book opens on the page of the new sticker and sticks it on
     const g = x && x.got && x.got[0];
     S.stickersAt = g ? g.game.id : null;
@@ -245,7 +245,7 @@
   /** Stickers so far and the next reward. Opens #/stickers. */
   S.stickerCard = function () {
     const st = C.state(), nx = st.next;
-    return h('button', { class: 'stk-card', style: { '--m': 'var(--hi)' }, onclick: () => { S.stickersBack = location.hash || '#/'; S.stickersPage = null; S.go('#/stickers'); } },
+    return h('button', { class: 'stk-card', style: { '--m': 'var(--hi)' }, onclick: () => { S.stickersBack = App.nav.hash() || '#/'; S.stickersPage = null; S.go('#/stickers'); } },
       S.art('stickers', 'ev-art'),
       h('span', { class: 'ev-txt' }, h('b', null, T('Sticker book', 'Stickerboek')),
         h('small', null, T(`${st.count} / ${st.total} stickers`, `${st.count} / ${st.total} stickers`) + (nx ? T(` · next reward at ${nx.at}`, ` · volgende beloning bij ${nx.at}`) : T(' · every reward unlocked', ' · alle beloningen vrijgespeeld')))),

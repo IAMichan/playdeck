@@ -149,7 +149,7 @@
         sending = true; send.disabled = true; err.textContent = '';
         const body = { type: kind === 'bug' ? 'Bug' : 'Idea', message, email, _gotcha: trap.value };
         if (kind === 'bug') {
-          body.page = location.hash || '#/';
+          body.page = App.nav.hash() || '#/';
           body.language = App.lang;
           body.browser = navigator.userAgent;
           body.screen = `${window.innerWidth}x${window.innerHeight} @${window.devicePixelRatio || 1}x`;
@@ -283,7 +283,7 @@
   const SUB = /^#\/?(settings|changelog|credits|welcome)(\/|$)/;
   window.addEventListener('hashchange', (e) => {
     const old = new URL(e.oldURL).hash;
-    if (/^#\/?settings/.test(location.hash) && !SUB.test(old)) from = old || '#/';
+    if (/^#\/?settings/.test(App.nav.hash()) && !SUB.test(old)) from = old || '#/';
   });
   S.openSettings = () => S.go('#/settings');
 
@@ -293,10 +293,10 @@
   ['changelog', 'credits'].forEach((k) => {
     if (S.screens[k]) return;
     const stub = S.screens[k] = function (root, param) {
-      const at = location.hash;
+      const at = App.nav.hash();
       root.replaceChildren(S.topbar(null), h('main', { class: 'game-main' }, h('div', { class: 'empty loading-game', 'aria-busy': 'true' }, h('p', null, T('Loading…', 'Laden…')))));
       App.loadScript('js/shell/credits.js').then((ok) => {
-        if (location.hash !== at) return;
+        if (App.nav.hash() !== at) return;
         if (ok && S.screens[k] !== stub) return S.screens[k](root, param);
         App.toast(T("This screen couldn't be loaded.", 'Dit scherm kon niet geladen worden.'));
         S.go('#/');

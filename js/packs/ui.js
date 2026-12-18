@@ -176,14 +176,14 @@
           await Promise.all([idb.del('packs', m.id), idb.del('data', m.id)]).catch(() => {});
           await reload();
           App.toast(T('Removed', 'Verwijderd'));
-          if (location.hash === '#/packs') packsScreen(document.getElementById('app'));
+          if (App.nav.hash() === '#/packs') packsScreen(document.getElementById('app'));
         } }, T('Remove', 'Verwijderen')))));
   }
 
   /* ---------- #/packs ---------- */
   function packsScreen(root) {
     Promise.all([load(), loadStarters()]).then(() => {
-      if (location.hash !== '#/packs') return;
+      if (App.nav.hash() !== '#/packs') return;
       const fileIn = h('input', { type: 'file', accept: '.json,application/json', class: 'pack-file', 'aria-label': T('Pack file', 'Packbestand'), onchange: (e) => { installFile(e.target.files[0]); e.target.value = ''; } });
       const drop = h('div', { class: 'pack-drop' },
         icon('download'),
@@ -387,9 +387,9 @@
   }
 
   function packScreen(root, id) {
-    const hash = location.hash;
+    const hash = App.nav.hash();
     load().then(() => {
-      if (location.hash !== hash) return;
+      if (App.nav.hash() !== hash) return;
       const rec = find(id);
       if (!rec) { App.toast(T('This community game is not installed.', 'Dit communityspel is niet geïnstalleerd.')); return S.go('#/packs'); }
       const m = rec.manifest;
@@ -400,7 +400,7 @@
       const start = async () => {
         if (run) run.destroy();
         run = await play(stage, rec, (msg, res, clipId) => endScreen(rec, msg, res, start, clipId), clip);
-        if (location.hash !== hash) run.destroy();
+        if (App.nav.hash() !== hash) run.destroy();
       };
       const info = () => App.modal((close) => h('div', { class: 'pack-consent' },
         h('div', { class: 'pack-consent-head' }, packIcon(m, 'lg'), h('div', null, h('h2', null, nameOf(m)), h('p', null, descOf(m)))),
@@ -423,7 +423,7 @@
   }
 
   // leaving the game: the frame goes, and with it everything the pack was running
-  window.addEventListener('hashchange', () => { if (session && location.hash !== session.hash) { session.destroy(); session = null; } });
+  window.addEventListener('hashchange', () => { if (session && App.nav.hash() !== session.hash) { session.destroy(); session = null; } });
 
   S.packsUi = { packs: packsScreen, pack: packScreen, dropped: () => dropped, installUrl, installStarter };
 })(window.App);

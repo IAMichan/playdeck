@@ -358,7 +358,7 @@
   S.surprise = function (id) {
     id = id || S.surprisePick();
     S.pendingSurprise = id;
-    if (location.hash === '#/' + id) S.go('#/' + id); else location.hash = '#/' + id;
+    S.go('#/' + id);
   };
   /** 'Surprise me' on the home screen: a little slot machine runs through game tiles, slows down and lands on the
       pick, then opens it. The game file loads meanwhile. A tap or Escape skips it; reduced motion skips it entirely. */

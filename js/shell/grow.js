@@ -67,7 +67,7 @@
   S.groupInvite = function (g, opts) {
     opts = opts || {};
     const page = '#/group/' + g.id;
-    if (opts.open && location.hash !== page) {
+    if (opts.open && App.nav.hash() !== page) {
       // main.js routes on the same event first, so the group's page is there when this runs
       window.addEventListener('hashchange', () => S.groupInvite(g, Object.assign({}, opts, { open: false })), { once: true });
       S.openGroup(g.id);
@@ -78,7 +78,7 @@
     let awake = App.qr.keepAwake ? App.qr.keepAwake() : null;
     const release = () => { window.removeEventListener('hashchange', release); if (awake) { awake(); awake = null; } };
     window.addEventListener('hashchange', release);
-    const onPage = location.hash === page;
+    const onPage = App.nav.hash() === page;
     App.modal((close) => [
       S.groupArt(g, 'ico-art'),
       h('h2', null, opts.fresh ? T('Group created!', 'Groep gemaakt!') : T(`Invite to "${g.name}"`, `Uitnodigen voor "${g.name}"`)),
@@ -222,14 +222,14 @@
       icon('arrowR', 'chev'));
   };
   // opening Make shows the numbers, so that counts as seen
-  const onRoute = () => { if (/^#\/make\/?$/.test(location.hash)) { seenNow(); refreshMade(true).then(seenNow); } };
+  const onRoute = () => { if (/^#\/make\/?$/.test(App.nav.hash())) { seenNow(); refreshMade(true).then(seenNow); } };
   window.addEventListener('hashchange', onRoute);
 
   // styles, and the home screen once the numbers are in (not while someone types or a dialog is open)
   if (!document.querySelector('link[data-grow]')) document.head.appendChild(h('link', { rel: 'stylesheet', href: 'css/grow.css', 'data-grow': '' }));
   function redraw() {
     const typing = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
-    if (!typing && !document.querySelector('.modal-bg') && /^#?\/?$/.test(location.hash) && S.render) S.render();
+    if (!typing && !document.querySelector('.modal-bg') && /^#?\/?$/.test(App.nav.hash()) && S.render) S.render();
   }
   const update = () => refreshMade(false).then((changed) => { if (changed && S.makerCard()) redraw(); });
   (App.ready ? App.ready : Promise.resolve()).then(() => setTimeout(() => { onRoute(); update(); }, 2500));

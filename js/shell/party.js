@@ -237,10 +237,10 @@
   };
   const lazyScreen = (name) => function (root, param) {
     if (S[name]) return S[name].screen(root, param);
-    const at = location.hash;
+    const at = App.nav.hash();
     root.replaceChildren(S.topbar(null), h('main', { class: 'game-main' }, h('div', { class: 'empty loading-game', 'aria-busy': 'true' }, h('p', null, T('Loading…', 'Laden…')))));
     S.lazy(name).then((ok) => {
-      if (location.hash !== at) return;
+      if (App.nav.hash() !== at) return;
       if (ok) return S[name].screen(root, param);
       App.toast(T("This screen couldn't be loaded.", 'Dit scherm kon niet geladen worden.'));
       S.go('#/');

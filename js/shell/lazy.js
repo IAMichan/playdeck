@@ -91,10 +91,10 @@
     keys.forEach((k) => {
       if (S.screens[k]) return;
       const stub = S.screens[k] = function (root, param) {
-        const at = location.hash;
+        const at = App.nav.hash();
         showLoading(root, opts.gameParam ? param : null);
         loadFn().then((ok) => {
-          if (location.hash !== at) return;
+          if (App.nav.hash() !== at) return;
           if (ok && S.screens[k] && S.screens[k] !== stub) return S.screens[k](root, param);
           App.toast(T("This screen couldn't be loaded.", 'Dit scherm kon niet geladen worden.'));
           S.go('#/');
@@ -122,10 +122,10 @@
   };
   const lazyFeatureScreen = (name) => function (root, param) {
     if (S[name]) return S[name].screen(root, param);
-    const at = location.hash;
+    const at = App.nav.hash();
     showLoading(root);
     S.lazy(name).then((ok) => {
-      if (location.hash !== at) return;
+      if (App.nav.hash() !== at) return;
       if (ok) return S[name].screen(root, param);
       App.toast(T("This screen couldn't be loaded.", 'Dit scherm kon niet geladen worden.'));
       S.go('#/');
@@ -220,10 +220,10 @@
   lazyRoutes(['party'], S.loadParty);
   S.screens.studio = function (root, param) {
     if (S.studio) return S.studio.screen(root, param);
-    const at = location.hash;
+    const at = App.nav.hash();
     showLoading(root);
     S.loadStudio().then((ok) => {
-      if (location.hash !== at) return;
+      if (App.nav.hash() !== at) return;
       if (ok) return S.studio.screen(root, param);
       App.toast(T("Game Studio couldn't be loaded.", 'Spelstudio kon niet geladen worden.'));
       S.go('#/make');

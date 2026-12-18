@@ -209,7 +209,7 @@
   let statsJs = null;
   S.screens = S.screens || {};
   S.screens.stats = function (root, param) {
-    const stub = S.screens.stats, at = location.hash;
+    const stub = S.screens.stats, at = App.nav.hash();
     statsJs = statsJs || new Promise((resolve) => {
       const s = h('script', { src: 'js/shell/stats.js' });
       s.onload = () => resolve(true);
@@ -218,7 +218,7 @@
     });
     root.replaceChildren(S.topbar(null), h('main', { class: 'game-main' }, h('div', { class: 'empty loading-game', 'aria-busy': 'true' }, h('p', null, T('Loading…', 'Laden…')))));
     statsJs.then((ok) => {
-      if (location.hash !== at) return;
+      if (App.nav.hash() !== at) return;
       if (ok && S.screens.stats !== stub) return S.screens.stats(root, param);
       App.toast(T("Statistics couldn't be loaded.", 'Statistieken konden niet geladen worden.'));
       S.go('#/');

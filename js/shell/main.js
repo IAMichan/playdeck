@@ -31,7 +31,7 @@
     build: T('Build with AI', 'Bouwen met AI'), tournament: T('Tournament', 'Toernooi'), replay: T('Replay', 'Herhaling'), relay: 'AirDrop',
     event: T('Weekly event', 'Weekevenement'), stats: T('Statistics', 'Statistieken'), stickers: T('Sticker book', 'Stickerboek'), tv: T('Big screen', 'Groot scherm'), watch: T('Watch', 'Meekijken') };
   Object.assign(TITLES, S.moreTitles); // screens that add their own routes (js/shell/packs.js)
-  S.go = (hash) => { if (location.hash === hash) route(); else location.hash = hash; };
+  S.go = (hash) => { if (App.nav.hash() === hash) route(); else App.nav.go(hash); };
   // redraw of the same screen: #app.redraw stops the entry animations replaying (a flicker), see css/app.css
   let redraw = false;
   let countedHash = null;
@@ -45,9 +45,9 @@
     S.tabbar.update();
   }
   function routeTo() {
-    const old = App.legacy.route(location.hash); // links with old Dutch ids keep working
-    if (old) history.replaceState(null, '', location.pathname + location.search + old);
-    const path = location.hash.replace(/^#\/?/, '');
+    const old = App.legacy.route(App.nav.hash()); // links with old Dutch ids keep working
+    if (old) App.nav.replace(old);
+    const path = App.nav.hash().replace(/^#\/?/, '');
     const [head, ...rest] = path.split('/');
     const param = rest.join('/') || null;
     leaveHome();
@@ -64,10 +64,10 @@
     // load it first, so every screen gets the real game. A game route itself shows its loading state (S.mount).
     const need = path.split('/').filter((p, i) => (i > 0 || rest[0]) && App.byId[p] && !App.loaded(App.byId[p]));
     if (need.length) {
-      const at = location.hash;
+      const at = App.nav.hash();
       root.replaceChildren(S.topbar(App.byId[need[0]]), h('main', { class: 'game-main' }, h('div', { class: 'empty loading-game', 'aria-busy': 'true' }, h('p', null, T('Loading…', 'Laden…')))));
       Promise.all(need.map(App.loadGame)).then((games) => {
-        if (location.hash !== at) return;
+        if (App.nav.hash() !== at) return;
         if (games.every(Boolean)) return route();
         App.toast(App.link.up() ? T("This game couldn't be loaded.", 'Dit spel kon niet geladen worden.') : T("This game isn't on this device yet. Connect to the internet once to download it.", 'Dit spel staat nog niet op dit toestel. Maak één keer verbinding met internet om het te downloaden.'));
         S.go('#/');
@@ -86,13 +86,13 @@
       } else if (game && rest[0] === 'sandbox') {
         // a game only played with other devices has no Sandbox (App.tune.hasSandbox): the normal game instead
         if (App.tune.hasSandbox(game)) S.mount(game, root, { mode: 'solo', sandbox: true });
-        else { history.replaceState(null, '', location.pathname + location.search + '#/' + game.id); S.mount(game, root); }
+        else { App.nav.replace('#/' + game.id); S.mount(game, root); }
       }
       else if (game) S.mount(game, root);
       else if (screen && TITLES[head]) screen(root, param);
       else showHome();
-      if (!game && location.hash !== countedHash) App.usage.screen(screen && TITLES[head] ? head : 'home'); // once, not per redraw
-      countedHash = location.hash;
+      if (!game && App.nav.hash() !== countedHash) App.usage.screen(screen && TITLES[head] ? head : 'home'); // once, not per redraw
+      countedHash = App.nav.hash();
     } catch (e) {
       console.error('[Playdeck] screen ' + head + ' failed', e);
       root.replaceChildren(S.topbar(null, 'home'), S.renderHome());
@@ -184,7 +184,7 @@
     });
   };
   function renderNow() {
-    if (S.current() || !/^#?\/?$/.test(location.hash)) return;
+    if (S.current() || !/^#?\/?$/.test(App.nav.hash())) return;
     const y = scrollY;
     const focus = keepFocus();
     root.classList.add('redraw');
@@ -217,10 +217,10 @@
   /** Data came in from another device: redraw the home or profile screen, unless a game or dialog is open. */
   S.refresh = function () {
     if (S.current() || document.querySelector('.modal-bg')) return;
-    if (/^#\/?(profile|groups$|group\/)/.test(location.hash) && !/^#\/?group\/join\//.test(location.hash)) {
-      const at = location.hash;
+    if (/^#\/?(profile|groups$|group\/)/.test(App.nav.hash()) && !/^#\/?group\/join\//.test(App.nav.hash())) {
+      const at = App.nav.hash();
       whenStill(() => {
-        if (location.hash !== at || S.current() || document.querySelector('.modal-bg')) return;
+        if (App.nav.hash() !== at || S.current() || document.querySelector('.modal-bg')) return;
         const y = scrollY; redraw = true; route(); window.scrollTo(0, y);
       });
       return;
@@ -310,7 +310,7 @@
     return CALM.has(head) && (head !== 'daily' || !rest.length);
   };
   const typing = () => document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
-  const calmNow = () => calmAt(location.hash) && !S.current() && !S.welcome.active() && !document.querySelector('.modal-bg') && !typing();
+  const calmNow = () => calmAt(App.nav.hash()) && !S.current() && !S.welcome.active() && !document.querySelector('.modal-bg') && !typing();
   /** Reloads into the new version; the page that opens says so (updated() below). */
   const apply = () => {
     try { sessionStorage.setItem('pd-updated', '1'); } catch (_err) { /* no sessionStorage: no message after the reload */ }
@@ -404,7 +404,7 @@
     /** Loads the new version now (the Update buttons). */
     apply,
     /** On the way to another screen (route() above): load a waiting version there if that screen is calm. */
-    atRoute: () => pending && calmAt(location.hash) && !document.querySelector('.modal-bg') && reload(),
+    atRoute: () => pending && calmAt(App.nav.hash()) && !document.querySelector('.modal-bg') && reload(),
   };
   /** A check in the background, at most once per minGap; a failing one (offline, server away) waits for the next. */
   const quietCheck = (minGap) => {

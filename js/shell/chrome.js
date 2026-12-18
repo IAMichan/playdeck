@@ -178,14 +178,14 @@
       the next keeps it; a link straight into a daily game has none, and goes back to the challenge screen. */
   let dailyFrom = '#/daily';
   window.addEventListener('hashchange', (e) => {
-    if (!location.hash.startsWith('#/daily/')) return;
+    if (!App.nav.hash().startsWith('#/daily/')) return;
     const old = new URL(e.oldURL).hash;
     if (old.startsWith('#/daily/')) return;
     dailyFrom = old === '' || old === '#' || old === '#/' ? '#/' : '#/daily';
   });
   /** Where 'back' goes: to the screen the game was opened from. */
   function backTarget() {
-    const hs = location.hash;
+    const hs = App.nav.hash();
     if (hs.startsWith('#/daily/')) return dailyFrom;
     if (hs === '#/party' || hs === '#/tournament') return hs;
     if (hs.startsWith('#/replay/')) return '#/replay';

@@ -9,6 +9,8 @@
 (function () {
   'use strict';
   const App = (window.App = window.App || {});
+  // the screen's address: js/boot.js sets it first; the build tools (tools/catalog.mjs) run this file without it
+  if (!App.nav) App.nav = { virtual: false, hash: () => location.hash, replace: (h) => history.replaceState(history.state, '', location.pathname + location.search + h) };
 
   /* ---------- maps: old → new ---------- */
   const GAMES = {'moorddoku': 'murderdoku', 'codekraker': 'codebreaker', 'lichtjes': 'lights-out', 'verdubbel': 'double-up', 'mijnenveger': 'minesweeper', 'schuif': 'sliding-puzzle', 'woordjacht': 'word-hunt', 'galgje': 'hangman', 'woordzoeker': 'word-search', 'woordduel': 'word-duel', 'woordbord': 'word-board', 'slang': 'snake', 'steenbreker': 'brick-breaker', 'tafeltennis': 'table-tennis', 'reeks': 'sequence', 'reactieduel': 'reaction-duel', 'bke': 'tic-tac-toe', 'vieropeenrij': 'four-in-a-row', 'schaken': 'chess', 'kamertje': 'dots-and-boxes', 'zeeslag': 'sea-battle', 'pesten': 'crazy-eights'};
@@ -171,6 +173,6 @@
   App.legacy.migrate();
 
   /* old links (#/galgje, #/beurten/doe-mee/…) keep working */
-  const to = App.legacy.route(location.hash);
-  if (to) history.replaceState(null, '', location.pathname + location.search + to);
+  const to = App.legacy.route(App.nav.hash());
+  if (to) App.nav.replace(to);
 })();

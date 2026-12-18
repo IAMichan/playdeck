@@ -202,7 +202,7 @@
     // what was seen before this visit, kept while the screen redraws (language, theme) and read again next visit
     if (visitSeen === undefined) {
       visitSeen = seenIs();
-      const leave = () => { if (!/^#\/?changelog\b/.test(location.hash)) { visitSeen = undefined; window.removeEventListener('hashchange', leave); } };
+      const leave = () => { if (!/^#\/?changelog\b/.test(App.nav.hash())) { visitSeen = undefined; window.removeEventListener('hashchange', leave); } };
       window.addEventListener('hashchange', leave);
     }
     const seen = visitSeen;

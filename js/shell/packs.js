@@ -113,10 +113,10 @@
   function lazy(root, go) {
     if (!on()) return S.go('#/');
     if (S.packsUi) return go();
-    const at = location.hash;
+    const at = App.nav.hash();
     root.replaceChildren(S.topbar(null), h('main', { class: 'game-main' }, h('div', { class: 'empty loading-game', 'aria-busy': 'true' }, h('p', null, T('Loading…', 'Laden…')))));
     loadUi().then((ok) => {
-      if (location.hash !== at) return;
+      if (App.nav.hash() !== at) return;
       if (ok) return go();
       App.toast(T("Community games couldn't be loaded.", 'Communityspellen konden niet geladen worden.'));
       S.go('#/');
@@ -211,7 +211,9 @@
     params.delete('pack');
     const q = params.toString();
     if (on()) pending = u;
-    history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + (on() ? '#/packs' : location.hash));
+    // the query alone in the real address (the app on an iPhone home screen keeps its screen in App.nav, js/boot.js)
+    history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + window.location.hash);
+    if (on()) App.nav.replace('#/packs');
   }
   // the home section (with its styles) once the list is read
   if (on()) App.ready.then(() => Promise.all([load(), loadCss(), loadStarters()])).then(() => { if (S.render) S.render(); });

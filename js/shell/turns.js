@@ -273,7 +273,7 @@
       list,
     ]);
     // back in the app: refresh the list
-    const again = () => { if (!document.hidden && location.hash.replace(/\/$/, '') === '#/turns') S.screens.turns(root); };
+    const again = () => { if (!document.hidden && App.nav.hash().replace(/\/$/, '') === '#/turns') S.screens.turns(root); };
     document.removeEventListener('visibilitychange', S.turns._again || again);
     S.turns._again = again;
     document.addEventListener('visibilitychange', again);
@@ -416,7 +416,7 @@
     const open = (a) => {
       const game = App.byId[a.game];
       if (!game) { App.toast(T('This game isn\'t on this device. Update the app.', 'Dit spel staat niet op dit toestel. Werk de app bij.')); return S.go('#/turns'); }
-      if (location.hash !== '#/turn/' + id) return; // navigated away in the meantime
+      if (App.nav.hash() !== '#/turn/' + id) return; // navigated away in the meantime
       play(root, game, withPending(a), a.moves || []);
     };
     // without a connection: the game as you last saw it (the other player's new moves come in once you're online)
@@ -506,5 +506,8 @@
 // a notification was clicked while the app was already open (if the service worker can't navigate by itself)
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => {
   const url = e.data && e.data.go;
-  if (typeof url === 'string' && url.startsWith(location.origin)) location.href = url;
+  if (typeof url !== 'string' || !url.startsWith(location.origin)) return;
+  // only the screen differs: go there in the app (the app on an iPhone home screen keeps its address, js/boot.js)
+  const to = new URL(url);
+  if (to.pathname === location.pathname && to.search === location.search && to.hash) App.nav.go(to.hash); else location.href = url;
 });

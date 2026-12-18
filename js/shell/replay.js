@@ -323,11 +323,11 @@
   /** A game that isn't one of the app's (a community game, a game made with AI: meta.x), as far as a clip needs it. */
   const outside = (meta) => ({ id: meta.g, name: meta.n || T('Game', 'Spel'), href: meta.go || null, cat: Object.keys(App.CATS)[0], icon: App.ICONS.camera, outside: true });
   function openClip(root, id) {
-    const at = location.hash;
+    const at = App.nav.hash();
     const meta = App.clips && App.clips.get(id);
     if (!meta) return showError(root, T('This replay is no longer on this device.', 'Deze herhaling staat niet meer op dit toestel.'));
     Promise.all([meta.x ? outside(meta) : App.loadGame(meta.g), App.clips.load(id)]).then(([game, clip]) => {
-      if (location.hash !== at) return;
+      if (App.nav.hash() !== at) return;
       if (!game) return showError(root, App.link.up() ? T("This game couldn't be loaded.", 'Dit spel kon niet geladen worden.') : T("This game isn't on this device yet. Connect to the internet once to download it.", 'Dit spel staat nog niet op dit toestel. Maak één keer verbinding met internet om het te downloaden.'));
       if (!clip || !clip.body || !Array.isArray(clip.body.f)) return showError(root, T('This replay could not be read.', 'Deze herhaling kon niet worden gelezen.'));
       clipStage(root, game, clip);
@@ -865,9 +865,9 @@
   }
 
   function open(root, r) {
-    const at = location.hash;
+    const at = App.nav.hash();
     App.loadGame(r.g).then((game) => {
-      if (location.hash !== at) return;
+      if (App.nav.hash() !== at) return;
       if (!game) return showError(root, App.link.up() ? T("This game couldn't be loaded.", 'Dit spel kon niet geladen worden.') : T("This game isn't on this device yet. Connect to the internet once to download it.", 'Dit spel staat nog niet op dit toestel. Maak één keer verbinding met internet om het te downloaden.'));
       if (!App.turnbased.def(game.id) || r.p.length < game.players.min || r.p.length > game.players.max) return showError(root, T("This link doesn't hold a replay of a board game.", 'Deze link bevat geen herhaling van een bordspel.'));
       S.mount(game, root, { mode: 'replay', replay: r, seed: r.s, options: r.o });

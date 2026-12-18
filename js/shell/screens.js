@@ -278,7 +278,7 @@
   S.screens.profile = function (root, param) {
     if (/^(overview|groups|achievements)$/.test(param || '')) {
       pfTab = param;
-      history.replaceState(null, '', location.pathname + location.search + '#/profile');
+      App.nav.replace('#/profile');
     }
     const p = App.profile.active(), lv = PR.levelInfo(PR.stats().xp);
     const again = () => S.screens.profile(root);
@@ -375,11 +375,11 @@
 
   /* #/stickers is js/shell/stickers.js (loaded while idle, with js/core/collection.js): until it is there, load it first. */
   S.screens.stickers = function (root) {
-    const stub = S.screens.stickers, at = location.hash;
+    const stub = S.screens.stickers, at = App.nav.hash();
     // a closed book while it loads (css/shell.css .bk-skel), not an empty screen
     S.page(root, T('Sticker book', 'Stickerboek'), null, h('div', { class: 'bk-skel', role: 'status', 'aria-label': T('Opening the sticker book…', 'Stickerboek openen…') }, h('span', { class: 'bk-skel-t' }), h('span', { class: 'bk-skel-l' }), h('span', { class: 'bk-skel-l short' })), { back: () => S.go(S.stickersBack || '#/') });
     App.loadStickers().then((ok) => {
-      if (location.hash === at) ok && S.screens.stickers !== stub ? S.screens.stickers(root) : S.go('#/');
+      if (App.nav.hash() === at) ok && S.screens.stickers !== stub ? S.screens.stickers(root) : S.go('#/');
     });
   };
 
@@ -456,7 +456,7 @@
   /** Open a group; its back button returns to the screen you opened it from (profile, Groups, Friends, Daily…). */
   let groupBack = null;
   function openGroup(id) {
-    if (!/^#\/group\//.test(location.hash)) groupBack = location.hash || '#/';
+    if (!/^#\/group\//.test(App.nav.hash())) groupBack = App.nav.hash() || '#/';
     S.go('#/group/' + id);
   }
   S.openGroup = openGroup;
@@ -610,7 +610,7 @@
       S.page(root, T('Group', 'Groep'), null, [h('div', { class: 'empty' }, h('p', null, T('Joining the group…', 'Meedoen met de groep…')))], { back });
       // first visit from an invite: pick the name the group will see (js/shell/grow.js loads on demand here)
       App.loadScript('js/shell/grow.js').then(() => (S.askName ? S.askName() : true)).then((ok) => (ok ? App.online.groups.join(code) : Promise.reject(new Error('cancelled'))))
-        .then((g) => { App.toast(T('You joined ', 'Je doet mee met ') + g.name); history.replaceState(null, '', location.pathname + location.search + '#/group/' + g.id); S.screens.group(root, g.id); })
+        .then((g) => { App.toast(T('You joined ', 'Je doet mee met ') + g.name); App.nav.replace('#/group/' + g.id); S.screens.group(root, g.id); })
         .catch((e) => S.page(root, T('Group', 'Groep'), null, [S.placeholder({ big: true, alert: e.message !== 'cancelled', art: 'groups', text: e.message === 'cancelled' ? T('Join whenever you like with the code.', 'Doe mee wanneer je wilt met de code.') : groupError(e),
           actions: h('button', { class: 'btn', onclick: () => joinGroup(code) }, T('Enter the code', 'Code invoeren')) })], { back }));
       return;

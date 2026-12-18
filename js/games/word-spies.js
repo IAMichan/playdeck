@@ -4,7 +4,7 @@
 
    The board and the key both follow from the seed (App.makeRng), so a handler can open the key
    on their own phone: a QR code links to #/word-spies/key/<seed base36>.<lang>. The shell's router
-   mounts the game for any #/word-spies/... route, and mount() reads that marker from location.hash,
+   mounts the game for any #/word-spies/... route, and mount() reads that marker from App.nav.hash(),
    so no shell changes are needed. */
 (function (App) {
   'use strict';
@@ -895,10 +895,10 @@
       }
 
       /* ---------- go: resume a saved round (solo), pick teams (together) or start ---------- */
-      if (/^#\/word-spies\/key\//.test(location.hash)) {
-        const link = readKeyLink(location.hash);
+      if (/^#\/word-spies\/key\//.test(App.nav.hash())) {
+        const link = readKeyLink(App.nav.hash());
         if (link) return keyPage(link.board, link.first);
-        const km = /^#\/word-spies\/key\/([0-9a-z]{1,7})\.(en|nl)$/.exec(location.hash);
+        const km = /^#\/word-spies\/key\/([0-9a-z]{1,7})\.(en|nl)$/.exec(App.nav.hash());
         if (km) { const seed = parseInt(km[1], 36), first = firstOf(seed); return keyPage(makeBoard(seed, km[2], null, null, first), first); }
         root.append(ctx.placeholder({ big: true, alert: true, art: 'x', text: T('This key link is damaged.', 'Deze sleutellink is beschadigd.') }));
         return;
