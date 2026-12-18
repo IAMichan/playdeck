@@ -162,4 +162,5 @@ self.PLAYDECK_GAMES = [
   'sumo-ring',
   'same-page',
   'flick-football',
+  'paradox-paths',
 ];
