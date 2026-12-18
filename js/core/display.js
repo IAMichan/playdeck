@@ -1,5 +1,5 @@
-/* Display and accessibility settings (Settings > Accessibility and display, js/shell/display-settings.js), kept per device
-   under 'playdeck:display' like the theme (js/core/cloud.js never syncs it).
+/* Display and accessibility settings (Settings > Accessibility and display, js/shell/display-settings.js), kept under
+   'playdeck:display' like the theme, and synced to your other devices when you are signed in (js/core/cloud.js).
    Runs in <head> right after js/boot.js, before the first paint, so a large text size or high contrast never flashes:
    - root attributes that css/a11y.css styles: data-cb="on" (colour-blind friendly), data-contrast="more",
      data-text="1..3" (text size) and data-motion="reduce" | "full" (overrides prefers-reduced-motion)
@@ -150,6 +150,11 @@
     set(patch) {
       cur = Object.assign({}, cur, patch);
       try { localStorage.setItem(KEY, JSON.stringify(cur)); } catch { /* stays for this visit */ }
+      if (App.store && App.store.onChange) try { App.store.onChange('display'); } catch { /* no sync */ }
+      App.display.reload();
+    },
+    /** Read the stored settings again and apply them (another tab, or a change from another device). */
+    reload() {
       cur = read();
       apply();
       listeners.forEach((fn) => { try { fn(cur); } catch (e) { console.error(e); } });
@@ -161,8 +166,6 @@
   // another tab changed it, or "Clear progress" put it back
   window.addEventListener('storage', (e) => {
     if (e.key !== KEY && e.key !== null) return;
-    cur = read();
-    apply();
-    listeners.forEach((fn) => { try { fn(cur); } catch (err) { console.error(err); } });
+    App.display.reload();
   });
 })();

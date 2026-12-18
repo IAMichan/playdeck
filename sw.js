@@ -38,6 +38,7 @@ const SHELL = [
   'js/shell/grow.js', 'css/grow.css', // groups after playing together, notification switches, maker news: loaded while idle too
   'js/shell/fit.js', 'js/core/clip.js', // clip.js: recording replays of games (js/shell/view.js); a game on a phone on its side or in full screen: loaded with the first game, or while idle
   'js/core/usage.js', // anonymous counts for the admin page: loaded while idle too
+  'js/core/cloud-sync.js', // the cloud sync itself: loaded the first time a signed-in player syncs
   'js/shell/admin.js', 'css/admin.css', // the admin page (#/admin), loaded on demand (js/shell/lazy.js)
   'js/core/collection.js', 'js/shell/stickers.js', 'css/stickers.css', // the sticker book (#/stickers), its home card and end-screen note: loaded while idle too (App.loadStickers)
 ];

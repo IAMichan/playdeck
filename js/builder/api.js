@@ -1,8 +1,8 @@
 /* Build with AI, the data side: projects, versions and the conversation with the game-builder function.
    Loaded lazily with js/builder/studio.js (see S.loadBuilder in js/shell/make.js).
 
-   A project is a game made in a chat. It lives on this device only (build:* is left out of the cloud sync, see
-   js/core/cloud.js):
+   A project is a game made in a chat. It lives on this device, and with an account on your other devices too
+   (js/core/cloud.js syncs build:* and the HTML as build:h:<id>:<n>, and rebuilds build:index from the projects):
      build:index        [{ id, title, created, updated, v, best, shelf, art }]            newest first
      build:p:<id>       { id, title, created, updated, chat: [...], versions: [{ n, at, title, kind, note, size, played? }],
                           cur, next, best, store, shelf, art?, published?: [{ code, v, at }] }
@@ -30,6 +30,7 @@
   /* ---------- HTML of the versions: IndexedDB, with localStorage as the fallback (private modes) ---------- */
   const mem = new Map();
   const hkey = (id, n) => 'pdbuild:' + id + ':' + n;
+  const touch = (id, n) => { if (App.cloud && App.cloud.touch) App.cloud.touch('build:h:' + id + ':' + n); };
   const html = {
     async get(id, n) {
       const k = hkey(id, n);
@@ -43,7 +44,7 @@
     async set(id, n, text) {
       const k = hkey(id, n);
       mem.set(k, text);
-      if (DB) try { await DB.set('kv', k, text); return; } catch (e) { /* fall through */ }
+      if (DB) try { await DB.set('kv', k, text); touch(id, n); return; } catch (e) { /* fall through */ }
       App.store.set('build:h:' + id + ':' + n, text);
     },
     async del(id, n) {
@@ -51,8 +52,15 @@
       mem.delete(k);
       if (DB) try { await DB.del('kv', k); } catch (e) { /* gone already */ }
       App.store.del('build:h:' + id + ':' + n);
+      touch(id, n);
     },
   };
+  // games changed on another device: read their HTML again, and show the list as it is now
+  if (App.cloud && App.cloud.onRemote) App.cloud.onRemote((keys) => {
+    if (!keys.some((k) => k.startsWith('build:'))) return;
+    keys.forEach((k) => { const m = /^build:h:([^:]+):([^:]+)$/.exec(k); if (m) mem.delete(hkey(m[1], m[2])); });
+    setTimeout(() => emitList(), 0);
+  });
 
   /* ---------- projects ---------- */
   const listeners = new Set();

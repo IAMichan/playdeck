@@ -123,6 +123,7 @@
   App.setLang = (l) => {
     if (!known(l) || l === lang) return;
     try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (e) {}
+    if (App.store && App.store.onChange) try { App.store.onChange('lang'); } catch (e) {} // to your other devices (js/core/cloud.js)
     location.reload();
   };
   /** Game options without the content language ('lang'): it only decides which words/questions a duel uses,

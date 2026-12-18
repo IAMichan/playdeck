@@ -2,7 +2,8 @@
    an address. docs/game-packs.md has the format, the protocol and the security model.
 
    This file is the small part that loads at startup: the list of installed packs (its own IndexedDB database,
-   'playdeck-packs', outside the app's storage: works offline, never synced), the "Community games" section on the
+   'playdeck-packs', outside the app's storage: works offline; with an account the games and what they saved go to your
+   other devices as pack:<id> and packdata:<id>, see js/core/cloud.js), the "Community games" section on the
    home screen and the routes. Installing and playing (js/packs/rules.js, js/packs/ui.js, css/packs.css) load the
    first time they are needed. A pack's code never runs in this page: only in pack.html, a sandboxed frame.
 
@@ -42,11 +43,20 @@
       t.onabort = () => reject(t.error || new Error('aborted'));
     }));
   }
-  const idb = {
+  /** Key in the cloud sync: pack:<id> for the game, packdata:<id> for what it saved. */
+  const cloudKey = (s, k) => (s === 'packs' ? 'pack:' : 'packdata:') + k;
+  const touch = (s, k) => { if (App.cloud && App.cloud.touch && typeof k === 'string') App.cloud.touch(cloudKey(s, k)); };
+  const raw = {
     get: (s, k) => run(s, 'readonly', (o) => o.get(k)),
     set: (s, k, v) => run(s, 'readwrite', (o) => o.put(v, k)),
     del: (s, k) => run(s, 'readwrite', (o) => o.delete(k)),
+  };
+  const idb = {
+    get: raw.get,
+    set: (s, k, v) => raw.set(s, k, v).then((r) => { touch(s, k); return r; }),
+    del: (s, k) => raw.del(s, k).then((r) => { touch(s, k); return r; }),
     all: (s) => run(s, 'readonly', (o) => o.getAll()),
+    keys: (s) => run(s, 'readonly', (o) => o.getAllKeys()),
   };
 
   /* ---------- the installed packs ---------- */
@@ -174,6 +184,24 @@
   };
 
   App.packs = S.packs;
+
+  /* ---------- cloud sync: installed games and their saved values ---------- */
+  const PACK_KEY = /^(pack|packdata):(.+)$/;
+  if (App.cloud && App.cloud.source) {
+    App.cloud.source({
+      test: (k) => PACK_KEY.test(k),
+      async get(k) { const m = PACK_KEY.exec(k); const v = await raw.get(m[1] === 'pack' ? 'packs' : 'data', m[2]); return v == null ? null : v; },
+      async set(k, v) { const m = PACK_KEY.exec(k), s = m[1] === 'pack' ? 'packs' : 'data'; if (v == null) await raw.del(s, m[2]); else await raw.set(s, m[2], v); },
+      async keys() {
+        if (!self.indexedDB) return [];
+        const [p, d] = await Promise.all([idb.keys('packs'), idb.keys('data')]);
+        return p.filter((k) => typeof k === 'string').map((k) => 'pack:' + k).concat(d.filter((k) => typeof k === 'string').map((k) => 'packdata:' + k));
+      },
+    });
+    App.cloud.onRemote((keys) => {
+      if (keys.some((k) => k.startsWith('pack:'))) reload().then(() => { if (S.refresh) S.refresh(); });
+    });
+  }
 
   /* ---------- start ---------- */
   // ?pack=<address>: open the install screen for it (the same consent as always). Removed from the address at once.

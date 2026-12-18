@@ -901,7 +901,7 @@
           h('div', { class: 'bd-icon-emo' }, emoji,
             h('div', { class: 'bd-icon-quick' }, QUICK.map((e) => h('button', { type: 'button', 'aria-label': e, onclick: () => { emoji.value = e; useEmoji(); } }, e))))),
         photo: h('div', { class: 'bd-icon-panel' },
-          h('p', null, T('A photo or a drawing on paper. It stays on this device.', 'Een foto, of een tekening op papier. Die blijft op dit apparaat.')),
+          h('p', null, T('A photo or a drawing on paper. It is kept with your game, on your own devices.', 'Een foto, of een tekening op papier. Die wordt bij je spel bewaard, op je eigen apparaten.')),
           h('button', { class: 'btn', type: 'button', onclick: () => pic.click() }, icon('camera'), T('Choose a photo or drawing', 'Kies een foto of tekening'))),
       };
       const tabBtn = (k, ic, label) => h('button', { type: 'button', 'data-way': k, onclick: () => { way = k; note = ''; render(); if (k === 'ai') wish.focus(); else if (k === 'emoji') emoji.focus(); } }, ic, label);
