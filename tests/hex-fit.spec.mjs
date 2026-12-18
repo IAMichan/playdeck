@@ -76,7 +76,8 @@ test('Hex Fit: turn a piece with a tap, drag one off, and finish level 1 with hi
 
 test('Hex Fit: keyboard: pick, turn and place a piece', async ({ page }) => {
   const errors = watchErrors(page);
-  await open(page, '#/hex-fit');
+  // level 1 is a fixed puzzle, so the search below finds the same fit every run (a random free-play puzzle sometimes has none within 60 tries)
+  await open(page, '#/hex-fit/level/1');
   const left = async () => +(await page.locator('.g-bar [data-key=left] b').innerText());
   const n0 = await left();
   // try every start cell and turn: the first piece that fits is placed with Enter
