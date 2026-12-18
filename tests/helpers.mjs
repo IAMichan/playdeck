@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 /** All game ids from the registry, so every new game is tested automatically. */
 export const gameIds = [...readFileSync(new URL('../js/games/registry.js', import.meta.url), 'utf8').matchAll(/^\s*'([a-z0-9-]+)',/gm)].map((m) => m[1]);
 
-/** Collects page errors and console errors (without noise from external beacons or offline requests). */
+/** Collects page errors and console errors (without noise from external beacons or offline requests). On the live site
+    Cloudflare injects its analytics beacon, which reports to /cdn-cgi/rum: a sandboxed frame with connect-src 'none' blocks that. */
 export function watchErrors(page) {
   const errors = [];
   // WebKit reports a cross-origin request that a reload cuts off as "... due to access control checks". It also logs
@@ -12,7 +13,7 @@ export function watchErrors(page) {
   const aborted = /due to access control checks|Preflight response is not successful/;
   page.on('pageerror', (e) => { if (!aborted.test(e.message)) errors.push(e.message); });
   page.on('console', (m) => {
-    if (m.type() === 'error' && !/cloudflareinsights|ERR_INTERNET_DISCONNECTED|Failed to load resource|due to access control checks|Preflight response is not successful/.test(m.text())) errors.push('console: ' + m.text());
+    if (m.type() === 'error' && !/cloudflareinsights|cdn-cgi\/rum|ERR_INTERNET_DISCONNECTED|Failed to load resource|due to access control checks|Preflight response is not successful/.test(m.text())) errors.push('console: ' + m.text());
   });
   return errors;
 }
