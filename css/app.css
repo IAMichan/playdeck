@@ -513,3 +513,21 @@ svg { display: block; }
 }
 .loading-game { animation: sync-pulse 1.1s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .loading-game { animation: none; } }
+/* S.slowNote (js/shell/lazy.js): shows late, beside .loading-game so it doesn't pulse */
+.load-slow { margin: 14px auto 0; max-width: 34ch; font-size: 13.5px; color: var(--muted); text-align: center; opacity: 0; visibility: hidden; animation: boot-in .3s ease 6s forwards; }
+
+/* Loading screen before the start (index.html, js/boot.js): fades in late, so a quick start never flashes it.
+   English or Dutch by <html data-lang>; other languages read English. */
+.boot { flex: 1; min-height: 70vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 32px 24px; text-align: center; color: var(--muted); opacity: 0; animation: boot-in .3s ease .4s forwards; }
+.boot-icon { width: 64px; height: 64px; animation: sync-pulse 1.1s ease-in-out infinite; }
+.boot p { margin: 0; max-width: 34ch; }
+.boot-msg { font-weight: 700; color: var(--ink-2); }
+.boot [lang="nl"], [data-lang="nl"] .boot [lang="en"] { display: none; }
+[data-lang="nl"] .boot [lang="nl"] { display: inline; }
+.boot-slow, .boot-fail, .boot-retry { display: none; }
+.boot.slow .boot-slow, .boot.failed .boot-fail { display: block; }
+.boot.stuck .boot-retry, .boot.failed .boot-retry { display: inline-flex; align-items: center; justify-content: center; }
+.boot.failed .boot-msg, .boot.failed .boot-slow { display: none; }
+.boot.failed .boot-icon { animation: none; opacity: .5; }
+@keyframes boot-in { to { opacity: 1; visibility: visible; } }
+@media (prefers-reduced-motion: reduce) { .boot-icon { animation: none; } }

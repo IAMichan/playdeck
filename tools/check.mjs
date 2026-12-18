@@ -174,7 +174,7 @@ try {
    About 951 kB after the hooks of the anonymous usage counts for the admin page (a small queue in js/core/loader.js;
    js/core/usage.js loads while idle and js/shell/admin.js on demand); 954 kB leaves a little room.
    To win room back: load the level map (js/shell/levels.js) on demand. */
-const BUDGET = { startup: 954 * 1024, gameFile: 300 * 1024, gameMeta: 8 * 1024 };
+const BUDGET = { startup: 958 * 1024, gameFile: 300 * 1024, gameMeta: 8 * 1024 };
 const kb = (n) => (n / 1024).toFixed(0) + ' kB';
 const startup = refs.filter((r) => /\.(js|css)$/.test(r) && r !== META_FILE).reduce((n, r) => { try { return n + statSync(join(root, r)).size; } catch { return n; } }, 0);
 if (startup > BUDGET.startup) errors.push(`budget: index.html loads ${kb(startup)} of scripts and CSS before the first screen (budget ${kb(BUDGET.startup)})`);

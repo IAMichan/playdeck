@@ -65,7 +65,7 @@
     const need = path.split('/').filter((p, i) => (i > 0 || rest[0]) && App.byId[p] && !App.loaded(App.byId[p]));
     if (need.length) {
       const at = App.nav.hash();
-      root.replaceChildren(S.topbar(App.byId[need[0]]), h('main', { class: 'game-main' }, h('div', { class: 'empty loading-game', 'aria-busy': 'true' }, h('p', null, T('Loading…', 'Laden…')))));
+      root.replaceChildren(S.topbar(App.byId[need[0]]), h('main', { class: 'game-main' }, h('div', { class: 'empty loading-game', 'aria-busy': 'true' }, h('p', null, T('Loading…', 'Laden…'))), S.slowNote()));
       Promise.all(need.map(App.loadGame)).then((games) => {
         if (App.nav.hash() !== at) return;
         if (games.every(Boolean)) return route();

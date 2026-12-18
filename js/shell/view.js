@@ -15,7 +15,7 @@
   function mountLater(game, root, session) {
     const ticket = ++waiting;
     root.replaceChildren(S.topbar(game, session), h('main', { class: 'game-main' }, h('div', { class: 'stage' },
-      h('div', { class: 'empty loading-game', 'aria-busy': 'true' }, S.gameIcon(game), h('p', null, T('Loading…', 'Laden…'))))));
+      h('div', { class: 'empty loading-game', 'aria-busy': 'true' }, S.gameIcon(game), h('p', null, T('Loading…', 'Laden…'))), S.slowNote())));
     const needLevels = needsLevels(game, session);
     const needDisplay = !S.fullscreenBtn;
     Promise.all([
@@ -25,6 +25,7 @@
     ]).then(([real]) => {
       if (ticket !== waiting || current) return;
       if (real) return S.mount(real, root, session);
+      root.querySelector('.load-slow')?.remove(); // the message below says what happened
       root.querySelector('.loading-game')?.replaceChildren(S.gameIcon(game),
         h('p', null, App.link.up() ? T("This game couldn't be loaded.", 'Dit spel kon niet geladen worden.') : T("This game isn't on this device yet. Connect to the internet once to download it.", 'Dit spel staat nog niet op dit toestel. Maak één keer verbinding met internet om het te downloaden.')),
         h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => mountLater(game, root, session) }, T('Try again', 'Opnieuw proberen')),
