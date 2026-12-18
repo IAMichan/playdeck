@@ -60,10 +60,13 @@ function fakeCloud() {
       if (fn === 'sk_cloud_reset') { rows.clear(); return fulfill(route, { status: 204 }); }
       return fulfill(route, { status: 404, json: { message: 'unknown' } });
     });
-    // online play (not the cloud): signing in alone must not create a player on the server
+    // online play (not the cloud): signing in alone must not create a player on the server. Settings asking whether the
+    // account is an admin (sk_is_admin, js/shell/settings.js) creates nothing, so it doesn't count here.
     await context.route(/\/rest\/v1\/rpc\/(?!sk_cloud_)/, async (route) => {
       if (preflight(route)) return;
-      online.push(new URL(route.request().url()).pathname.split('/').pop());
+      const fn = new URL(route.request().url()).pathname.split('/').pop();
+      if (fn === 'sk_is_admin') return fulfill(route, { json: false });
+      online.push(fn);
       return fulfill(route, { status: 404, json: { message: 'unknown' } });
     });
   }

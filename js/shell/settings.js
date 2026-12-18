@@ -42,6 +42,15 @@
   const cloudOn = () => C && C.available();
   const time = (t) => new Date(t).toLocaleString(App.locale, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
+  /** Is the signed-in account an admin (sk_admins, server/README.md "Admin page")? Asked once per session. */
+  S.isAdmin = function () {
+    const u = C && C.signedIn() && C.user();
+    if (!u || !App.online || !App.online.configured()) return Promise.resolve(false);
+    const k = 'playdeck-admin:' + u.id, known = sessionStorage.getItem(k);
+    if (known) return Promise.resolve(known === '1');
+    return App.online.rpc('sk_is_admin', {}, true).then((v) => { sessionStorage.setItem(k, v === true ? '1' : '0'); return v === true; }, () => false);
+  };
+
   /** Card with account and cloud sync; keeps itself up to date while it is in the page. */
   S.cloudCard = function () {
     const box = h('div', { class: 'cloud-card' });
@@ -71,9 +80,13 @@
         h('div', { class: 'cc-ic on ' + mode + (st.busy ? ' busy' : ''), role: 'img', 'aria-label': mode === 'ok' ? auto : line, title: mode === 'ok' ? auto : line }, icon('cloud'), badge ? h('span', { class: 'cc-badge' }, badge) : null),
         h('div', { class: 'cc-main' }, h('b', null, u.email || T('Signed in', 'Ingelogd')), h('small', { class: 'cc-line ' + mode }, line)),
         h('div', { class: 'cc-actions' },
+          admin ? h('button', { class: 'btn sm', onclick: () => S.go('#/admin') }, icon('chart'), 'Admin') : null,
           h('button', { class: 'btn sm', disabled: st.busy || !App.link.up(), onclick: () => C.sync().catch(() => App.toast(T('Syncing failed', 'Synchroniseren lukte niet'))) }, T('Sync now', 'Nu synchroniseren')),
           h('button', { class: 'btn sm danger', onclick: () => { C.signOut(); App.toast(T('Signed out. Your progress stays on this device.', 'Uitgelogd. Je voortgang blijft op dit toestel.')); } }, T('Sign out', 'Uitloggen'))));
     };
+    // the admin page's button, for accounts in sk_admins (js/shell/admin.js)
+    let admin = false;
+    if (S.isAdmin) S.isAdmin().then((yes) => { if (yes) { admin = true; requestAnimationFrame(() => { if (box.isConnected) draw(); }); } });
     const off = C.on(draw);
     draw();
     return box;

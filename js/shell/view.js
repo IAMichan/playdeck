@@ -87,6 +87,7 @@
     if (App.clips) record();
     else App.loadScript('js/core/clip.js').then(record, () => {});
     ctx.cleanup(() => { gone = true; if (clip) clip.stop(); });
+    ctx.cleanup(App.usage.open(game, session)); // which game, how and how long (js/core/usage.js)
     current = { game, ctx, root, session, clip: () => clip };
     if (S.tabbar) S.tabbar.update(); // no tab bar over a game
     if (session.surprise) stage.appendChild(h('div', { class: 'mode-banner surprise' }, S.art('dice'), h('span', null, h('b', null, T('Surprise!', 'Verrassing!')), T(` · +${App.progress.SURPRISE_XP} XP bonus when you finish this round`, ` · +${App.progress.SURPRISE_XP} XP bonus als je dit potje uitspeelt`)),

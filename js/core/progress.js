@@ -251,6 +251,7 @@
       if (week.all) s.weeksDone++;
       const event = App.events ? App.events.record(ev) : null; // weekly event and season (js/core/events.js)
       if (App.history) App.history.add(ev); // per-game history for the statistics screen (js/core/history.js)
+      if (App.usage) App.usage.finish(ev); // anonymous counts (js/core/usage.js)
       const xp = (ev.mode === 'party-end' ? 40 : xpFor(ev, game)) + week.xp + (event ? event.xp : 0);
       s.xp += xp;
       P.set('stats', s);
