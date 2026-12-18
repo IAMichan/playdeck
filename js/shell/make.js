@@ -45,10 +45,10 @@
   };
   S.screens.build = function (root, param) {
     if (S.builder) return S.builder.screen(root, param);
-    const at = location.hash;
+    const at = App.nav.hash();
     root.replaceChildren(S.topbar(null), h('main', { class: 'game-main' }, h('div', { class: 'empty loading-game', 'aria-busy': 'true' }, h('p', null, T('Loading…', 'Laden…')))));
     S.loadBuilder().then((ok) => {
-      if (location.hash !== at) return;
+      if (App.nav.hash() !== at) return;
       if (ok) return S.builder.screen(root, param);
       App.toast(App.link.up() ? T("Build with AI couldn't be loaded.", 'Bouwen met AI kon niet geladen worden.') : T('Connect to the internet once to use Build with AI.', 'Maak één keer verbinding met internet om Bouwen met AI te gebruiken.'));
       S.go('#/make');
@@ -61,10 +61,10 @@
   S.screens.my = function (root, param) {
     if (!param) { S.go('#/'); return; }
     if (S.builder) return S.builder.mine(root, param);
-    const at = location.hash;
+    const at = App.nav.hash();
     root.replaceChildren(S.topbar(null), h('main', { class: 'game-main' }, h('div', { class: 'empty loading-game', 'aria-busy': 'true' }, h('p', null, T('Loading…', 'Laden…')))));
     S.loadBuilder().then((ok) => {
-      if (location.hash !== at) return;
+      if (App.nav.hash() !== at) return;
       if (ok) return S.builder.mine(root, param);
       App.toast(T("This game couldn't be loaded. Connect to the internet once and try again.", 'Dit spel kon niet geladen worden. Maak één keer verbinding met internet en probeer het opnieuw.'));
       S.go('#/');
@@ -168,10 +168,10 @@
   function waitFor(root, ids, again) {
     const need = [...new Set(ids)].filter((id) => App.byId[id] && App.loaded && !App.loaded(App.byId[id]));
     if (!need.length) return false;
-    const at = location.hash;
+    const at = App.nav.hash();
     root.replaceChildren(S.topbar(null), h('main', { class: 'game-main' }, h('div', { class: 'empty loading-game', 'aria-busy': 'true' }, h('p', null, T('Loading…', 'Laden…')))));
     Promise.all(need.map(App.loadGame)).then((games) => {
-      if (location.hash !== at) return;
+      if (App.nav.hash() !== at) return;
       if (games.every(Boolean)) return again();
       App.toast(App.link.up() ? T("This game couldn't be loaded.", 'Dit spel kon niet geladen worden.') : T("This game isn't on this device yet. Connect to the internet once to download it.", 'Dit spel staat nog niet op dit toestel. Maak één keer verbinding met internet om het te downloaden.'));
       S.go(at.startsWith('#/make') ? '#/' : '#/make');
@@ -276,10 +276,10 @@
   }
   function startDraft(root, game) {
     const sizes = game.create.sizes;
-    if (!sizes || !sizes.length) { const d = C.newDraft(game); history.replaceState(null, '', '#/edit/' + d.id); S.go('#/edit/' + d.id); return; }
+    if (!sizes || !sizes.length) { const d = C.newDraft(game); App.nav.replace('#/edit/' + d.id); S.go('#/edit/' + d.id); return; }
     S.page(root, game.name, T('New creation', 'Nieuwe creatie'), [
       section(T('Pick a size to start with', 'Kies een formaat om mee te beginnen'),
-        h('div', { class: 'mk-sizes' }, sizes.map(([v, label]) => h('button', { class: 'btn block lg', onclick: () => { const d = C.newDraft(game, v); history.replaceState(null, '', '#/make'); S.go('#/edit/' + d.id); } }, label)))),
+        h('div', { class: 'mk-sizes' }, sizes.map(([v, label]) => h('button', { class: 'btn block lg', onclick: () => { const d = C.newDraft(game, v); App.nav.replace('#/make'); S.go('#/edit/' + d.id); } }, label)))),
     ], { back: () => S.go('#/make') });
   }
 
@@ -691,14 +691,14 @@
 
   /** An AI game from the gallery: the builder's player (loaded on demand) runs its HTML from the server. */
   function playAI(root, c, code) {
-    const at = location.hash;
+    const at = App.nav.hash();
     root.replaceChildren(S.topbar(null), h('main', { class: 'game-main' }, h('div', { class: 'empty loading-game', 'aria-busy': 'true' }, h('p', null, T('Loading…', 'Laden…')))));
     Promise.all([S.loadBuilder(), C.online.aiGame(code)]).then(([ok, g]) => {
-      if (location.hash !== at) return;
+      if (App.nav.hash() !== at) return;
       if (!ok || !g || !g.html) throw new Error(ok ? 'not found' : 'offline');
       S.builder.playShared(root, c, g.html, code);
     }).catch((e) => {
-      if (location.hash !== at) return;
+      if (App.nav.hash() !== at) return;
       App.toast(errorText(e));
       S.go('#/c/' + code);
     });

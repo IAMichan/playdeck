@@ -4,6 +4,63 @@
 // Plain http (an old link or a typed address) goes to https; the host doesn't redirect itself. Local stays http.
 // Only the protocol changes (a fixed value): same host, path and hash, so no URL from outside is followed.
 if (location.protocol === 'http:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) location.protocol = 'https:';
+
+/* The address of a screen: '#/<route>'. Read it with App.nav.hash(), go there with App.nav.go(hash) (or S.go), change it
+   without going there with App.nav.replace(hash).
+   The app on the home screen of an iPhone or iPad forgets an allowed camera and microphone at every change of the
+   address, the hash too (WebKit bug 215884), so it asked again for every new game. There the address stays as it was
+   at the start and the screen's address lives here only (virtual): going somewhere sends the same hashchange event a
+   browser does, links to '#/…' are followed here, and a reload (an update) comes back to the same screen
+   (sessionStorage). Everywhere else this is location.hash. */
+(function () {
+  var App = (window.App = window.App || {});
+  var KEY = 'playdeck:nav:hash';
+  var force = null;
+  try { force = localStorage.getItem('playdeck:nav:virtual'); } catch (e) { /* no storage */ }
+  var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var virtual = force != null ? force === 'true' : ios && navigator.standalone === true;
+  var cur = location.hash;
+  if (virtual) {
+    try { var kept = sessionStorage.getItem(KEY); if (kept != null && /^#\//.test(kept)) cur = kept; } catch (e) { /* no storage */ }
+  }
+  var base = function () { return location.href.replace(/#.*$/, ''); };
+  var keep = function () { try { sessionStorage.setItem(KEY, cur); } catch (e) { /* no storage */ } };
+  var norm = function (hash) { hash = String(hash == null ? '' : hash); return hash && hash.charAt(0) !== '#' ? '#' + hash : hash; };
+  App.nav = {
+    virtual: virtual,
+    /** The address of the screen that is open, as location.hash gives it. */
+    hash: function () { return virtual ? cur : location.hash; },
+    /** Goes to hash; now: the hashchange event is sent before this returns (a browser sends it a moment later). */
+    go: function (hash, now) {
+      hash = norm(hash);
+      if (!virtual && !now) { location.hash = hash; return; }
+      var old = App.nav.hash();
+      if (hash === old) return;
+      if (virtual) { cur = hash; keep(); } else history.pushState(null, '', location.pathname + location.search + hash);
+      var send = function () { window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL: base() + old, newURL: base() + hash })); };
+      // a browser sends it a moment later, after the code that went there has finished
+      if (now) send(); else setTimeout(send, 0);
+    },
+    /** Changes the address without going there: no hashchange. */
+    replace: function (hash) {
+      hash = norm(hash);
+      if (virtual) { cur = hash; keep(); } else history.replaceState(history.state, '', location.pathname + location.search + hash);
+    },
+  };
+  if (!virtual) return;
+  keep();
+  // something that still changes the real address (an old link, the browser): this follows it, before any screen reads it
+  window.addEventListener('hashchange', function (e) { if (e.isTrusted) { cur = location.hash; keep(); } });
+  // a link to a screen: followed here, so the real address stays put
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target && e.target.closest && e.target.closest('a[href^="#/"]');
+    if (!a || (a.target && a.target !== '_self')) return;
+    e.preventDefault();
+    App.nav.go(a.getAttribute('href'));
+  });
+})();
+
 (function () {
   try {
     var t = JSON.parse(localStorage.getItem('playdeck:theme') || localStorage.getItem('speelkamer:theme') || '"auto"');
@@ -34,7 +91,7 @@ if (location.protocol === 'http:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(
   // Theme and language alone don't count: they can be set on the welcome page itself.
   var view = 'app';
   try {
-    var h = location.hash.replace(/^#\/?/, '');
+    var h = App.nav.hash().replace(/^#\/?/, '');
     var standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     var known = false;
     for (var i = 0; i < localStorage.length; i++) {

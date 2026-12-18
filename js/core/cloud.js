@@ -168,7 +168,7 @@
     const back = sessionStorage.getItem(BACK);
     sessionStorage.removeItem(PKCE); sessionStorage.removeItem(BACK);
     history.replaceState(history.state, '', url.toString());
-    if (back && back !== location.hash) location.hash = back; // back to the screen where you pressed Sign in
+    if (back && back !== App.nav.hash()) App.nav.go(back); // back to the screen where you pressed Sign in
     if (err) { App.toast(T('Signing in failed', 'Inloggen is niet gelukt')); return; }
     try {
       setSession(await authRequest('/token?grant_type=pkce', { auth_code: code, code_verifier: v }));
@@ -247,7 +247,7 @@
       if (!App.link.up()) { App.toast(T('You are offline', 'Je bent offline')); return; }
       const v = verifier();
       sessionStorage.setItem(PKCE, v);
-      sessionStorage.setItem(BACK, location.hash || '');
+      sessionStorage.setItem(BACK, App.nav.hash() || '');
       const url = new URL(cfg().auth.replace(/\/$/, '') + '/login');
       url.searchParams.set('redirect_to', returnUrl());
       url.searchParams.set('code_challenge', await challenge(v));

@@ -137,10 +137,8 @@
   /** The search button: Play with the search field open in the bar. From another tab Play is drawn right away (not on
       the next hashchange), so the focus still lands inside the tap: only then does a phone open its keyboard. */
   S.findGame = () => {
-    if (tabFor(location.hash) !== TABS[0]) {
-      const oldURL = location.href;
-      history.pushState(null, '', location.pathname + location.search + TABS[0].hash);
-      window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL, newURL: location.href }));
+    if (tabFor(App.nav.hash()) !== TABS[0]) {
+      App.nav.go(TABS[0].hash, true);
     }
     const input = homeInput();
     if (!input) return false;
@@ -241,7 +239,7 @@
   S.tabbar = {
     update() {
       // a game owns the whole screen, also one mounted without its own route (a test, an embed)
-      const tab = (S.welcome && S.welcome.active()) || (S.current && S.current()) ? null : tabFor(location.hash);
+      const tab = (S.welcome && S.welcome.active()) || (S.current && S.current()) ? null : tabFor(App.nav.hash());
       if (tab !== TABS[0]) searching = false; // the search lives on Play
       document.body.classList.toggle('has-tabs', !!tab);
       if (!bar) {

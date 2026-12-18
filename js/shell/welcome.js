@@ -173,7 +173,7 @@
   langBtn.textContent = App.lang === 'nl' ? 'EN' : 'NL';
   langBtn.addEventListener('click', () => {
     // come back to the welcome page after the reload (by then the app has stored data, so it would otherwise open the home screen)
-    history.replaceState(null, '', '#/welcome');
+    App.nav.replace('#/welcome');
     App.setLang(App.lang === 'nl' ? 'en' : 'nl');
   });
 

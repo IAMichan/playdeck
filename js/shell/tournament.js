@@ -356,7 +356,7 @@
   /* ---------- playing a match in the app ---------- */
   function finishMatch(root, t, ri, mi, r, sa, sb, txt) {
     const m = t.rounds[ri][mi], A = t.players[m.a], B = t.players[m.b];
-    const here = location.hash === '#/tournament';
+    const here = App.nav.hash() === '#/tournament';
     if (here) S.unmount();
     if (r === 'draw' && t.format === 'knockout') {
       if (!here) return;

@@ -720,8 +720,8 @@
     loadTv().then((ok) => (ok && S[name] !== own ? S[name](...args) : App.toast(T("This part of the app couldn't be loaded.", 'Dit deel van de app kon niet geladen worden.'))));
   };
   App.tv = { kind: tvKind, supports: (g) => !!tvKind(g), load: loadTv };
-  S.screens.tv = function (root, param) { root.replaceChildren(S.topbar(null)); const at = location.hash; loadTv().then(() => { if (location.hash === at && S.screens.tv.real) S.screens.tv(root, param); }); };
-  S.screens.watch = function (root, param) { root.replaceChildren(S.topbar(null)); const at = location.hash; loadTv().then(() => { if (location.hash === at && S.screens.watch.real) S.screens.watch(root, param); }); };
+  S.screens.tv = function (root, param) { root.replaceChildren(S.topbar(null)); const at = App.nav.hash(); loadTv().then(() => { if (App.nav.hash() === at && S.screens.tv.real) S.screens.tv(root, param); }); };
+  S.screens.watch = function (root, param) { root.replaceChildren(S.topbar(null)); const at = App.nav.hash(); loadTv().then(() => { if (App.nav.hash() === at && S.screens.watch.real) S.screens.watch(root, param); }); };
   S.watchNearby = later('watchNearby');
   /** A spectator's or a big-screen phone's room: true when tv.js takes it (it loads first if needed). */
   S.watchRoom = (...a) => { later('watchRoom')(...a); return true; };

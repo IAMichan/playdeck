@@ -36,7 +36,7 @@
   const lobbyCleanup = S.lobbyCleanup;
   S.lobbyCleanup = function () {
     cleanup();
-    if (pendingWatch && !/^#\/watch\/?$/.test(location.hash)) { try { pendingWatch.cancel(); } catch (_e) {} pendingWatch = null; }
+    if (pendingWatch && !/^#\/watch\/?$/.test(App.nav.hash())) { try { pendingWatch.cancel(); } catch (_e) {} pendingWatch = null; }
     return lobbyCleanup && lobbyCleanup();
   };
 
@@ -447,11 +447,11 @@
     if (!App.online || !App.online.enabled()) return S.go('#/online');
     const status = h('p', { class: 'sub lb-status' }, T('Joining to watch…', 'Meekijken…'));
     S.page(root, T('Watch', 'Meekijken'), code, [status], { back: () => { S.lobbyCleanup(); S.go('#/online'); } });
-    const at = location.hash;
+    const at = App.nav.hash();
     try {
       const res = await App.online.party.join(String(code).replace(/\D/g, ''));
       const game = (res.info.game && (await App.loadGame(res.info.game))) || null;
-      if (location.hash !== at) { res.transport.close(); return; }
+      if (App.nav.hash() !== at) { res.transport.close(); return; }
       if (!game) { res.transport.close(); status.textContent = T("This game isn't on this device. Update the app.", 'Dit spel staat niet op dit toestel. Werk de app bij.'); return; }
       const room = await App.room.joinOnline(res, { spectator: true });
       S.watchRoom(root, game, room, '#/online');
