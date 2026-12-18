@@ -34,6 +34,7 @@
   S.go = (hash) => { if (location.hash === hash) route(); else location.hash = hash; };
   // redraw of the same screen: #app.redraw stops the entry animations replaying (a flicker), see css/app.css
   let redraw = false;
+  let countedHash = null;
   function route() {
     if (S.update && S.update.atRoute()) return; // a new version is ready: load it on the way to a calm screen
     root.classList.toggle('redraw', redraw);
@@ -90,6 +91,8 @@
       else if (game) S.mount(game, root);
       else if (screen && TITLES[head]) screen(root, param);
       else showHome();
+      if (!game && location.hash !== countedHash) App.usage.screen(screen && TITLES[head] ? head : 'home'); // once, not per redraw
+      countedHash = location.hash;
     } catch (e) {
       console.error('[Playdeck] screen ' + head + ' failed', e);
       root.replaceChildren(S.topbar(null, 'home'), S.renderHome());

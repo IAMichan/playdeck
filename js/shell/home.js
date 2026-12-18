@@ -417,6 +417,10 @@
     // Browsing: shelves per category. Searching or a category picked: the card grid with favourites and records.
     // Shelves and cards are created lazily and cached for this render, so typing and switching categories stay instant.
     const gridEl = h('div', { class: 'grid' });
+    gridEl.addEventListener('click', (e) => { // a game opened from a search (js/core/usage.js)
+      const l = query.trim() && e.target.closest && e.target.closest('.card-link[data-warm]');
+      if (l) App.usage.pick(l.dataset.warm);
+    });
     const shelfHost = h('div', { class: 'shelves-host' });
     const cardCache = new Map();
     let shelfBuilt = false;
@@ -525,7 +529,7 @@
       oninput: () => applyQuery(true),
       // Escape clears what you typed (and keeps you in the field); Enter launches the top match when searching
       onkeydown: (e) => {
-        if (e.key === 'Enter' && query.trim() && firstMatchId) { e.preventDefault(); S.go('#/' + firstMatchId); return; }
+        if (e.key === 'Enter' && query.trim() && firstMatchId) { e.preventDefault(); App.usage.pick(firstMatchId); S.go('#/' + firstMatchId); return; }
         if (e.key !== 'Escape') return;
         e.preventDefault();
         if (input.value) setQuery(''); else input.blur();
@@ -540,6 +544,7 @@
       const enteredSearch = !extrasHidden && hide;
       if (hide !== extrasHidden) { extrasHidden = hide; extras.forEach((el) => (el.hidden = hide)); }
       fill();
+      App.usage.search(query, firstMatchId ? 1 : 0); // js/core/usage.js
       if (scroll && enteredSearch && matchMedia('(max-width: 720px)').matches) requestAnimationFrame(() => searchEl.scrollIntoView({ block: 'start' }));
     }
     function setQuery(v) { input.value = v; applyQuery(false); input.focus({ preventScroll: true }); }

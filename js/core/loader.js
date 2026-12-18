@@ -77,6 +77,12 @@
     document.head.appendChild(l);
   }));
   App.loadStickers = () => Promise.all([loadStickerCss(), App.store.ready.then(() => App.loadScript('js/core/collection.js')).then((ok) => ok && App.loadScript('js/shell/stickers.js'))]).then((r) => r[1]);
+  // anonymous counts (js/core/usage.js, loaded while idle): what is counted before it is in waits here
+  const usageQ = [];
+  App.usage = ['finish', 'search', 'pick', 'screen'].reduce((u, m) => { u[m] = (...a) => { usageQ.push([m, a]); }; return u; }, {
+    q: usageQ,
+    open(game, session) { const at = Date.now(); usageQ.push(['open', [game, session, at]]); return () => App.usage.played && App.usage.played(game, at); },
+  });
   /* Loaded while the browser is idle after the page has loaded and painted (never competing with startup):
      reactions and spectators for rooms (social.js), the setup wizard of party games, what players think (votes per
      game, ratings and the level of the week), suggestions, growing together (grow.js), a game on a short screen
@@ -88,6 +94,7 @@
     ['votes', 'suggest', 'grow', 'fit', 'display-settings', 'turns'].forEach((n) => App.loadScript('js/shell/' + n + '.js'));
     if (App.shell && App.shell.loadCredits) App.shell.loadCredits(); else App.loadScript('js/shell/credits.js');
     App.loadScript('js/core/clip.js');
+    App.loadScript('js/core/usage.js');
     App.loadStickers();
   }, { timeout: 4000 });
   if (document.readyState === 'complete') idleLoad();

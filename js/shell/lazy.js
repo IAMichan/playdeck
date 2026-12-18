@@ -103,6 +103,10 @@
     });
   }
 
+  // the admin page (#/admin, js/shell/admin.js)
+  lazyRoutes(['admin'], () => Promise.all([S.loadCss('css/admin.css', 'admin'), App.loadScript('js/shell/admin.js')]).then((r) => r[1]));
+  S.moreTitles.admin = 'Admin';
+
   /* ---------- tournaments, replays, relay (S.lazy) ---------- */
   const lazyMod = {};
   S.lazy = function (name) {

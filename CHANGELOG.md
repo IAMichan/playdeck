@@ -16,6 +16,14 @@ places to see what changed:
 
 ### Added
 
+- Admin page (`#/admin`, `js/shell/admin.js`, `css/admin.css`) for accounts in the new table `sk_admins`: devices
+  per day, the most played games (opened, finished, won, minutes), categories, modes, hours, what people search for and
+  find nothing for, device, language, screens, and from the server the daily challenge, Online, At your pace, thumbs,
+  the gallery with its reports, Build with AI and the weekly growth table. Settings shows a link for admins. Behind it,
+  anonymous usage counts (`js/core/usage.js`, loaded while idle): totals per day, kind and key, without a player, account,
+  device id or IP address, not counted with Do Not Track or Global Privacy Control. Run
+  `server/migrations/2026-12-admin.sql`, expose `sk_usage_add`, `sk_is_admin` and `sk_admin_stats`, and add an admin
+  (see [server/README.md](server/README.md#admin-page)).
 - *What's new* (`#/changelog`, the old Changelog, also opened from the message after an update) now lists the changes
   to the app itself, not only new games and changes to games: `NEWS` in `js/shell/credits.js`, one line per change in
   English and Dutch (see [CONTRIBUTING.md](CONTRIBUTING.md#improving-an-existing-game)). What came after a player's

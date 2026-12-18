@@ -11,7 +11,7 @@ edge functions). The commands below use its CLI, `infaris-guard`; on another sta
 Contents: [Files](#files) · [Design](#design) · [Requirements](#requirements) · [Fresh install](#fresh-install) ·
 [Functions to expose](#functions-to-expose) · [Migrations](#migrations) · [Edge functions](#edge-functions) ·
 [Realtime](#realtime) · [Make and gallery](#make-and-gallery) · [Account and cloud](#account-and-cloud) ·
-[Operations](#operations)
+[Admin page](#admin-page) · [Operations](#operations)
 
 ## Files
 
@@ -114,6 +114,8 @@ them) or the trigger functions (`sk_players_registered`, `sk_push_enqueue`, `sk_
 | Thumbs up or down per game | `sk_game_vote` | authenticated |
 | Votes per game for everyone | `sk_game_votes` | anon, authenticated |
 | Games that go together (players who liked one also liked the other) | `sk_game_related` | anon, authenticated |
+| Anonymous usage counts (what is played and searched, see [Admin page](#admin-page)) | `sk_usage_add` | anon, authenticated |
+| Admin page (`#/admin`, refused for everyone who is not in `sk_admins`) | `sk_is_admin`, `sk_admin_stats` | authenticated |
 | Build with AI credits, for `game-builder` with the player's token | `sk_ai_quota`, `sk_ai_take` | authenticated |
 
 The grants in `schema.sql` already match this table; exposing is the Data API's own allow-list on top of them.
@@ -149,6 +151,7 @@ them exposed in the Data API ([Functions to expose](#functions-to-expose)).
 | `2026-12-party-spectators.sql` | Spectators and the big screen: `sk_party_remove`, the host ends a removed player's or refused spectator's place in a party room | Yes | No |
 | `2026-12-ratings.sql` | Stars and quick tags for gallery creations (`sk_creation_ratings`, `sk_creation_rate`, a "Best rated" sort and rating columns in `sk_gallery`, which is dropped and created again), the level of the week (`sk_level_weeks`, `sk_level_week`, `sk_level_week_pick`) and thumbs up or down per game (`sk_game_votes`, `sk_game_vote`, `sk_game_votes()`). Run after `2026-12-creations.sql` | Yes | No |
 | `2026-12-suggestions.sql` | Games that go together for 'You might like this too' on the home screen: `sk_game_related()`, per game the 10 games most often liked by the same players (pairs liked together by at least 3 players). Run after `2026-12-ratings.sql` | Yes | No |
+| `2026-12-admin.sql` | The admin page: anonymous usage counts in `sk_usage` (`sk_usage_add`), admins by email in `sk_admins` (`sk_is_admin`) and `sk_admin_stats`, everything for `#/admin`. Run after `2026-12-growth.sql`, expose the three functions and add an admin (see [Admin page](#admin-page)) | Yes | No |
 | `2026-12-growth.sql` | Growing together: notifications when someone in your group passes you, the winner of the week (Monday morning) and a nudge when others in your group did today's daily challenge (`sk_push_groups`, `sk_players_passed`); for makers when a creation reaches 1, 5, 10, 25… players or likes (`sk_push_made`); on or off per topic (`sk_push_off`, `sk_push_prefs`, `sk_push_pref`); `sk_push_once` against sending twice; `sk_push_queue` gets `title`, `ref` and `num`, and `sk_push_take` returns them; `sk_growth` for `npm run growth`. Run after `2026-12-groups.sql` and `2026-12-creations.sql`, expose the new functions and deploy `turn-push` again | Yes | No |
 
 A new migration: add the statements to `schema.sql` (idempotent: `if not exists`, `create or replace`,
@@ -373,6 +376,28 @@ refused (a remix must be changed first). Reports work the same as for other crea
   to keep. Signing out leaves the progress on the device. Players can delete their cloud data themselves in Settings
   (`sk_cloud_reset`).
 - The daily challenge among friends uses `sk_friends`; no extra function is needed.
+
+## Admin page
+
+`#/admin` in the app shows the team what happens in Playdeck: devices per day, the most played games (opened,
+finished, won, minutes), categories and modes, what people search for (and find nothing for), when they play, phone
+or desktop, installed or in the browser, language, the screens they open, and from the server per game the daily
+challenge, Online, At your pace, thumbs and creations, the gallery with its reports, Build with AI and the weekly
+growth table (`sk_growth`).
+
+- **Usage counts are anonymous.** The app counts on the device (`js/core/usage.js`) and sends totals per day, kind and
+  key to `sk_usage_add` without a token (role `anon`): no player, user, device id or IP address is stored. A search
+  term only counts when it is 2 to 30 letters, digits and spaces without a long number. Devices that send Do Not Track
+  or Global Privacy Control count nothing, and nothing is sent from `localhost`.
+- **Admins** are email addresses in `sk_admins`; `sk_is_admin` checks the signed-in token's `email` claim (never an
+  anonymous account). Add one as the owner, without putting the address in this repository:
+
+  ```bash
+  infaris-guard hosting db sql <databaseId> --write --yes --query "insert into sk_admins (email) values ('<email>') on conflict do nothing"
+  ```
+
+  Remove one with `delete from sk_admins where email = '<email>'`. The admin signs in in the app; Settings then shows
+  a link to the admin page.
 
 ## Operations
 
