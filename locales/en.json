@@ -296,7 +296,7 @@
   "This backup has no players in it.": "This backup has no players in it.",
   "This file is too large to be a Playdeck backup.": "This file is too large to be a Playdeck backup.",
   "The connection was lost. Keep both devices close together and try again.": "The connection was lost. Keep both devices close together and try again.",
-  "iPhone and iPad ask again after every update or restart. To allow it for good: Settings app › Apps › Safari › Camera and Microphone › Allow.": "iPhone and iPad ask again after every update or restart. To allow it for good: Settings app › Apps › Safari › Camera and Microphone › Allow.",
+  "On iPhone and iPad, the app on the home screen asks again for every new game: iOS doesn't remember it there. To not be asked any more: play in Safari, tap aA next to the address › Website Settings › Camera and Microphone › Allow.": "On iPhone and iPad, the app on the home screen asks again for every new game: iOS doesn't remember it there. To not be asked any more: play in Safari, tap aA next to the address › Website Settings › Camera and Microphone › Allow.",
   "iPhone and iPad ask again after every update or restart. To allow it for good: tap aA next to the address › Website Settings › Camera and Microphone › Allow.": "iPhone and iPad ask again after every update or restart. To allow it for good: tap aA next to the address › Website Settings › Camera and Microphone › Allow.",
   "Camera and microphone record": "Camera and microphone record",
   "Camera records": "Camera records",

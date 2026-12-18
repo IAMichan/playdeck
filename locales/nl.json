@@ -296,7 +296,7 @@
   "This backup has no players in it.": "Er staan geen spelers in deze back-up.",
   "This file is too large to be a Playdeck backup.": "Dit bestand is te groot voor een Playdeck-back-up.",
   "The connection was lost. Keep both devices close together and try again.": "De verbinding viel weg. Houd beide toestellen dicht bij elkaar en probeer het opnieuw.",
-  "iPhone and iPad ask again after every update or restart. To allow it for good: Settings app › Apps › Safari › Camera and Microphone › Allow.": "iPhone en iPad vragen dit na elke update of herstart opnieuw. Voor altijd toestaan: app Instellingen › Apps › Safari › Camera en Microfoon › Sta toe.",
+  "On iPhone and iPad, the app on the home screen asks again for every new game: iOS doesn't remember it there. To not be asked any more: play in Safari, tap aA next to the address › Website Settings › Camera and Microphone › Allow.": "Op iPhone en iPad vraagt de app op het beginscherm dit bij elk nieuw spel opnieuw: iOS onthoudt het daar niet. Om het niet meer te krijgen: speel in Safari, tik op aA naast het adres › Website-instellingen › Camera en Microfoon › Sta toe.",
   "iPhone and iPad ask again after every update or restart. To allow it for good: tap aA next to the address › Website Settings › Camera and Microphone › Allow.": "iPhone en iPad vragen dit na elke update of herstart opnieuw. Voor altijd toestaan: tik op aA naast het adres › Website-instellingen › Camera en Microfoon › Sta toe.",
   "Camera and microphone record": "Camera en microfoon nemen op",
   "Camera records": "Camera neemt op",
