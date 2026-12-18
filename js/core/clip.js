@@ -61,16 +61,18 @@
      Settings, any other page: idle), when the player switches the camera or microphone off in Settings (trim), or
      when the browser ends it. The next game then asks once more where the browser does not remember the permission. */
   /* iPhone and iPad (Safari, and the app on the home screen) keep an allowed camera or microphone only while the page
-     is open: every restart and every reload asks again, also the reload that loads an update (js/shell/main.js),
-     unless the player set Playdeck to Allow in Safari's settings. No code can change that, so the player is told once,
-     the first time the browser asks again, where to set it for good; Settings keeps saying it (js/shell/settings.js). */
+     is open: every restart and every reload asks again, also the reload that loads an update (js/shell/main.js).
+     In Safari, setting Playdeck to Allow (aA › Website Settings) stops that. The app on the home screen has no such
+     setting and forgets it even sooner: every change of the #-address (every new game) asks again (WebKit bug 215884).
+     No code can change that, so the player is told once, the first time the browser asks again, what helps; Settings
+     keeps saying it (js/shell/settings.js). */
   const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   /** Where to allow the camera and microphone for good on this device, or null where the browser remembers it. */
   function tip() {
     if (!IOS) return null;
     const T = App.T;
     return navigator.standalone
-      ? T('iPhone and iPad ask again after every update or restart. To allow it for good: Settings app › Apps › Safari › Camera and Microphone › Allow.', 'iPhone en iPad vragen dit na elke update of herstart opnieuw. Voor altijd toestaan: app Instellingen › Apps › Safari › Camera en Microfoon › Sta toe.')
+      ? T('On iPhone and iPad, the app on the home screen asks again for every new game: iOS doesn\'t remember it there. To not be asked any more: play in Safari, tap aA next to the address › Website Settings › Camera and Microphone › Allow.', 'Op iPhone en iPad vraagt de app op het beginscherm dit bij elk nieuw spel opnieuw: iOS onthoudt het daar niet. Om het niet meer te krijgen: speel in Safari, tik op aA naast het adres › Website-instellingen › Camera en Microfoon › Sta toe.')
       : T('iPhone and iPad ask again after every update or restart. To allow it for good: tap aA next to the address › Website Settings › Camera and Microphone › Allow.', 'iPhone en iPad vragen dit na elke update of herstart opnieuw. Voor altijd toestaan: tik op aA naast het adres › Website-instellingen › Camera en Microfoon › Sta toe.');
   }
   /** Whether the browser allows the camera and/or microphone without asking: true, false, or null when it can't say. */

@@ -320,6 +320,23 @@ test('iPhone asks again every visit: says once where to allow it for good, and S
   expect(errors).toEqual([]);
 });
 
+test('the app on the home screen of an iPhone: the tip says to play in Safari @chromium-only', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'a fake camera is available in Chromium');
+  await skipIntros(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('playdeck:clip:cam', 'true');
+    Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148' });
+    Object.defineProperty(navigator, 'standalone', { get: () => true });
+    const q = navigator.permissions.query.bind(navigator.permissions);
+    navigator.permissions.query = (d) => (/^(camera|microphone)$/.test(d.name) ? Promise.resolve({ state: 'prompt' }) : q(d));
+  });
+  await page.goto('./#/lights-out');
+  await expect(page.locator('.clip-rec')).toBeVisible();
+  await expect(page.locator('.toast', { hasText: 'for every new game' })).toContainText('play in Safari');
+  await page.goto('./#/settings');
+  await expect(page.locator('.settings-hint')).toContainText('home screen');
+});
+
 test('a browser that remembers the camera: no tip about it @chromium-only', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'a fake camera is available in Chromium');
   await skipIntros(page);
