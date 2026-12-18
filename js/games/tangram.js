@@ -19,7 +19,8 @@
   const PNAME = { L: T('large triangle', 'grote driehoek'), M: T('medium triangle', 'middelgrote driehoek'), Q: T('square', 'vierkant'), P: T('parallelogram', 'parallellogram'), S: T('small triangle', 'kleine driehoek') };
   const COS = [], SIN = [];
   for (let k = 0; k < 8; k++) { COS.push(Math.round(Math.cos((k * Math.PI) / 4) * 1e12) / 1e12); SIN.push(Math.round(Math.sin((k * Math.PI) / 4) * 1e12) / 1e12); }
-  const turn = ([x, y], k) => [x * COS[k] - y * SIN[k], x * SIN[k] + y * COS[k]];
+  /** Turns a point k × 45° clockwise. k may be negative (snap turns back with -1): it wraps into 0..7 first. */
+  const turn = ([x, y], k) => { k = ((k % 8) + 8) % 8; return [x * COS[k] - y * SIN[k], x * SIN[k] + y * COS[k]]; };
   /** The canonical piece t, flipped (f) and turned (k), around its own origin. */
   function shape(t, k, f) { return POLY[t].map(([x, y]) => turn([f ? -x : x, y], ((k % 8) + 8) % 8)); }
   const at = (s) => shape(s.t, s.k, s.f).map(([x, y]) => [x + s.x, y + s.y]);
