@@ -106,6 +106,7 @@ js/core/                   building blocks, no screens
   backup.js                backup file format, checking, merge rules, snapshot/undo, transfer (loaded on demand)
   loader.js                loads games lazily from js/games/registry.js and js/games/meta.js
   cloud.js                 optional sign-in (Infaris Auth, PKCE without an SDK) and progress sync
+  cloud-sync.js            the sync itself: pull, push, values in parts, IndexedDB sources (loaded when signed in)
   realtime.js              one WebSocket to Realtime, used only as a "something changed" signal
 js/data/<name>.js          shared data (dictionaries of Word Duel and Word Board), listed in PLAYDECK_DATA
 js/games/registry.js       THE list of games (one line per game), plus PLAYDECK_DATA
@@ -282,8 +283,12 @@ headers and Content-Security-Policy as the live site. See [releasing.md](releasi
 - localStorage first; a value that no longer fits moves to IndexedDB (`js/core/idb.js`) and is read back into memory
   before the app starts, so `App.store.get()` stays synchronous and nothing is lost on a full device.
 - Progress belongs to the active profile (`js/core/profile.js`); several people can share one device.
-- With an optional account, `js/core/cloud.js` syncs every key except language, theme, sound, vibration, active player,
-  the home screen filter, Build with AI games, a tournament in progress and saved replays. Per key the latest change wins.
+- With an optional account, `js/core/cloud.js` syncs everything, so another device looks the same: progress, settings
+  (language, theme, sound, vibration, display), Build with AI games with the HTML of their versions, and installed
+  community games with what they saved (both from IndexedDB, through `cloud.source()`). Only the player holding this
+  device, camera and microphone permission, saved replays (video) and home screen suggestions stay per device. A value
+  over the 64 kB a cloud row holds goes up in parts. Per key the latest change wins; the player list and the list of
+  Build with AI games are merged.
 
 ### Backup and transfer
 

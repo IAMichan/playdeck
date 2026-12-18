@@ -111,7 +111,8 @@ test('signing in is optional and syncs progress to a second device', async ({ br
   await signIn(pa);
   expect(cloud.rows.get('profiles').value[0].name).toBe('Sanne');
   expect(cloud.rows.get('p:p1:g:sudoku:best:easy').value).toBe(93);
-  expect(cloud.rows.has('theme')).toBe(false); // theme stays per device
+  expect(cloud.rows.get('theme').value).toBe('dark'); // settings go along too
+  expect(cloud.rows.has('activeProfile')).toBe(false); // who holds this device stays per device
 
   // device B: empty, sign in → gets A's progress
   const b = await browser.newContext({ serviceWorkers: 'block' });
@@ -124,6 +125,7 @@ test('signing in is optional and syncs progress to a second device', async ({ br
   await signIn(pb);
   await expect.poll(() => pb.evaluate(() => JSON.parse(localStorage.getItem('playdeck:profiles'))[0].name)).toBe('Sanne');
   expect(await pb.evaluate(() => localStorage.getItem('playdeck:p:p1:g:sudoku:best:easy'))).toBe('93');
+  await expect(pb.locator('html')).toHaveAttribute('data-theme', 'dark');
 
   // a change on B goes (after a short pause) to the cloud and arrives on A when returning
   await pb.evaluate(() => App.store.set('p:p1:g:sudoku:best:easy', 71));
@@ -142,6 +144,105 @@ test('signing in is optional and syncs progress to a second device', async ({ br
   expect(errB).toEqual([]);
   await a.close();
   await b.close();
+});
+
+test('settings, large values, Build with AI games and community games reach your other device', async ({ browser }) => {
+  const cloud = fakeCloud();
+  const device = async () => {
+    const ctx = await browser.newContext({ serviceWorkers: 'block' });
+    await cloud.attach(ctx);
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await skipIntros(page);
+    return { ctx, page, errors };
+  };
+  const a = await device();
+  await a.page.addInitScript(() => {
+    if (localStorage.getItem('playdeck:profiles')) return;
+    localStorage.setItem('playdeck:profiles', JSON.stringify([{ id: 'p1', name: 'Sanne', avatar: '🦊', color: '#2B59FF', created: 1 }]));
+    localStorage.setItem('playdeck:activeProfile', '"p1"');
+  });
+  await a.page.goto('./');
+  await signIn(a.page);
+
+  // on A: sound off, larger text, a value far over the 64 kB of one cloud row (with emoji), a game made with AI
+  // (its HTML in IndexedDB) and an installed community game with a saved value
+  const big = 'ab🦊'.repeat(30000);
+  const html = '<!doctype html><title>Mine</title>' + 'x'.repeat(150000);
+  await a.page.evaluate(async ({ big, html }) => {
+    App.store.set('sound', false);
+    App.display.set({ text: 2 });
+    App.store.set('p:p1:g:sudoku:notes', big);
+    const p = { id: 'g1', title: 'Mine', created: 1, updated: 2, chat: [], versions: [{ n: 1, at: 2, title: 'Mine', kind: 'write', note: '', size: html.length }], cur: 1, next: 2, best: null, store: {}, shelf: null };
+    await PlaydeckDB.set('kv', 'pdbuild:g1:1', html);
+    App.cloud.touch('build:h:g1:1');
+    App.store.set('build:p:g1', p);
+    App.store.set('build:index', [{ id: 'g1', title: 'Mine', created: 1, updated: 2, v: 1, best: null, shelf: null, art: null }]);
+    await App.packs.idb.set('packs', 'dots', { manifest: { id: 'dots', name: { en: 'Dots' }, desc: { en: 'Dots' }, author: 'Me', version: '1.0.0', cat: 'puzzle' }, code: 'game()', source: 'file', installed: 1, updated: 1, plays: 0 });
+    await App.packs.idb.set('data', 'dots', { level: 4 });
+    await App.cloud.sync();
+  }, { big, html });
+  for (const r of cloud.rows.values()) if (r.value != null) expect(JSON.stringify(r.value).length).toBeLessThan(65536);
+  expect(cloud.rows.get('p:p1:g:sudoku:notes').value['~parts']).toBeGreaterThan(1);
+
+  // B signs in and has all of it
+  const b = await device();
+  await b.page.goto('./');
+  await signIn(b.page);
+  await expect.poll(() => b.page.evaluate(() => App.store.get('sound', true))).toBe(false);
+  expect(await b.page.evaluate(() => App.display.get().text)).toBe(2);
+  expect(await b.page.evaluate(() => App.store.get('p:p1:g:sudoku:notes', null))).toBe(big);
+  expect(await b.page.evaluate(() => PlaydeckDB.get('kv', 'pdbuild:g1:1'))).toBe(html);
+  expect(await b.page.evaluate(() => App.store.get('build:index', []).map((x) => x.id))).toEqual(['g1']);
+  expect(await b.page.evaluate(() => App.packs.idb.get('data', 'dots'))).toEqual({ level: 4 });
+  await expect.poll(() => b.page.evaluate(() => App.packs.list().map((r) => r.manifest.id))).toEqual(['dots']);
+
+  // a smaller value later: the parts it no longer needs are cleared
+  await a.page.evaluate(async () => { App.store.set('p:p1:g:sudoku:notes', 'short'); await App.cloud.sync(); });
+  expect(cloud.rows.get('p:p1:g:sudoku:notes').value).toBe('short');
+  expect([...cloud.rows.entries()].filter(([k, r]) => k.includes('~part:') && k.endsWith('notes') && r.value != null)).toEqual([]);
+  await b.page.evaluate(() => App.cloud.sync());
+  expect(await b.page.evaluate(() => App.store.get('p:p1:g:sudoku:notes', null))).toBe('short');
+
+  // a game deleted on B disappears on A, HTML included
+  await b.page.evaluate(async () => {
+    await PlaydeckDB.del('kv', 'pdbuild:g1:1');
+    App.cloud.touch('build:h:g1:1');
+    App.store.del('build:p:g1');
+    App.store.set('build:index', []);
+    await App.cloud.sync();
+  });
+  await a.page.evaluate(() => App.cloud.sync());
+  expect(await a.page.evaluate(() => App.store.get('build:index', []))).toEqual([]);
+  expect(await a.page.evaluate(() => PlaydeckDB.get('kv', 'pdbuild:g1:1'))).toBeUndefined();
+
+  expect(a.errors).toEqual([]);
+  expect(b.errors).toEqual([]);
+  await a.ctx.close();
+  await b.ctx.close();
+});
+
+test('a device that was linked before settings went along sends them up once', async ({ browser }) => {
+  const cloud = fakeCloud();
+  const ctx = await browser.newContext({ serviceWorkers: 'block' });
+  await cloud.attach(ctx);
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await skipIntros(page);
+  await page.addInitScript(() => {
+    if (localStorage.getItem('playdeck-cloud:state')) return;
+    const user = { id: '00000000-0000-4000-8000-000000000001', email: 'speler@example.nl' };
+    localStorage.setItem('playdeck-cloud:session', JSON.stringify({ access_token: 'at-old', refresh_token: 'rt', expires_at: Math.floor(Date.now() / 1000) + 900, user }));
+    localStorage.setItem('playdeck-cloud:state', JSON.stringify({ user: user.id, linked: true, rev: 0, dirty: {} }));
+    localStorage.setItem('playdeck:theme', '"dark"');
+    localStorage.setItem('playdeck:sound', 'false');
+  });
+  await page.goto('./');
+  await expect.poll(() => cloud.rows.get('theme') && cloud.rows.get('theme').value).toBe('dark');
+  expect(cloud.rows.get('sound').value).toBe(false);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('playdeck-cloud:state')).scope)).toBe(2);
+  expect(errors).toEqual([]);
+  await ctx.close();
 });
 
 test('renaming your player goes to your other devices and merges with changes made there', async ({ browser }) => {

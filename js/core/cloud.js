@@ -11,26 +11,28 @@
    Sync: per key of App.store. Locally we track which keys changed (dirty); the server gives every change
    an increasing rev, so a device fetches "everything after rev X". Pull first (local dirty keys win),
    then push. Last writer wins per key. Automatic: shortly after every change, when the app comes back into
-   view or online, and every minute while it is open. */
+   view or online, and every minute while it is open.
+
+   Everything a signed-in player has goes along, so another device looks the same: progress, settings (language,
+   theme, sound, vibration, display), games made with Build with AI and installed community games (from IndexedDB,
+   through cloud.source). The sync itself, with large values in parts, is in js/core/cloud-sync.js. */
 (function (App) {
   'use strict';
   const { store, T } = App;
   const SESSION = 'playdeck-cloud:session', STATE = 'playdeck-cloud:state', PKCE = 'playdeck-cloud:pkce', BACK = 'playdeck-cloud:back';
   const ANON = 'playdeck-cloud:anon'; // anonymous Infaris account of this device, only for online play
-  /** Stays per device: language, theme, sound, vibration, active player, filter on the home screen, camera and
-      what replays record (clip:cam, clip:mic, clip:sound, also per game as clip:cam:<game id>: permission is per device),
-      and the content language games derive from the app language (e.g. p:<id>:g:word-board:set:lang).
-      Games made with Build with AI (build:…) stay on the device too: whole HTML files with their versions are too
-      large for the cloud rows. A tournament in progress and saved replays (p:<id>:replays, p:<id>:clips) belong to this device too, and so does what the
-      home screen suggested and learned (p:<id>:suggest, js/shell/suggest.js): it changes on every device that shows it. */
-  const LOCAL = /^(lang|theme|display|sound|haptics|activeProfile|filter|tournament|news-seen)$|^clip:(cam|mic|sound)(:[a-z0-9-]+)?$|^p:[^:]+:g:[^:]+:set:lang$|^build:|^p:[^:]+:(replays|clips|suggest)$/;
+  /** Stays per device: which player is holding this device (activeProfile), camera and what replays record
+      (clip:cam, clip:mic, clip:sound, also per game as clip:cam:<game id>: permission is per device), saved replays
+      (p:<id>:replays, p:<id>:clips: recorded video, far too large for the cloud) and what the home screen suggested
+      and learned (p:<id>:suggest, js/shell/suggest.js): it changes on every device that shows it. */
+  const LOCAL = /^activeProfile$|^clip:(cam|mic|sound)(:[a-z0-9-]+)?$|^p:[^:]+:(replays|clips|suggest)$|^build:~part:/;
   const cfg = () => (App.config && App.config.cloud) || {};
   const key = () => (App.config && App.config.online && App.config.online.key) || '';
   const read = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   const write = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
   let session = read(SESSION, null);
-  let state = read(STATE, null) || {}; // { user, rev, dirty: {key: 1}, linked, last }
+  let state = read(STATE, null) || {}; // { user, rev, dirty: {key: 1}, linked, last, scope, parts: {key: n} }
   let applying = false, timer = null, running = null, again = false;
   const listeners = new Set();
   const saveState = () => write(STATE, state);
@@ -194,112 +196,35 @@
   }
 
   /* ---------- sync ---------- */
-  store.onChange = (k) => {
+  const touch = (k) => {
     if (applying || !session || !state.linked || !syncable(k)) return;
     state.dirty = state.dirty || {};
     state.dirty[k] = 1;
     saveState();
     schedule(3000);
   };
+  store.onChange = touch;
   function schedule(ms) {
     clearTimeout(timer);
     if (session && state.linked) timer = setTimeout(() => cloud.sync().catch(() => {}), ms);
   }
-  const rawValue = (k) => store.get(k, null); // also a value kept in IndexedDB (js/core/store.js)
-  /** Keys that are merged instead of skipped when this device changed them too: the player list (names, avatars)
-      and its tombstones. They stay dirty, so the merged version goes back up with the next push. */
-  const MERGE = {
-    profilesRemoved: (mine, theirs) => Object.assign({}, theirs || {}, mine || {}),
-    profiles: (mine, theirs) => App.profile.merge(mine, theirs, store.get('profilesRemoved', {})),
-  };
-  const ORDER = (k) => (k === 'profilesRemoved' ? 0 : k === 'profiles' ? 1 : -1);
-  function applyRemote(rows) {
-    applying = true;
-    let profilesChanged = false;
-    try {
-      rows.map((r) => { const c = App.legacy.convertKey(r.key, r.value); return c && { key: c[0], value: c[1] }; }).filter(Boolean)
-        // rows from devices that haven't updated yet may use the old Dutch names
-        .sort((a, b) => ORDER(a.key) - ORDER(b.key))
-        .forEach((r) => {
-          if (!syncable(r.key)) return;
-          if (state.dirty && state.dirty[r.key]) {
-            if (!MERGE[r.key] || r.value == null) return;
-            const merged = MERGE[r.key](store.get(r.key, null), r.value);
-            if (JSON.stringify(merged) !== JSON.stringify(store.get(r.key, null))) { store.set(r.key, merged); profilesChanged = true; }
-            return;
-          }
-          if (r.key === 'profiles' || r.key === 'profilesRemoved') profilesChanged = true;
-          if (r.value == null) store.del(r.key); else store.set(r.key, r.value);
-        });
-    } finally { applying = false; }
-    return profilesChanged;
-  }
-  async function pull() {
-    let changed = false;
-    for (;;) {
-      const rows = await rpc('sk_cloud_pull', { p_after: state.rev || 0 });
-      if (!rows || !rows.length) break;
-      applyRemote(rows);
-      state.rev = rows[rows.length - 1].rev;
-      saveState();
-      changed = true;
-      if (rows.length < 500) break;
-    }
-    return changed;
-  }
-  async function push() {
-    const keys = Object.keys(state.dirty || {});
-    for (let i = 0; i < keys.length; i += 200) {
-      const part = keys.slice(i, i + 200);
-      const items = part.map((k) => ({ k, v: rawValue(k) }));
-      await rpc('sk_cloud_push', { p_items: items });
-      // only tick off what has not changed again in the meantime
-      items.forEach((i) => { if (JSON.stringify(rawValue(i.k)) === JSON.stringify(i.v)) delete state.dirty[i.k]; });
-      saveState();
-    }
-  }
-  /** Does this device have its own progress (more than the empty default profile)? */
-  const hasLocalProgress = () => store.keys('p:').some((k) => syncable(k) && !/:online$/.test(k));
-  const markAllDirty = () => { state.dirty = {}; store.keys().filter(syncable).forEach((k) => (state.dirty[k] = 1)); saveState(); };
-  /** Use the cloud's progress on this device. Everything is fetched first and only then swapped in, in one go: while
-      the local progress is gone the screen may redraw, and a redraw creates a default player (js/core/profile.js) that
-      would be newer than yours in the cloud, win the merge and be pushed back over your own player. */
-  async function replaceLocal() {
-    const rows = [];
-    let rev = 0;
-    for (;;) {
-      const part = await rpc('sk_cloud_pull', { p_after: rev });
-      if (!part || !part.length) break;
-      rows.push(...part);
-      rev = part[part.length - 1].rev;
-      if (part.length < 500) break;
-    }
-    applying = true;
-    try { store.keys().filter(syncable).forEach((k) => store.del(k)); } finally { applying = false; }
-    state.dirty = {};
-    applyRemote(rows);
-    state.rev = rev;
-  }
-
-  /** First time with this user on this device: choose which progress to keep. Returns the choice, or false. */
-  async function link() {
-    const info = await rpc('sk_cloud_info');
-    const cloudHas = info && info.keys > 0;
-    let choice = 'upload';
-    if (cloudHas && !hasLocalProgress()) choice = 'download';
-    else if (cloudHas) choice = await cloud.ask(info);
-    if (!choice) { await cloud.signOut(); return false; }
-    if (choice === 'download') await replaceLocal();
-    else {
-      if (cloudHas) await rpc('sk_cloud_reset');
-      state.rev = 0;
-      markAllDirty();
-    }
-    // only linked once the choice went through: a failed download links nothing and is asked again next time
-    state.user = session.user.id;
-    state.linked = true;
-    saveState();
-    return choice;
+  const sources = [], remoteListeners = new Set();
+  /** The sync itself (pull, push, the first link, large values, sources) is in js/core/cloud-sync.js, loaded the first
+      time it is needed: only signed-in players pay for it. */
+  let engine = null;
+  async function loadEngine() {
+    if (engine) return engine;
+    if (!App.cloudEngine && !(await App.loadScript('js/core/cloud-sync.js'))) throw new Error('offline');
+    engine = App.cloudEngine({
+      store, rpc, syncable, sources, remoteListeners, saveState,
+      get state() { return state; },
+      set state(v) { state = v; },
+      setApplying: (b) => { applying = b; },
+      session: () => session,
+      ask: (info) => cloud.ask(info),
+      signOut: () => cloud.signOut(),
+    });
+    return engine;
   }
 
   const cloud = {
@@ -343,18 +268,22 @@
       running = (async () => {
         emit();
         try {
-          let changed = false;
+          const E = await loadEngine();
+          let changed = false, choice = null;
           if (!state.linked || state.user !== session.user.id) {
             state = { dirty: {} };
-            const choice = await link();
+            choice = await E.link();
             if (!choice) return;
             changed = choice === 'download';
-          }
-          changed = (await pull()) || changed;
-          await push();
+          } else await E.upgrade();
+          changed = (await E.pull()) || changed;
+          await E.push();
           state.last = Date.now();
           state.error = null;
           saveState();
+          // the account's language differs from this device's: all texts are built at startup (App.setLang)
+          const lang = store.get('lang', null);
+          if (choice === 'download' && lang && lang !== App.lang && App.i18n && (App.i18n.all || []).some((l) => l.code === lang)) { location.reload(); return; }
           if (changed && App.shell) (App.shell.refresh || App.shell.render || (() => {}))();
           if (changed && App.online) App.online.catchUp();
         } catch (e) {
@@ -376,6 +305,12 @@
     },
     /** Choice dialog; the shell provides it (js/shell/settings.js). Returns 'download', 'upload' or null. */
     ask: async () => 'download',
+    /** Data outside App.store joins the sync: { test(key), get(key) → value or null, set(key, value or null), keys() }. */
+    source(s) { sources.push(s); },
+    /** A key of a source changed on this device (App.store reports its own changes). */
+    touch,
+    /** fn(keys) after values came in from the cloud; returns off(). */
+    onRemote(fn) { remoteListeners.add(fn); return () => remoteListeners.delete(fn); },
   };
   App.cloud = cloud;
 
