@@ -618,8 +618,7 @@
       const btns = B.groups.map((G, i) => {
         const b = h('button', { class: 'btn sm pp-mech', type: 'button', onclick: () => { sel = i; use(i); } });
         b.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${G.t === 'r' ? ROT_ICON : SLIDE_ICON}</svg>`;
-        b.append(h('span', null, G.t === 'r' ? T('Crank', 'Slinger') : T('Lever', 'Hendel')), h('span', { class: 'pp-no' }, String(i + 1)));
-        b.setAttribute('aria-label', (G.t === 'r' ? T('Turn crank ', 'Draai slinger ') : T('Pull lever ', 'Trek hendel ')) + (i + 1));
+        b.append(h('span', null, G.t === 'r' ? T('Crank', 'Slinger') : T('Lever', 'Hendel')), ' ', h('span', { class: 'pp-no' }, String(i + 1)));
         mechs.appendChild(b);
         return b;
       });
