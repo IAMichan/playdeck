@@ -103,7 +103,16 @@
   <!-- jsonld:start --><!-- jsonld:end -->
 </head>
 <body>
-  <div id="app"></div>
+  <!-- Until the app starts: a loading screen, which the first screen replaces (js/shell/main.js). It only appears
+       after a moment, so a quick start shows no flash; on a slow connection js/boot.js adds a note (slow), and a button
+       to try again when it takes far too long (stuck) or a file of the app couldn't be loaded (failed). -->
+  <div id="app"><div class="boot" id="boot" role="status" aria-busy="true">
+    <img class="boot-icon" src="icons/icon.svg" alt="" width="64" height="64">
+    <p class="boot-msg"><span lang="en">Loading Playdeck…</span><span lang="nl">Playdeck laden…</span></p>
+    <p class="boot-slow"><span lang="en">Slow connection. Still loading, this can take a moment.</span><span lang="nl">Trage verbinding. Nog even geduld, het laden duurt wat langer.</span></p>
+    <p class="boot-fail"><span lang="en">Playdeck couldn't be loaded completely. Check your connection and try again.</span><span lang="nl">Playdeck kon niet helemaal geladen worden. Controleer je verbinding en probeer het opnieuw.</span></p>
+    <button class="btn primary boot-retry" id="boot-retry" type="button"><span lang="en">Try again</span><span lang="nl">Opnieuw proberen</span></button>
+  </div></div>
   <!-- Welcome page: the first page for new visitors and search engines. Plain HTML, so everything is readable
        without JavaScript; js/shell/welcome.js makes it interactive (and Dutch via data-i18n). Reopen: #/welcome -->
   <div id="welcome" class="lp">
