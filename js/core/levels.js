@@ -14,6 +14,8 @@
                                                     // a scene for the path (see SCENES in js/shell/levels.js)
        endless?(k, n) → same as get,                // optional: level count + k, harder as k grows, never ending
      }                                              // (docs/game-contract.md: helpers grow, cycle, tier)
+   A game without its own endless() gets endless levels anyway (autoEndless below); endless: false turns that off, for
+   hand-made levels that would only come back the same.
    In a level the game gets ctx.mode === 'level', ctx.session.level = n and a fixed ctx.rng (seed per level),
    and finishes with the usual ctx.finish({ win, score, hints }). The shell handles stars, unlocking and XP. */
 (function (App) {
@@ -41,11 +43,36 @@
   }
   function safe(fn) { try { return fn(); } catch (e) { return null; } }
 
+  /* Endless levels for a game that has no endless() of its own: the hardest fixed levels again, each with its own seed
+     (so a new board, deal or puzzle), and harder per ring of ten. The pool narrows towards the very last levels, and
+     the bar rises: from the second ring you need the base level's two-star mark to pass, from the fourth its three. */
+  function autoEndless(game) {
+    const L = game.levels, T = App.T;
+    const fn = function (k) {
+      const c = L.count, t = App.levels.tier(k, 10);
+      const pool = Math.max(1, Math.min(c, Math.max(3, Math.round((c / 3) * Math.pow(0.5, t)))));
+      const base = Object.assign({ options: {} }, L.get(c - pool + 1 + ((k - 1) % pool)) || {});
+      const need = t < 1 ? 1 : t < 3 ? 2 : 3;
+      if (need === 1) return base;
+      return Object.assign({}, base, {
+        goal: (base.goal || T('Win', 'Win')) + T(' · at least ' + need + ' stars', ' · minstens ' + need + ' sterren'),
+        pass: (res) => stars(game, base, res) >= need,
+      });
+    };
+    fn.auto = true;
+    return fn;
+  }
+
   App.levels = {
     // a game that isn't loaded yet (js/core/loader.js) only has count and worlds; levels.get comes with the game file
     has: (game) => !!(game && game.levels && game.levels.count > 0 && (typeof game.levels.get === 'function' || (App.loaded && !App.loaded(game)))),
     cfg,
     endless: isEndless,
+    /** Called by App.register: a game with levels but no endless() gets endless levels made from its hardest ones. */
+    fill(game) {
+      const L = game && game.levels;
+      if (L && L.count > 0 && typeof L.get === 'function' && L.endless === undefined) L.endless = autoEndless(game);
+    },
     max,
     grow: (k, from, to, half) => to + (from - to) * Math.pow(0.5, Math.max(0, k) / (half || 20)),
     cycle: (k, list) => list[(((k - 1) % list.length) + list.length) % list.length],

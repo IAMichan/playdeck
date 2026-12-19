@@ -991,6 +991,7 @@
     tune: TUNE,
     levels: {
       count: LEVELS.length,
+      endless: false, // hand-made levels: no endless ones
       get(k) {
         const lv = LEVELS[k - 1];
         const [t3, t2] = starThresholds(lv.par);

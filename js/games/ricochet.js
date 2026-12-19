@@ -1137,6 +1137,7 @@
     css,
     levels: {
       count: LEVELS.length,
+      endless: false, // hand-made levels: no endless ones
       get(k) {
         const L = LEVELS[k - 1];
         const cnt = targetCount(L);

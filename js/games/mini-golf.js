@@ -386,6 +386,7 @@
     bestLabel: (rec) => { const v = rec.get('best:front', null); return v ? T('Front nine: ' + v, 'Eerste negen: ' + v) : null; },
     levels: {
       count: HOLES.length,
+      endless: false, // hand-made holes: no endless ones
       worlds: [[T('Front Nine', 'Eerste negen'), 1], [T('Back Nine', 'Laatste negen'), 10]],
       get: (n) => {
         const p = HOLES[n - 1].par;

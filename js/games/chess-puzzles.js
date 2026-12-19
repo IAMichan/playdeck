@@ -734,6 +734,7 @@
     css,
     levels: {
       count: LEVEL_COUNT,
+      endless: false, // hand-made puzzles: no endless ones
       get(k) {
         const tier = k <= 15 ? 1 : k <= 30 ? 2 : 3;
         return {

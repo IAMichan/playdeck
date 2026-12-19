@@ -50,17 +50,22 @@
   const levels = {
     count: LV.length,
     worlds: [[T('Warming up', 'Opwarmen'), 1], [T('On a roll', 'Op dreef'), 11], [T('Know-it-all', 'Betweter'), 21]],
-    get(n) {
-      const [need, lives, steps] = LV[Math.max(0, Math.min(LV.length - 1, n - 1))];
-      return {
-        options: { need, lives, steps },
-        goal: T('Get ' + need + ' right with ' + livesTxt(lives), 'Heb er ' + need + ' goed met ' + livesTxt(lives)),
-        pass: (r) => r.score >= need,
-        stars: (r) => (r.score < need ? 0 : r.data && r.data.lost === 0 ? 3 : r.data && r.data.lost < lives - 1 ? 2 : 1),
-        starsText: T('Three stars: no mistakes.', 'Drie sterren: zonder fouten.'),
-      };
+    get: (n) => hlLevel(LV[Math.max(0, Math.min(LV.length - 1, n - 1))]),
+    // endless: 3, 2 or 1 lives in turn, and every ring a longer streak; a run is 60 steps, so the streak stays below 42
+    endless(k) {
+      const lives = App.levels.cycle(k, [3, 2, 1]), top = { 3: [20, 42], 2: [15, 36], 1: [12, 30] }[lives];
+      return hlLevel([Math.round(App.levels.grow(k, top[0], top[1], 25)), lives, App.levels.cycle(k, [5, 4])]);
     },
   };
+  function hlLevel([need, lives, steps]) {
+    return {
+      options: { need, lives, steps },
+      goal: T('Get ' + need + ' right with ' + livesTxt(lives), 'Heb er ' + need + ' goed met ' + livesTxt(lives)),
+      pass: (r) => r.score >= need,
+      stars: (r) => (r.score < need ? 0 : r.data && r.data.lost === 0 ? 3 : r.data && r.data.lost < lives - 1 ? 2 : 1),
+      starsText: T('Three stars: no mistakes.', 'Drie sterren: zonder fouten.'),
+    };
+  }
 
   const TUNE = [
     { key: 'lives', name: T('Lives', 'Levens'), desc: T('Wrong answers you may give before the run ends.', 'Foute antwoorden die je mag geven voor de reeks stopt.'), min: 1, max: 5, step: 1, def: 1, restart: true },
