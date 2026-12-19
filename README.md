@@ -43,7 +43,7 @@ friends.**
   runs without a connection.
 - **Daily challenge**: the same puzzle for everyone each day (116 games), with a streak and a shareable result.
 - **Duels**: play a round and challenge someone with a link or QR code. They get exactly the same puzzle.
-- **Levels**: over 5,400 fixed levels with stars and unlocking, in 137 games, then endless levels that keep getting harder in 76 of them.
+- **Levels**: over 5,400 fixed levels with stars and unlocking, in 137 games, then endless levels that keep getting harder in 130 of them.
 - **Play together**: taking turns or split screen on one device, game night for 2 to 8 players, **Nearby** for 2 to 6
   devices over WebRTC without internet (pair by QR code, works on a phone's hotspot), **Online** rooms with friends,
   and **At your pace**: turn-based games where each player moves whenever it suits them, with a push notification.
@@ -125,10 +125,10 @@ supports besides solo play; games with a score also get duels, leaderboards and 
 | [Sliding Puzzle](js/games/sliding-puzzle.js) | Slide the tiles back into order. | daily · 60 levels + endless · Make |
 | [Little Bot](js/games/little-bot.js) | Guide a little robot across 3D dioramas with stairs, switches and sliding lifts. | daily · 30 levels · Make |
 | [Memory](js/games/memory.js) | Turn over cards and find all the pairs. | daily · 60 levels + endless · 1–4 players · Make |
-| [Tile Match](js/games/tile-match.js) | Clear stacked tiles two by two: only free tiles can be matched. | daily · 36 levels |
+| [Tile Match](js/games/tile-match.js) | Clear stacked tiles two by two: only free tiles can be matched. | daily · 36 levels + endless |
 | [Bubble Pop](js/games/bubble-pop.js) | Bounce bubbles off the walls, pop three of a colour and drop whole clusters. | daily · 40 levels + endless |
 | [Planet Drop](js/games/planet-drop.js) | Drop space pebbles into a jar and melt them together into moons, planets and finally a sun. | daily · 18 levels + endless |
-| [Color Sort](js/games/color-sort.js) | Pour the balls from tube to tube until every tube holds one colour. | daily · 60 levels |
+| [Color Sort](js/games/color-sort.js) | Pour the balls from tube to tube until every tube holds one colour. | daily · 60 levels + endless |
 | [Hex Merge](js/games/hex-merge.js) | Place numbered hexes and melt three of a kind into the next number, chain after chain. | daily · 20 levels + endless |
 | [Number Chain](js/games/number-chain.js) | Drag a chain through equal and double numbers and melt it into one big tile. | daily · 20 levels + endless |
 | [Drop Merge](js/games/drop-merge.js) | Drop numbered blocks into a well and melt equal ones into ever bigger numbers. | daily · 20 levels + endless |
@@ -151,7 +151,7 @@ supports besides solo play; games with a score also get duels, leaderboards and 
 | [Letter Lock](js/games/letter-lock.js) | Crack the five-letter combination in six tries. Every dial tells you a little more. | daily · Make |
 | [Word Search](js/games/word-search.js) | Find all the hidden words around a theme. | daily · 60 levels + endless · Make |
 | [Word Duel](js/games/word-duel.js) | Seven letters, ninety seconds: make as many words as you can. | daily · 60 levels + endless · 1–6 players · Make |
-| [Word Board](js/games/word-board.js) | Place letters on the board and cross words with your opponent. | 30 levels · vs computer · Nearby & Online · At your pace |
+| [Word Board](js/games/word-board.js) | Place letters on the board and cross words with your opponent. | 30 levels + endless · vs computer · Nearby & Online · At your pace |
 | [Word Swipe](js/games/word-swipe.js) | Swipe across the letters in the wheel and fill the crossword with every word they make. | daily · 60 levels + endless |
 | [Draw & Guess](js/games/draw-guess.js) | One draws, the others guess. Around one device or on two. | 2–8 players · Make |
 | [Word Spies](js/games/word-spies.js) | Two teams, one hint word at a time. Find your agents, avoid the traitor. | 2–8 players · Make |
@@ -184,13 +184,13 @@ supports besides solo play; games with a score also get duels, leaderboards and 
 | [Air Hockey](js/games/air-hockey.js) | Smash the puck into the slot. Against the computer or together on one screen. | daily · 30 levels + endless · 2 players · vs computer |
 | [Spin Throw](js/games/spin-throw.js) | Throw darts into a spinning target, but never hit a dart that is already there. | daily |
 | [Inkland](js/games/inkland.js) | Leave your land, draw a loop and claim everything inside. Cut the others off before they cut you. | daily · 2 players · vs computer |
-| [Blob Arena](js/games/blob-arena.js) | Eat, grow and outsmart: a big blob arena, alone against computer blobs or with friends on their own phones. | daily · 15 levels · vs computer |
-| [Food Chain](js/games/food-chain.js) | Start as a tiny ant and eat your way up through 31 animals in a garden, a sea, a snowfield and a desert. Every animal has its own power: fly, dig, dive or tunnel. | daily · 30 levels |
-| [Rooftop Run](js/games/rooftop-run.js) | Leap from roof to roof, grab the coins and run as far as you can, from sunrise into the night. | daily · 30 levels |
-| [Spiral Bounce](js/games/spiral-bounce.js) | Turn the tower and let the ball bounce down through the gaps. Stay off the red! | daily · 24 levels |
-| [Rope Rider](js/games/rope-rider.js) | Hold to throw a rope at a hook, let go to fly, and swing your way across the water. | daily · 30 levels |
+| [Blob Arena](js/games/blob-arena.js) | Eat, grow and outsmart: a big blob arena, alone against computer blobs or with friends on their own phones. | daily · 15 levels + endless · vs computer |
+| [Food Chain](js/games/food-chain.js) | Start as a tiny ant and eat your way up through 31 animals in a garden, a sea, a snowfield and a desert. Every animal has its own power: fly, dig, dive or tunnel. | daily · 30 levels + endless |
+| [Rooftop Run](js/games/rooftop-run.js) | Leap from roof to roof, grab the coins and run as far as you can, from sunrise into the night. | daily · 30 levels + endless |
+| [Spiral Bounce](js/games/spiral-bounce.js) | Turn the tower and let the ball bounce down through the gaps. Stay off the red! | daily · 24 levels + endless |
+| [Rope Rider](js/games/rope-rider.js) | Hold to throw a rope at a hook, let go to fly, and swing your way across the water. | daily · 30 levels + endless |
 | [Berry Maze](js/games/berry-maze.js) | Guide a hedgehog through the hedges, eat every berry and outsmart the foxes. | daily · 30 levels + endless |
-| [Stunt Rider](js/games/stunt-rider.js) | Race a motorbike over hills and ramps in four maps, flip in the air and beat the other riders to the flag. | daily · 40 levels |
+| [Stunt Rider](js/games/stunt-rider.js) | Race a motorbike over hills and ramps in four maps, flip in the air and beat the other riders to the flag. | daily · 40 levels + endless |
 | [Badger Blast](js/games/badger-blast.js) | Drop fuse bombs, blow open the crates and clear the garden of beetles and wasps. | daily · 30 levels + endless |
 | [Waddle Way](js/games/waddle-way.js) | Hop a duckling across busy roads, rivers and railway tracks, one row at a time. | daily · 30 levels + endless |
 | [Block Drop](js/games/block-drop.js) | Toy blocks rain from a cloud: turn them, slide them and fill whole rows to clear the well. | daily · 40 levels + endless |
@@ -214,57 +214,57 @@ supports besides solo play; games with a score also get duels, leaderboards and 
 
 | Game | What it is | Also |
 |---|---|---|
-| [Tic-Tac-Toe](js/games/tic-tac-toe.js) | Three in a row. Against the computer or together. | 55 levels · vs computer · Nearby & Online · At your pace |
-| [Four in a Row](js/games/four-in-a-row.js) | Drop discs and get four in a row. | 53 levels · vs computer · Nearby & Online · At your pace |
-| [Reversi](js/games/reversi.js) | Trap discs and flip them to your colour. | 61 levels · vs computer · Nearby & Online · At your pace |
-| [Chess](js/games/chess.js) | The classic strategy game: checkmate the other king. | 30 levels · vs computer · Nearby & Online · At your pace |
-| [Checkers](js/games/checkers.js) | Jump diagonally over your opponent's pieces and crown your own. | 30 levels · vs computer · Nearby & Online · At your pace |
-| [Mancala](js/games/mancala.js) | Sow seeds around the board and fill your store. | 30 levels · vs computer · Nearby & Online · At your pace |
+| [Tic-Tac-Toe](js/games/tic-tac-toe.js) | Three in a row. Against the computer or together. | 55 levels + endless · vs computer · Nearby & Online · At your pace |
+| [Four in a Row](js/games/four-in-a-row.js) | Drop discs and get four in a row. | 53 levels + endless · vs computer · Nearby & Online · At your pace |
+| [Reversi](js/games/reversi.js) | Trap discs and flip them to your colour. | 61 levels + endless · vs computer · Nearby & Online · At your pace |
+| [Chess](js/games/chess.js) | The classic strategy game: checkmate the other king. | 30 levels + endless · vs computer · Nearby & Online · At your pace |
+| [Checkers](js/games/checkers.js) | Jump diagonally over your opponent's pieces and crown your own. | 30 levels + endless · vs computer · Nearby & Online · At your pace |
+| [Mancala](js/games/mancala.js) | Sow seeds around the board and fill your store. | 30 levels + endless · vs computer · Nearby & Online · At your pace |
 | [Chess Puzzles](js/games/chess-puzzles.js) | Find the winning checkmate in 1, 2 or 3 moves. | daily · 45 levels · Make |
-| [Dots and Boxes](js/games/dots-and-boxes.js) | Draw lines and close the most boxes. | 45 levels · vs computer · Nearby & Online · At your pace |
-| [Sea Battle](js/games/sea-battle.js) | Hide your fleet and sink your opponent's. | 47 levels · vs computer · Nearby & Online · At your pace |
-| [Pool](js/games/pool.js) | Eight-ball on a felt table. Pocket your group, then the black. | 30 levels · vs computer · Nearby & Online · At your pace |
+| [Dots and Boxes](js/games/dots-and-boxes.js) | Draw lines and close the most boxes. | 45 levels + endless · vs computer · Nearby & Online · At your pace |
+| [Sea Battle](js/games/sea-battle.js) | Hide your fleet and sink your opponent's. | 47 levels + endless · vs computer · Nearby & Online · At your pace |
+| [Pool](js/games/pool.js) | Eight-ball on a felt table. Pocket your group, then the black. | 30 levels + endless · vs computer · Nearby & Online · At your pace |
 | [Dice Five](js/games/dice-five.js) | Roll five dice up to three times a turn and fill all thirteen rows for the highest score. | daily · 2–6 players |
-| [Backgammon](js/games/backgammon.js) | Race your fifteen checkers home and bear them off, hitting your opponent on the way. | 24 levels · vs computer · Nearby & Online · At your pace |
-| [Ludo](js/games/ludo.js) | Roll a six to leave your yard, race your tokens around the cross and send others back home. | 24 levels · vs computer · Nearby & Online · At your pace |
-| [Go](js/games/go.js) | Surround territory with your stones; capture what you enclose. | 30 levels · vs computer · Nearby & Online · At your pace |
-| [Dominoes](js/games/dominoes.js) | Match the ends of the line and be the first to play all your tiles. | 30 levels · vs computer · Nearby & Online · At your pace |
-| [Tile Rummy](js/games/tile-rummy.js) | Lay down runs and groups of number tiles and rearrange the table. Empty your rack first! | 30 levels · vs computer · Nearby & Online · At your pace |
-| [Cannon Clash](js/games/cannon-clash.js) | Artillery duel on hills you blow to bits. Mind the wind! | daily · 24 levels · vs computer · Nearby & Online · At your pace |
-| [Mill](js/games/mill.js) | Line up three to make a mill and take your opponent's pieces. | daily · 30 levels · vs computer · Nearby & Online · At your pace |
-| [Bluff Dice](js/games/liars-dice.js) | Bid on all the dice under the cups, or call Bluff! The last player with dice wins. | daily · 30 levels · vs computer · Nearby & Online · At your pace |
+| [Backgammon](js/games/backgammon.js) | Race your fifteen checkers home and bear them off, hitting your opponent on the way. | 24 levels + endless · vs computer · Nearby & Online · At your pace |
+| [Ludo](js/games/ludo.js) | Roll a six to leave your yard, race your tokens around the cross and send others back home. | 24 levels + endless · vs computer · Nearby & Online · At your pace |
+| [Go](js/games/go.js) | Surround territory with your stones; capture what you enclose. | 30 levels + endless · vs computer · Nearby & Online · At your pace |
+| [Dominoes](js/games/dominoes.js) | Match the ends of the line and be the first to play all your tiles. | 30 levels + endless · vs computer · Nearby & Online · At your pace |
+| [Tile Rummy](js/games/tile-rummy.js) | Lay down runs and groups of number tiles and rearrange the table. Empty your rack first! | 30 levels + endless · vs computer · Nearby & Online · At your pace |
+| [Cannon Clash](js/games/cannon-clash.js) | Artillery duel on hills you blow to bits. Mind the wind! | daily · 24 levels + endless · vs computer · Nearby & Online · At your pace |
+| [Mill](js/games/mill.js) | Line up three to make a mill and take your opponent's pieces. | daily · 30 levels + endless · vs computer · Nearby & Online · At your pace |
+| [Bluff Dice](js/games/liars-dice.js) | Bid on all the dice under the cups, or call Bluff! The last player with dice wins. | daily · 30 levels + endless · vs computer · Nearby & Online · At your pace |
 | [Mexxen](js/games/mexxen.js) | Shake the cup, beat the lowest throw and hope for Mex: the Dutch dice game for 2 to 12 players. | daily · 2–12 players · vs computer |
-| [Keezen](js/games/keezen.js) | The Dutch partnership marble game with cards: race your marbles home together with your partner. | 20 levels · vs computer · Nearby & Online · At your pace |
-| [Hidden Army](js/games/hidden-army.js) | Hide your animal army, unmask the other side and capture their Egg. | 30 levels · vs computer · Nearby & Online · At your pace |
-| [Sixteen Soldiers](js/games/sixteen-soldiers.js) | Sixteen soldiers each on a board with two triangles: jump over the other side's soldiers until none are left. | daily · 30 levels · vs computer · Nearby & Online · At your pace |
-| [Breakthrough](js/games/breakthrough.js) | March your pawns forwards and be the first to break through to the far row. | daily · 30 levels · vs computer · Nearby & Online · At your pace |
-| [Lines of Action](js/games/lines-of-action.js) | Move as far as there are pieces on the line and link all your pieces into one group. | daily · 30 levels · vs computer · Nearby & Online · At your pace |
-| [Amazons](js/games/amazons.js) | Move like a queen, then shoot an arrow that burns a square for good: the last one who can move wins. | daily · 30 levels · vs computer · Nearby & Online · At your pace |
-| [Dodgem](js/games/dodgem.js) | Race your cars across the little board before your opponent, but never box them in. | daily · 30 levels · vs computer · Nearby & Online · At your pace |
-| [Gomoku](js/games/gomoku.js) | Place stones on a big board and be the first to get five in a row. | daily · 30 levels · vs computer · Nearby & Online · At your pace |
-| [Flick Football](js/games/flick-football.js) | Take turns flicking one of your discs to knock the ball into the other goal. | 30 levels · vs computer · Nearby & Online · At your pace |
+| [Keezen](js/games/keezen.js) | The Dutch partnership marble game with cards: race your marbles home together with your partner. | 20 levels + endless · vs computer · Nearby & Online · At your pace |
+| [Hidden Army](js/games/hidden-army.js) | Hide your animal army, unmask the other side and capture their Egg. | 30 levels + endless · vs computer · Nearby & Online · At your pace |
+| [Sixteen Soldiers](js/games/sixteen-soldiers.js) | Sixteen soldiers each on a board with two triangles: jump over the other side's soldiers until none are left. | daily · 30 levels + endless · vs computer · Nearby & Online · At your pace |
+| [Breakthrough](js/games/breakthrough.js) | March your pawns forwards and be the first to break through to the far row. | daily · 30 levels + endless · vs computer · Nearby & Online · At your pace |
+| [Lines of Action](js/games/lines-of-action.js) | Move as far as there are pieces on the line and link all your pieces into one group. | daily · 30 levels + endless · vs computer · Nearby & Online · At your pace |
+| [Amazons](js/games/amazons.js) | Move like a queen, then shoot an arrow that burns a square for good: the last one who can move wins. | daily · 30 levels + endless · vs computer · Nearby & Online · At your pace |
+| [Dodgem](js/games/dodgem.js) | Race your cars across the little board before your opponent, but never box them in. | daily · 30 levels + endless · vs computer · Nearby & Online · At your pace |
+| [Gomoku](js/games/gomoku.js) | Place stones on a big board and be the first to get five in a row. | daily · 30 levels + endless · vs computer · Nearby & Online · At your pace |
+| [Flick Football](js/games/flick-football.js) | Take turns flicking one of your discs to knock the ball into the other goal. | 30 levels + endless · vs computer · Nearby & Online · At your pace |
 
 ### Cards (17)
 
 | Game | What it is | Also |
 |---|---|---|
-| [Crazy Eights](js/games/crazy-eights.js) | The classic card game: who gets rid of their cards first? | 45 levels · vs computer · Nearby & Online · At your pace |
-| [Solitaire](js/games/solitaire.js) | Classic Klondike: build up every suit in order. | daily · 60 levels |
-| [Toepen](js/games/toepen.js) | The Dutch pub card game: only the last trick counts, so knock, bluff or fold. | 30 levels · vs computer · Nearby & Online · At your pace |
-| [Klaverjas](js/games/klaverjassen.js) | The Dutch partnership card game: win tricks and roem with your partner. | 30 levels · vs computer · Nearby & Online · At your pace |
+| [Crazy Eights](js/games/crazy-eights.js) | The classic card game: who gets rid of their cards first? | 45 levels + endless · vs computer · Nearby & Online · At your pace |
+| [Solitaire](js/games/solitaire.js) | Classic Klondike: build up every suit in order. | daily · 60 levels + endless |
+| [Toepen](js/games/toepen.js) | The Dutch pub card game: only the last trick counts, so knock, bluff or fold. | 30 levels + endless · vs computer · Nearby & Online · At your pace |
+| [Klaverjas](js/games/klaverjassen.js) | The Dutch partnership card game: win tricks and roem with your partner. | 30 levels + endless · vs computer · Nearby & Online · At your pace |
 | [Twenty-One](js/games/blackjack.js) | Beat the dealer to 21 without going bust and grow your stack of chips. | daily |
-| [Hearts](js/games/hearts.js) | Four players, 52 cards: dodge every heart and the queen of spades, or take them all and shoot the moon. | 30 levels · vs computer · Nearby & Online · At your pace |
-| [FreeCell](js/games/freecell.js) | Every card face up, four free cells: almost every deal can be solved, if you plan ahead. | daily · 30 levels |
-| [Pyramid](js/games/pyramid.js) | Clear the pyramid of cards by pairing two cards that add up to 13. Every deal can be won. | daily · 30 levels |
-| [President](js/games/president.js) | Get rid of your cards first and become President. Last one out is the Peasant and hands over their best cards. | 30 levels · vs computer · Nearby & Online · At your pace |
-| [Cheat](js/games/cheat.js) | The bluffing card game: play your cards face down and lie with a straight face. | 30 levels · vs computer · Nearby & Online · At your pace |
-| [Spider Solitaire](js/games/spider.js) | Two decks, ten columns: build runs from king to ace and clear the table. | daily · 60 levels |
-| [Gin Rummy](js/games/gin-rummy.js) | Two players, ten cards each: build sets and runs, knock with little deadwood, or go gin. | daily · 30 levels · vs computer · Nearby & Online · At your pace |
-| [Sevens](js/games/sevens.js) | Build the suits up and down from the sevens, and hold back the cards the others need. | daily · 30 levels · vs computer · Nearby & Online · At your pace |
-| [Ninety-Nine](js/games/ninety-nine.js) | Add your card to the total on the table, but never go over 99: whoever gets stuck loses a token. | daily · 30 levels · vs computer · Nearby & Online · At your pace |
-| [Goofspiel](js/games/goofspiel.js) | Bid in secret for the prize cards: no luck in your hand, only nerve and a sharp mind. | daily · 30 levels · vs computer · Nearby & Online · At your pace |
-| [Go Fish](js/games/go-fish.js) | Ask the others for the cards you need, go fish in the pond and collect the most books of four. | daily · 30 levels · vs computer · Nearby & Online · At your pace |
-| [Durak](js/games/durak.js) | The Russian classic: attack, beat with trumps, and whatever you do, don't be the last one holding cards. | daily · 30 levels · vs computer · Nearby & Online · At your pace |
+| [Hearts](js/games/hearts.js) | Four players, 52 cards: dodge every heart and the queen of spades, or take them all and shoot the moon. | 30 levels + endless · vs computer · Nearby & Online · At your pace |
+| [FreeCell](js/games/freecell.js) | Every card face up, four free cells: almost every deal can be solved, if you plan ahead. | daily · 30 levels + endless |
+| [Pyramid](js/games/pyramid.js) | Clear the pyramid of cards by pairing two cards that add up to 13. Every deal can be won. | daily · 30 levels + endless |
+| [President](js/games/president.js) | Get rid of your cards first and become President. Last one out is the Peasant and hands over their best cards. | 30 levels + endless · vs computer · Nearby & Online · At your pace |
+| [Cheat](js/games/cheat.js) | The bluffing card game: play your cards face down and lie with a straight face. | 30 levels + endless · vs computer · Nearby & Online · At your pace |
+| [Spider Solitaire](js/games/spider.js) | Two decks, ten columns: build runs from king to ace and clear the table. | daily · 60 levels + endless |
+| [Gin Rummy](js/games/gin-rummy.js) | Two players, ten cards each: build sets and runs, knock with little deadwood, or go gin. | daily · 30 levels + endless · vs computer · Nearby & Online · At your pace |
+| [Sevens](js/games/sevens.js) | Build the suits up and down from the sevens, and hold back the cards the others need. | daily · 30 levels + endless · vs computer · Nearby & Online · At your pace |
+| [Ninety-Nine](js/games/ninety-nine.js) | Add your card to the total on the table, but never go over 99: whoever gets stuck loses a token. | daily · 30 levels + endless · vs computer · Nearby & Online · At your pace |
+| [Goofspiel](js/games/goofspiel.js) | Bid in secret for the prize cards: no luck in your hand, only nerve and a sharp mind. | daily · 30 levels + endless · vs computer · Nearby & Online · At your pace |
+| [Go Fish](js/games/go-fish.js) | Ask the others for the cards you need, go fish in the pond and collect the most books of four. | daily · 30 levels + endless · vs computer · Nearby & Online · At your pace |
+| [Durak](js/games/durak.js) | The Russian classic: attack, beat with trumps, and whatever you do, don't be the last one holding cards. | daily · 30 levels + endless · vs computer · Nearby & Online · At your pace |
 
 ### Trivia (6)
 
@@ -273,9 +273,9 @@ supports besides solo play; games with a score also get duels, leaderboards and 
 | [Quiz](js/games/quiz.js) | Ten questions, fifteen seconds each. Fast and right = lots of points. | daily · 60 levels + endless · 1–8 players · Make |
 | [Who am I?](js/games/who-am-i.js) | Phone on your forehead, the others give hints: tilt down when you guess it. | 2–8 players · Make |
 | [How well do you know each other?](js/games/know-each-other.js) | One player answers a question about themselves in secret, the others guess. Who knows who best? | 2–8 players |
-| [Estimate](js/games/estimate.js) | How high is the Matterhorn? Nobody knows exactly: guess, and the closer you get, the more points you score. | daily · 30 levels · 1–8 players |
-| [Timeline](js/games/timeline.js) | Which came first? Put moon landings, inventions and kings in order without seeing the years. | daily · 30 levels · 1–6 players |
-| [Higher or Lower](js/games/higher-lower.js) | Is the Rhine longer than the Seine? Is a hippo heavier than a giraffe? Keep your streak going. | daily · 30 levels |
+| [Estimate](js/games/estimate.js) | How high is the Matterhorn? Nobody knows exactly: guess, and the closer you get, the more points you score. | daily · 30 levels + endless · 1–8 players |
+| [Timeline](js/games/timeline.js) | Which came first? Put moon landings, inventions and kings in order without seeing the years. | daily · 30 levels + endless · 1–6 players |
+| [Higher or Lower](js/games/higher-lower.js) | Is the Rhine longer than the Seine? Is a hippo heavier than a giraffe? Keep your streak going. | daily · 30 levels + endless |
 
 <!-- games:end -->
 

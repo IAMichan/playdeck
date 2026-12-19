@@ -167,6 +167,17 @@
   })();
   /** Stars from the moves against the target the solver found (in data.par). */
   const starsOf = (r) => { const d = (r && r.data) || {}, p = d.par || 1; return !r.win ? 0 : r.score <= p ? 3 : r.score <= Math.ceil(p * 1.35) ? 2 : 1; };
+  /** A level from { c, cap, e, myst }; min > 1 asks for that many stars to pass (deep endless levels). */
+  function csLevel(L, min) {
+    const need = min > 1 ? (min === 3 ? T(' · within the target', ' · binnen het doel') : T(' · within a third more than the target', ' · binnen een derde meer dan het doel')) : '';
+    return {
+      options: { c: L.c, cap: L.cap, e: L.e, myst: L.myst ? 1 : 0 },
+      goal: T(L.c + ' colours' + (L.cap !== 4 ? ', tubes of ' + L.cap : '') + (L.myst ? ', mystery' : ''), L.c + ' kleuren' + (L.cap !== 4 ? ', buizen van ' + L.cap : '') + (L.myst ? ', mysterie' : '')) + need,
+      pass: min > 1 ? (r) => starsOf(r) >= min : undefined,
+      stars: starsOf,
+      starsText: T('Stars: 3★ within the target · 2★ within a third more', 'Sterren: 3★ binnen het doel · 2★ binnen een derde meer'),
+    };
+  }
 
   const TUNE = [
     { key: 'cap', name: T('Tube size', 'Buisgrootte'), desc: T('Balls per tube.', 'Ballen per buis.'), min: 3, max: 6, step: 1, def: 4, restart: true },
@@ -207,14 +218,13 @@
       <p>Vast? Gebruik <b>Ongedaan</b>, of een <b>Hint</b> laat een goede zet zien.</p>`),
     levels: {
       count: LEVELS.length,
-      get(n) {
-        const L = LEVELS[n - 1] || LEVELS[0];
-        return {
-          options: { c: L.c, cap: L.cap, e: L.e, myst: L.myst ? 1 : 0 },
-          goal: T(L.c + ' colours' + (L.cap !== 4 ? ', tubes of ' + L.cap : '') + (L.myst ? ', mystery' : ''), L.c + ' kleuren' + (L.cap !== 4 ? ', buizen van ' + L.cap : '') + (L.myst ? ', mysterie' : '')),
-          stars: starsOf,
-          starsText: T('Stars: 3★ within the target · 2★ within a third more', 'Sterren: 3★ binnen het doel · 2★ binnen een derde meer'),
-        };
+      get: (n) => csLevel(LEVELS[n - 1] || LEVELS[0]),
+      // endless: 10 to 12 colours, taller tubes and more mystery ring by ring; from ring 7 the target counts too
+      endless(k) {
+        const t = App.levels.tier(k, 10), cycle = App.levels.cycle;
+        const cap = t < 2 ? cycle(k, [4, 5]) : t < 5 ? 5 : cycle(k, [5, 5, 6]);
+        const myst = t < 1 ? 0 : t < 4 ? cycle(k, [0, 1]) : 1;
+        return csLevel({ c: 10 + ((k - 1) % 3), cap, e: 2, myst }, t < 6 ? 1 : t < 12 ? 2 : 3);
       },
       worlds: [[T('First pours', 'Eerste scheutjes'), 1], [T('Busy shelf', 'Volle plank'), 11], [T('Mystery', 'Mysterie'), 21], [T('Tall tubes', 'Hoge buizen'), 31], [T('Rainbow', 'Regenboog'), 41], [T('Master mixer', 'Meestermenger'), 51]],
     },

@@ -288,8 +288,15 @@ levels: {
 `App.levels.grow(k, from, to, half)` rises from `from` towards `to` and never reaches it, so a number keeps going up
 but stays playable; `App.levels.cycle(k, list)` rotates variants and `App.levels.tier(k, size)` counts rings of `size`
 levels (a boss every ring, for example). The level map shows the fixed worlds, then chapters of ten endless levels
-(*Endless 1*, *Endless 2* …, the last few only). Every game with its own levels has them except Mini Golf, Little Bot,
-Alchemy, Chess Puzzles, Ricochet, Blob Arena and Paradox Paths, whose levels are hand-made; board games keep their 30 standard levels.
+(*Endless 1*, *Endless 2* …, the last few only).
+
+A game with levels but no `endless` of its own still gets endless levels (`App.levels.fill`, called by
+`App.register`): its hardest fixed levels again, each with its own seed, so a new board, deal or puzzle. Every ring of ten
+the pool narrows towards the very last level and the bar rises: from *Endless 2* you need the base level's two-star mark
+to pass, from *Endless 4* its three-star mark. Board games with the 30 standard levels get them this way too. Your own
+`endless` is better when the game has numbers that can keep rising (Color Sort, Higher or Lower and Timeline have one). Pass
+`endless: false` for hand-made levels that would only come back the same: Mini Golf, Little Bot, Alchemy, Chess
+Puzzles, Ricochet, Paradox Paths and Detective do.
 
 In a level `ctx.mode === 'level'`, `ctx.session.level` is the number, and `ctx.rng` and the options are fixed, so level
 n is the same for everyone. Board games get 30 standard levels against an ever stronger computer unless they pass their

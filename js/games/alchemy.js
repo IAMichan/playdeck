@@ -973,6 +973,7 @@
     create: CREATE,
     levels: {
       count: LEVELS.length,
+      endless: false, // hand-made levels: no endless ones
       get(k) {
         const [target, par] = LEVELS[k - 1];
         const three = par + (par >= 7 ? 1 : 0);

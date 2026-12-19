@@ -1180,6 +1180,7 @@
     bestLabel: (rec) => { const v = rec.get('stat:solvedN', 0); return v ? T(`${v} of ${CASES.length} solved`, `${v} van ${CASES.length} opgelost`) : null; },
     levels: {
       count: CASES.length,
+      endless: false, // hand-written cases: no endless ones
       worlds: [[T('Case files', 'Dossiers'), 1]],
       get: (n) => ({
         options: { case: CASES[Math.max(0, Math.min(CASES.length - 1, n - 1))].id },

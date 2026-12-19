@@ -11,7 +11,7 @@ const GAMES = ['air-hockey', 'binairo', 'block-fit', 'brick-breaker', 'bubble-po
   'hex-merge', 'number-chain', 'drop-merge', 'reach-twenty', 'dice-trio', 'number-pairs', 'shelf-sort', 'hex-stack',
   'hex-fit', 'arrow-out', 'roll-path', 'slide-out', 'sand-drop', 'tangram', 'paint-roll', 'one-stroke', 'color-blast',
   'marble-chain', 'stick-span', 'zigzag', 'balloon-guard', 'fill-glass', 'shatter', 'bounce-shot', 'lava-dash',
-  'draw-road', 'crossroads', 'bottle-flip', 'twin-balls', 'sumo-ring'];
+  'draw-road', 'crossroads', 'bottle-flip', 'twin-balls', 'sumo-ring', 'color-sort', 'higher-lower', 'timeline'];
 
 test('the helpers rise towards a limit, rotate and count rings', async ({ page }) => {
   await skipIntros(page);
@@ -55,6 +55,104 @@ for (const id of GAMES) {
     expect(errors).toEqual([]);
   });
 }
+
+/* Games without their own endless(): the core makes endless levels from their hardest fixed levels, ever stricter. */
+const AUTO = ['reversi', 'tic-tac-toe', 'four-in-a-row', 'hearts', 'solitaire', 'tile-match', 'food-chain', 'keezen', 'blob-arena'];
+const HANDMADE = ['mini-golf', 'little-bot', 'alchemy', 'chess-puzzles', 'ricochet', 'paradox-paths', 'detective'];
+
+for (const id of AUTO) {
+  test(`${id}: endless levels without endless() of its own come from the hardest levels, ever stricter`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await skipIntros(page);
+    await page.goto('./');
+    await loadGames(page, [id]);
+    const info = await page.evaluate((id) => {
+      const g = App.byId[id], c = g.levels.count, bad = [];
+      for (const k of [1, 2, 9, 10, 11, 27, 31, 100, 999]) {
+        const a = App.levels.cfg(g, c + k), b = App.levels.cfg(g, c + k);
+        if (JSON.stringify(a.options) !== JSON.stringify(b.options) || a.goal !== b.goal) bad.push(k + ': not the same twice');
+        if (!a.goal || /undefined|NaN/.test(a.goal)) bad.push(k + ': bad goal ' + a.goal);
+        if (/NaN|null/.test(JSON.stringify(a.options))) bad.push(k + ': bad options ' + JSON.stringify(a.options));
+      }
+      const s1 = App.levels.session(g, c + 1).seed, s2 = App.levels.session(g, c + 2).seed;
+      return {
+        auto: !!g.levels.endless.auto, max: App.levels.max(g), bad, seeds: s1 !== s2,
+        goals: [1, 11, 31].map((k) => App.levels.cfg(g, c + k).goal),
+        // ring 1 passes on a plain win; deeper rings ask for more than that if the base level has more to give
+        win1: App.levels.cfg(g, c + 1).pass ? App.levels.cfg(g, c + 1).pass({ win: true, hints: 0 }) : true,
+        lostDeep: App.levels.cfg(g, c + 31).pass({ win: false, hints: 0 }),
+      };
+    }, id);
+    expect(info.auto).toBe(true);
+    expect(info.max).toBe(Infinity);
+    expect(info.bad).toEqual([]);
+    expect(info.seeds).toBe(true);
+    expect(info.goals[0]).not.toMatch(/stars|sterren/);
+    expect(info.goals[1]).toMatch(/2 (stars|sterren)/);
+    expect(info.goals[2]).toMatch(/3 (stars|sterren)/);
+    expect(info.lostDeep).toBe(false);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('hand-made levels stay as they are: no endless levels', async ({ page }) => {
+  await skipIntros(page);
+  await page.goto('./');
+  await loadGames(page, HANDMADE);
+  const r = await page.evaluate((ids) => ids.filter((id) => App.levels.endless(App.byId[id])), HANDMADE);
+  expect(r).toEqual([]);
+});
+
+test('reversi: from the fourth endless ring a win only passes with the three-star mark', async ({ page }) => {
+  await skipIntros(page);
+  await page.goto('./');
+  await loadGames(page, ['reversi']);
+  const r = await page.evaluate(() => {
+    const g = App.byId.reversi, c = g.levels.count, n = c + 31;
+    return {
+      undo: App.levels.grade(g, n, { win: true, hints: 1, data: { margin: 40 } }).pass,
+      thin: App.levels.grade(g, n, { win: true, hints: 0, data: { margin: 1 } }).pass,
+      wide: App.levels.grade(g, n, { win: true, hints: 0, data: { margin: 40 } }).pass,
+    };
+  });
+  expect(r).toEqual({ undo: false, thin: false, wide: true });
+});
+
+test('higher-lower and timeline: endless levels ask ever more, but never more than a run or the deck holds', async ({ page }) => {
+  await skipIntros(page);
+  await page.goto('./');
+  await loadGames(page, ['higher-lower', 'timeline']);
+  const r = await page.evaluate(() => ['higher-lower', 'timeline'].map((id) => {
+    const g = App.byId[id], c = g.levels.count, o = (k) => App.levels.cfg(g, c + k).options;
+    return { lives: [1, 2, 3, 4].map((k) => o(k).lives), rises: o(31).need > o(1).need, top: Math.max(...[1, 100, 1000, 100000].map((k) => o(k).need + o(k).lives - 1)) };
+  }));
+  expect(r[0]).toMatchObject({ lives: [3, 2, 1, 3], rises: true });
+  expect(r[0].top).toBeLessThanOrEqual(60); // a run is 60 steps
+  expect(r[1]).toMatchObject({ lives: [3, 2, 1, 3], rises: true });
+  expect(r[1].top).toBeLessThanOrEqual(50); // 54 events, up to 4 of them open on the table
+});
+
+test('color-sort: deep endless levels (12 colours, tubes of 6, mystery) deal quickly and ask for the target', async ({ page }) => {
+  const errors = watchErrors(page);
+  await skipIntros(page);
+  await page.goto('./');
+  await loadGames(page, ['color-sort']);
+  const deep = await page.evaluate(() => {
+    const g = App.byId['color-sort'], c = g.levels.count;
+    let k = 121; while (JSON.stringify(App.levels.cfg(g, c + k).options) !== JSON.stringify({ c: 12, cap: 6, e: 2, myst: 1 })) k++;
+    const d = {}; for (let n = 1; n < c + k; n++) d[n] = 3; App.profile.set('lv:color-sort', d);
+    const cfg = App.levels.cfg(g, c + k);
+    return { n: c + k, goal: cfg.goal, near: cfg.pass({ win: true, score: 999, data: { par: 50 } }), par: cfg.pass({ win: true, score: 50, data: { par: 50 } }) };
+  });
+  expect(deep.goal).toMatch(/within the target|binnen het doel/);
+  expect(deep).toMatchObject({ near: false, par: true });
+  const t0 = Date.now();
+  await page.goto('./#/color-sort/level/' + deep.n);
+  await expect(page.locator('.cs-board > *').first()).toBeVisible();
+  expect(Date.now() - t0).toBeLessThan(8000);
+  expect(await page.locator('.cs-board > *').count()).toBe(14);
+  expect(errors).toEqual([]);
+});
 
 test('snake: the map, the bar and the routes keep going after level 60', async ({ page }) => {
   const errors = watchErrors(page);

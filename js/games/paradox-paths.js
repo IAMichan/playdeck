@@ -538,6 +538,7 @@
     ],
     levels: {
       count: LEVELS.length,
+      endless: false, // hand-made levels: no endless ones
       worlds: WORLDS,
       get(n) {
         const L = LEVELS[n - 1];

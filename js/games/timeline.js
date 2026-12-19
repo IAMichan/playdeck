@@ -22,17 +22,22 @@
   const levels = {
     count: LV.length,
     worlds: [[T('Leafing through history', 'Bladeren door de geschiedenis'), 1], [T('History buff', 'Geschiedenisfan'), 11], [T('Time traveller', 'Tijdreiziger'), 21]],
-    get(n) {
-      const [need, lives, era] = LV[Math.max(0, Math.min(LV.length - 1, n - 1))];
-      return {
-        options: { need, lives, era },
-        goal: T('Place ' + need + ' events right with ' + livesTxt(lives) + ERA_TXT[era], 'Leg ' + need + ' gebeurtenissen goed met ' + livesTxt(lives) + ERA_TXT[era]),
-        pass: (r) => r.score >= need,
-        stars: (r) => (r.score < need ? 0 : r.data && r.data.lost === 0 ? 3 : r.data && r.data.lost < lives - 1 ? 2 : 1),
-        starsText: T('Three stars: no mistakes.', 'Drie sterren: zonder fouten.'),
-      };
+    get: (n) => tlLevel(LV[Math.max(0, Math.min(LV.length - 1, n - 1))]),
+    // endless: 3, 2 or 1 lives in turn, and every ring more events; the deck holds 54, so the line stays below 44
+    endless(k) {
+      const lives = App.levels.cycle(k, [3, 2, 1]), top = { 3: [24, 44], 2: [16, 38], 1: [12, 32] }[lives];
+      return tlLevel([Math.round(App.levels.grow(k, top[0], top[1], 25)), lives, 'all']);
     },
   };
+  function tlLevel([need, lives, era]) {
+    return {
+      options: { need, lives, era },
+      goal: T('Place ' + need + ' events right with ' + livesTxt(lives) + ERA_TXT[era], 'Leg ' + need + ' gebeurtenissen goed met ' + livesTxt(lives) + ERA_TXT[era]),
+      pass: (r) => r.score >= need,
+      stars: (r) => (r.score < need ? 0 : r.data && r.data.lost === 0 ? 3 : r.data && r.data.lost < lives - 1 ? 2 : 1),
+      starsText: T('Three stars: no mistakes.', 'Drie sterren: zonder fouten.'),
+    };
+  }
 
   const TUNE = [
     { key: 'lives', name: T('Lives', 'Levens'), desc: T('Mistakes you may make before the line breaks.', 'Fouten die je mag maken voor de tijdlijn breekt.'), min: 1, max: 6, step: 1, def: 3, restart: true },

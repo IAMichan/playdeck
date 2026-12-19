@@ -206,6 +206,7 @@
       App.registerErrors = (App.registerErrors || []).concat({ id: g && g.id, errors });
       return false;
     }
+    if (App.levels) App.levels.fill(g);
     const stub = App.byId[g.id];
     const at = stub ? App.games.indexOf(stub) : -1;
     if (at >= 0) App.games[at] = g; else App.games.push(g);
