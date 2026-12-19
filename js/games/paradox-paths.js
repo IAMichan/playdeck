@@ -1887,7 +1887,8 @@
         if (dirs[k]) { e.preventDefault(); kbd = true; step(dirs[k]); refresh(); return; }
         if (/^[1-9]$/.test(k) && +k <= B.handles.length) { e.preventDefault(); kbd = true; sel = +k - 1; use(B.handles[sel]); refresh(); return; }
         if ((k === 'Tab' || k === 'x' || k === 'X') && B.handles.length) { e.preventDefault(); kbd = true; sel = (sel + (e.shiftKey ? B.handles.length - 1 : 1)) % B.handles.length; refresh(); return; }
-        if ((k === 'w' || k === 'W') && B.partner.has(p)) { e.preventDefault(); if (busy()) later(warpHere); else warpHere(); return; }
+        // W while still walking waits its turn like an arrow: the doorway is checked where the traveller ends up
+        if ((k === 'w' || k === 'W') && (busy() || B.partner.has(p))) { e.preventDefault(); if (busy()) later(warpHere); else warpHere(); return; }
         if ((k === ' ' || k === 'Enter') && B.handles.length && document.activeElement === document.body) { e.preventDefault(); kbd = true; use(B.handles[sel]); refresh(); }
       });
 
