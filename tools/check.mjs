@@ -17,7 +17,7 @@
    - VERSION in sw.js stays 'dev'; the real cache version is only added in the build (tools/version.mjs).
      That way sw.js doesn't change with every pull request and pull requests no longer conflict on it.
    Changes no files; --ci is still accepted but does the same. */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, relative } from 'node:path';
 import { root, siteFiles, siteVersion } from './version.mjs';
@@ -172,10 +172,15 @@ try {
    About 1193 kB after the calmer game top bar with its More menu on phones (js/shell/chrome.js, css/play.css);
    1200 kB leaves room again.
    About 951 kB after the hooks of the anonymous usage counts for the admin page (a small queue in js/core/loader.js;
-   js/core/usage.js loads while idle and js/shell/admin.js on demand); 954 kB leaves a little room. About 955 kB after
-   endless levels for every game with levels (App.levels.fill in js/core/levels.js); 958 kB leaves a little room again.
+   js/core/usage.js loads while idle and js/shell/admin.js on demand); 954 kB leaves a little room.
+   About 968 kB after rewards for every level (js/core/progress.js: avatars, frames, app colours, titles and streak
+   shields, the first win of the day; the note under the XP bar in js/shell/results.js). The Levels tab of the
+   profile and its styles (css/levels.css) load with the profile screens. 972 kB leaves a little room again. About 971 kB
+   together with the loading screen for slow connections (index.html, css/app.css, js/boot.js, js/shell/lazy.js); 976 kB leaves room again.
+   About 973 kB after endless levels for every game with levels (App.levels.fill in js/core/levels.js); 976 kB still
+   leaves a little room.
    To win room back: load the level map (js/shell/levels.js) on demand. */
-const BUDGET = { startup: 958 * 1024, gameFile: 300 * 1024, gameMeta: 8 * 1024 };
+const BUDGET = { startup: 976 * 1024, gameFile: 300 * 1024, gameMeta: 8 * 1024 };
 const kb = (n) => (n / 1024).toFixed(0) + ' kB';
 const startup = refs.filter((r) => /\.(js|css)$/.test(r) && r !== META_FILE).reduce((n, r) => { try { return n + statSync(join(root, r)).size; } catch { return n; } }, 0);
 if (startup > BUDGET.startup) errors.push(`budget: index.html loads ${kb(startup)} of scripts and CSS before the first screen (budget ${kb(BUDGET.startup)})`);
@@ -192,6 +197,10 @@ for (const g of meta ? meta.en : []) {
   [].concat(g.data || []).filter((n) => !dataNames.includes(n)).forEach((n) => errors.push(`${g.id}.js: data '${n}' is not in PLAYDECK_DATA (js/games/registry.js)`));
   [].concat(g.needs || []).filter((n) => !ids.includes(n)).forEach((n) => errors.push(`${g.id}.js: needs '${n}', which is not a game in registry.js`));
 }
+
+// the share image per game (og/<id>.jpg) for search results and links; until it exists its pages use icons/og.png
+const noImage = ids.filter((id) => gameFiles.includes(id) && !existsSync(join(root, 'og', id + '.jpg')));
+if (noImage.length) warn.push(`no share image for ${noImage.join(', ')}: run node tools/og.mjs --missing (needs npm ci)`);
 
 // a committed hash causes a conflict on every pull request again; the build fills it in
 if (!sw.includes('const HASHES = {};')) errors.push('sw.js: set HASHES back to {}. The hashes are added automatically in the build (tools/hashes.mjs).');

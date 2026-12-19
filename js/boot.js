@@ -106,6 +106,37 @@ if (location.protocol === 'http:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(
   if (view === 'welcome') document.write('<link rel="stylesheet" href="css/welcome.css" data-welcome="">');
 })();
 
+/* The loading screen (#boot, index.html) until js/shell/main.js draws the first screen. A first visit downloads the
+   whole app, slow on a slow connection: after SLOW a note (slow), after STUCK a button to try again (stuck), and a
+   file of the page that failed to load with the app still not started: the error and the button (failed). */
+(function () {
+  var SLOW = 6000, STUCK = 30000, GRACE = 4000;
+  var failed = false, parsed = false;
+  var mark = function (state) {
+    var box = document.getElementById('boot');
+    if (!box) return false; // started
+    box.classList.add(state);
+    if (state === 'failed') box.removeAttribute('aria-busy');
+    return true;
+  };
+  var check = function () { if (failed && parsed) mark('failed'); };
+  // a <script> or <link> that failed; after the start (no #boot) it changes nothing
+  window.addEventListener('error', function (e) {
+    var t = e.target;
+    if (!t || (t.tagName !== 'SCRIPT' && t.tagName !== 'LINK') || !document.getElementById('boot')) return;
+    failed = true;
+    check();
+  }, true);
+  document.addEventListener('DOMContentLoaded', function () {
+    var retry = document.getElementById('boot-retry');
+    if (retry) retry.addEventListener('click', function () { location.reload(); });
+    // the deferred scripts ran; the start waits for the stored values (at most 2 s, js/core/store.js)
+    setTimeout(function () { parsed = true; check(); }, GRACE);
+  });
+  setTimeout(function () { mark('slow'); }, SLOW);
+  setTimeout(function () { mark('stuck'); }, STUCK);
+})();
+
 // Clicking quickly two or three times must not zoom in or select text (a word or the whole line).
 // Text fields keep their own double and triple click. iOS Safari ignores user-scalable=no, so pinch is stopped here too.
 (function () {

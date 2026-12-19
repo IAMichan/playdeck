@@ -19,7 +19,7 @@ import { localeFiles } from './i18n.mjs';
 import { starterFiles } from './pack.mjs';
 
 const dist = join(root, 'dist');
-export const SITE = ['index.html', 'sandbox.html', 'pack.html', 'pack-fetch.html', 'clip-view.html', 'over', 'sw.js', 'manifest.webmanifest', 'css', 'fonts', 'js', 'icons', 'LICENSE', 'THIRD_PARTY_NOTICES.md'];
+export const SITE = ['index.html', 'sandbox.html', 'pack.html', 'pack-fetch.html', 'clip-view.html', 'over', 'sw.js', 'manifest.webmanifest', 'css', 'fonts', 'js', 'icons', 'og', 'LICENSE', 'THIRD_PARTY_NOTICES.md'];
 
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist);

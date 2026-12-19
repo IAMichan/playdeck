@@ -1083,7 +1083,13 @@ button.mk-row { cursor: pointer; }
 /* ---------- sticker book rewards: app colours and avatar frames, set before the first paint (js/core/profile.js) ----------
    An app colour only swaps the accent (--hi, buttons and highlights); its ink stays --hi-ink (#231F2A), which keeps
    at least 7:1 on every one of them, in light and dark. The rest of the sticker book is in css/stickers.css. */
-:root { --acc-sun: #F2C641; --acc-mint: #5FD3A5; --acc-sky: #7DBBF0; --acc-coral: #F7987A; --acc-lilac: #C4A8F5; }
+:root { --acc-sun: #F2C641; --acc-mint: #5FD3A5; --acc-sky: #7DBBF0; --acc-coral: #F7987A; --acc-lilac: #C4A8F5;
+  /* level rewards (js/core/progress.js): light enough for --hi-ink as well */
+  --acc-berry: #F5A3CB; --acc-lime: #B9DE5C; --acc-peach: #FFC08A; --acc-dusk: #AEB8FF; }
+:root[data-accent="berry"] { --hi: var(--acc-berry); }
+:root[data-accent="lime"] { --hi: var(--acc-lime); }
+:root[data-accent="peach"] { --hi: var(--acc-peach); }
+:root[data-accent="dusk"] { --hi: var(--acc-dusk); }
 :root[data-accent="mint"] { --hi: var(--acc-mint); }
 :root[data-accent="sky"] { --hi: var(--acc-sky); }
 :root[data-accent="coral"] { --hi: var(--acc-coral); }
@@ -1094,7 +1100,42 @@ button.mk-row { cursor: pointer; }
 .avatar.fr-dots { outline: 3px dotted var(--ink); outline-offset: 3px; }
 .avatar.fr-gold { box-shadow: 0 0 0 2px var(--edge), 0 0 0 4px var(--p-yellow), 0 0 0 6px var(--p-orange), 0 0 0 7.5px var(--edge); }
 .avatar.fr-rainbow { box-shadow: 0 0 0 2px var(--edge), 0 0 0 3.5px var(--p-red), 0 0 0 5px var(--p-yellow), 0 0 0 6.5px var(--p-green), 0 0 0 8px var(--p-blue); }
+/* frames from levels (js/core/progress.js) */
+.avatar.fr-double { box-shadow: 0 0 0 2px var(--edge), 0 0 0 4px var(--surface), 0 0 0 6.5px var(--hi), 0 0 0 8px var(--edge); }
+.avatar.fr-flame { box-shadow: 0 0 0 2px var(--edge), 0 0 0 3.5px var(--p-yellow), 0 0 0 5px var(--p-orange), 0 0 0 6.5px var(--p-red), 0 0 0 8px var(--edge); }
+.avatar.fr-dash { outline: 3px dashed var(--hi); outline-offset: 3px; box-shadow: 0 0 0 2px var(--edge); }
+.avatar.fr-neon { box-shadow: 0 0 0 2px var(--edge), 0 0 0 4px var(--hi), 0 0 10px 5px color-mix(in srgb, var(--hi) 70%, transparent); }
+.avatar.fr-crown { box-shadow: 0 0 0 2px var(--edge), 0 0 0 4px var(--p-yellow), 0 0 0 5.5px var(--edge), 0 0 0 7.5px var(--p-purple), 0 0 0 9px var(--edge), 0 0 12px 6px color-mix(in srgb, var(--p-yellow) 55%, transparent); }
+.avatar.fr-cosmic { box-shadow: 0 0 0 2px var(--edge), 0 0 0 4px var(--p-purple), 0 0 0 6px var(--p-blue), 0 0 0 7.5px var(--edge), 0 0 14px 6px color-mix(in srgb, var(--p-pink) 60%, transparent); animation: fr-cosmic 4s ease-in-out infinite alternate; }
+@keyframes fr-cosmic { to { box-shadow: 0 0 0 2px var(--edge), 0 0 0 4px var(--p-pink), 0 0 0 6px var(--p-purple), 0 0 0 7.5px var(--edge), 0 0 18px 8px color-mix(in srgb, var(--p-blue) 60%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .avatar.fr-cosmic { animation: none; } }
 .me-chip .avatar[class*="fr-"] { margin: 4px; }
+
+/* level reward pictures (S.rewardArt, js/shell/results.js); the Levels tab itself is in css/levels.css */
+.rw-ic { display: inline-grid; place-items: center; flex: none; border-radius: 50%; border: 2px solid var(--edge); background: var(--surface-3); color: #231F2A; }
+.rw-ic svg { width: 58%; height: 58%; }
+.rw-ic.rw-shield, .rw-shield-ic { background: var(--p-blue); color: #fff; }
+.rw-title { background: var(--p-yellow); }
+.rw-fr { display: inline-grid; place-items: center; flex: none; padding: 5px; }
+/* streak shields next to the streak on the home screen */
+.td-shield { display: inline-flex; align-items: center; gap: 2px; margin-top: 4px; padding: 2px 6px; border-radius: 99px; background: var(--p-blue); color: #fff; font: 800 11px var(--round); }
+.td-shield svg { width: 12px; height: 12px; }
+.td-shield b { font: inherit !important; margin: 0 !important; }
+/* end screen: what the level gave, or what the next one gives */
+.xp-extra, .xp-next { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; font-size: 12.5px; color: var(--ink-2); }
+.xp-extra svg { width: 15px; height: 15px; flex: none; color: var(--warn); }
+.xp-extra.shield svg { color: var(--p-blue); }
+.xp-next b { color: var(--ink); }
+.xp-next .rw-ic { width: 22px; height: 22px; }
+.xp-next .rw-fr { padding: 3px; }
+.lv-reward { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; padding: 10px 12px; border-radius: 12px; border: 2px solid var(--edge); background: color-mix(in srgb, var(--hi) 22%, var(--surface)); animation: pop .45s var(--ease) .9s both; } /* after the bar fills up */
+.lv-reward-h { font: 900 12px var(--round); text-transform: uppercase; letter-spacing: .06em; }
+.lv-reward-row { display: flex; align-items: center; gap: 10px; }
+.lv-reward-row > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.lv-reward-row b { font: 800 14px var(--round); }
+.lv-reward-row small { font-size: 12px; color: var(--ink-2); }
+.lv-reward-row .rw-ic { width: 34px; height: 34px; }
+.lv-reward-act { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* the sticker book while js/shell/stickers.js and css/stickers.css load (js/shell/screens.js): a closed book */
 .bk-skel { display: flex; flex-direction: column; justify-content: center; gap: 14px; height: min(560px, calc(100dvh - 190px)); padding: 32px 28px; border: 2px solid var(--edge);

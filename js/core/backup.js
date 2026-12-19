@@ -115,7 +115,8 @@
   const maxMap = (a, b) => { const o = Object.assign({}, a); Object.entries(b || {}).forEach(([k, v]) => { o[k] = Math.max(num(o[k]), num(v)); }); return o; };
   function mergeStats(a, b) {
     const o = Object.assign({}, b, a);
-    ['played', 'wins', 'xp', 'daily', 'duelWins', 'duelLosses', 'parties', 'weeksDone', 'bestStreak'].forEach((k) => { o[k] = Math.max(num(a[k]), num(b[k])); });
+    ['played', 'wins', 'xp', 'daily', 'duelWins', 'duelLosses', 'parties', 'weeksDone', 'bestStreak', 'shieldsUsed'].forEach((k) => { o[k] = Math.max(num(a[k]), num(b[k])); });
+    if ((b.lastWinDay || '') > (a.lastWinDay || '')) o.lastWinDay = b.lastWinDay; // the first win of the day (js/core/progress.js)
     o.perGame = {};
     new Set(Object.keys(a.perGame || {}).concat(Object.keys(b.perGame || {}))).forEach((g) => { o.perGame[g] = maxMap((a.perGame || {})[g], (b.perGame || {})[g]); });
     o.cats = maxMap(a.cats, b.cats);
