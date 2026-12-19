@@ -344,7 +344,7 @@
         const toC = (x, y) => (portrait ? [RAIL + y * K, RAIL + (TW - x) * K] : [RAIL + x * K, RAIL + y * K]);
         const fromC = (cx, cy) => (portrait ? [TW - (cy - RAIL) / K, (cx - RAIL) / K] : [(cx - RAIL) / K, (cy - RAIL) / K]);
 
-        let state = api.state, info = null, shown = null, anim = null, queue = [];
+        let state = api.state, info = null, shown = null, anim = null, queue = [], cur = null;
         let aim = Math.PI, hand = null, dragging = null;
         const busy = () => !!anim || queue.length > 0;
         const canShoot = () => info && info.myTurn && !busy() && !info.over;
@@ -547,9 +547,9 @@
         }
         function next() {
           if (anim || !queue.length) return;
-          const job = queue.shift();
+          const job = (cur = queue.shift());
           const finish = () => {
-            shown = job.s; state = job.s; info = job.info; hand = state.hand ? (state.b[0] || SPOT).slice() : null;
+            cur = null; shown = job.s; state = job.s; info = job.info; hand = state.hand ? (state.b[0] || SPOT).slice() : null;
             if (state.ev && state.ev.foul && queue.length === 0) ctx.sfx.bad();
             defaultAim(state); texts(); draw(); next();
           };
@@ -558,10 +558,11 @@
 
         return {
           render(s, inf) {
-            const prev = queue.length ? queue[queue.length - 1].s : shown;
+            // the move still on screen counts: otherwise a second render of the same state would play it again
+            const prev = queue.length ? queue[queue.length - 1].s : cur ? cur.s : shown;
             if (prev && s !== prev && inf.last && s.ply === prev.ply + 1) queue.push({ s, info: inf, anim: { from: prev, move: inf.last } });
-            else if (prev && s === prev) { if (queue.length) queue[queue.length - 1].info = inf; else { info = inf; texts(); draw(); } return; }
-            else { if (anim) { anim(); anim = null; } queue = [{ s, info: inf }]; }
+            else if (prev && s === prev) { if (queue.length) queue[queue.length - 1].info = inf; else if (cur) cur.info = inf; else { info = inf; texts(); draw(); } return; }
+            else { if (anim) { anim(); anim = null; } cur = null; queue = [{ s, info: inf }]; }
             next();
           },
         };

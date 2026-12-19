@@ -305,7 +305,7 @@
         wrapEl.append(msg, h('div', { class: 'ff-ctl' }, h('label', null, T('Power', 'Kracht')), power, shootBtn));
         ctx.on(power, 'input', () => draw());
 
-        let state = api.state, info = null, shown = null, anim = null, queue = [];
+        let state = api.state, info = null, shown = null, anim = null, queue = [], cur = null;
         let sel = 0, aim = -Math.PI / 2, drag = null, flip = false;
         // the local player plays upwards: on the device of seat 1 the pitch is turned around
         const toC = (x, y) => (flip ? [SIDE + (FW - x) * K, END + (FH - y) * K] : [SIDE + x * K, END + y * K]);
@@ -511,9 +511,9 @@
         }
         function next() {
           if (anim || !queue.length) return;
-          const job = queue.shift();
+          const job = (cur = queue.shift());
           const finish = () => {
-            shown = job.s; state = job.s; info = job.info;
+            cur = null; shown = job.s; state = job.s; info = job.info;
             flip = info.localSeat === 1;
             if (info.myTurn) defaultPick(state);
             texts(); draw(); next();
@@ -523,10 +523,11 @@
 
         return {
           render(s, inf) {
-            const prev = queue.length ? queue[queue.length - 1].s : shown;
+            // the move still on screen counts: otherwise a second render of the same state would play it again
+            const prev = queue.length ? queue[queue.length - 1].s : cur ? cur.s : shown;
             if (prev && s !== prev && inf.last && s.ply === prev.ply + 1) queue.push({ s, info: inf, anim: { from: prev, move: inf.last } });
-            else if (prev && s === prev) { if (queue.length) queue[queue.length - 1].info = inf; else { info = inf; texts(); draw(); } return; }
-            else { if (anim) { anim(); anim = null; } queue = [{ s, info: inf }]; }
+            else if (prev && s === prev) { if (queue.length) queue[queue.length - 1].info = inf; else if (cur) cur.info = inf; else { info = inf; texts(); draw(); } return; }
+            else { if (anim) { anim(); anim = null; } cur = null; queue = [{ s, info: inf }]; }
             next();
           },
         };
