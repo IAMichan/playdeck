@@ -48,6 +48,14 @@ test('every game has an English and a Dutch page with its own title, canonical, 
       expect(game.url).toBe(SITE + path);
       expect(game.offers.price).toBe('0');
       expect(graph.some((n) => n['@type'] === 'BreadcrumbList'), path).toBe(true);
+      // its own share image, also in the structured data
+      expect(html, path).toContain(`<meta property="og:image" content="${SITE}/og/${id}.jpg">`);
+      expect(graph.find((n) => n['@type'] === 'ImageObject').url, path).toBe(`${SITE}/og/${id}.jpg`);
+      // the questions in the structured data are the ones on the page
+      const faq = graph.find((n) => n['@type'] === 'FAQPage');
+      expect(faq.mainEntity.length, path).toBeGreaterThanOrEqual(4);
+      const shown = [...html.matchAll(/<h3>([^<]+)<\/h3><p>/g)].map((m) => m[1].replace(/&#39;/g, "'").replace(/&amp;/g, '&'));
+      for (const q of faq.mainEntity) expect(shown, path).toContain(q.name);
     }
   }
 });
@@ -83,6 +91,7 @@ test('the sitemap lists every page with its language alternates, robots.txt poin
   // a fixed date per page (the newest change), never the day of the build
   // + the pages per situation in both languages (game night, classroom: tools/pages.mjs USES)
   expect([...xml.matchAll(/<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/g)].length).toBe(3 + 2 * gameIds.length + 4);
+  for (const id of gameIds) expect(xml).toContain(`<image:loc>${SITE}/og/${id}.jpg</image:loc>`);
   expect(await (await request.get('./robots.txt')).text()).toContain(`Sitemap: ${SITE}/sitemap.xml`);
   const llms = await (await request.get('./llms.txt')).text();
   for (const id of gameIds) expect(llms).toContain(`${SITE}${PAGES.en(id)}`);
@@ -177,6 +186,20 @@ test.describe('with the service worker', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'nl');
     await context.setOffline(false);
   });
+});
+
+test('the share images exist and the frames that only run inside the app stay out of search results', async ({ request }) => {
+  for (const id of gameIds) {
+    const res = await request.head(`./og/${id}.jpg`);
+    expect(res.status(), id).toBe(200);
+    expect(res.headers()['content-type'], id).toBe('image/jpeg');
+  }
+  for (const path of ['./sandbox', './pack', './pack-fetch', './clip-view']) {
+    expect((await request.get(path)).headers()['x-robots-tag'], path).toBe('noindex, nofollow');
+  }
+  expect((await request.get('./games/sudoku/')).headers()['x-robots-tag']).toBeUndefined();
+  const home = await (await request.get('./')).text();
+  expect(home).toContain(`<link rel="alternate" hreflang="x-default" href="${SITE}/">`);
 });
 
 test('unknown addresses get a real 404 page, not the app @local', async ({ request }) => {
