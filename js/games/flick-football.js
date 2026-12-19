@@ -241,18 +241,18 @@
       { keys: 'S', pad: 'X', touch: T('Tap one of your discs', 'Tik op een van je schijven'), do: T('Pick a disc', 'Kies een schijf') },
       { keys: ['Left', 'Right'], pad: 'dpad', touch: T('Pull your disc back, or tap the pitch', 'Trek je schijf terug, of tik op het veld'), do: T('Aim', 'Richten') },
       { keys: ['Up', 'Down'], touch: T('Pull further back, or drag Power', 'Trek verder terug, of sleep Kracht'), do: T('Power', 'Kracht') },
-      { keys: 'Space', pad: 'A', touch: T('Let go, or tap Shoot', 'Laat los, of tik op Schiet'), do: T('Shoot', 'Schieten') },
+      { keys: 'Space', pad: 'A', touch: T('Tap Shoot', 'Tik op Schiet'), do: T('Shoot', 'Schieten') },
     ],
     help: T(
       '<p>Both teams have five discs and there is one ball. Knock the ball into the other goal; the first to reach the goal target wins.</p>'
       + '<ul><li>Take turns: each turn you flick <b>one</b> of your own discs.</li>'
-      + '<li>Press on one of your discs and pull back, like a slingshot. The further you pull, the harder the shot. Let go to shoot.</li>'
+      + '<li>Press on one of your discs and pull back, like a slingshot. The further you pull, the harder the shot. Let go to aim, then press <b>Shoot</b>. Changed your mind? Just pick another disc first.</li>'
       + '<li>Or pick a disc, tap on the pitch to aim, set the power and press <b>Shoot</b>. Keyboard: S picks the next disc, arrows aim and set the power, space shoots.</li>'
       + '<li>A goal counts once the ball is fully over the line between the posts. Discs can\'t go into the goal, so a disc in front of your goal is a keeper.</li>'
       + '<li>After a goal everything goes back to the kick-off and the team that conceded starts. Watch out for own goals: they count for the other team.</li></ul>',
       '<p>Beide teams hebben vijf schijven en er is één bal. Tik de bal in het doel van de ander; wie het eerst het aantal doelpunten haalt, wint.</p>'
       + '<ul><li>Om de beurt: elke beurt schiet je met <b>één</b> van je eigen schijven.</li>'
-      + '<li>Druk op een van je schijven en trek naar achteren, als een katapult. Hoe verder je trekt, hoe harder het schot. Laat los om te schieten.</li>'
+      + '<li>Druk op een van je schijven en trek naar achteren, als een katapult. Hoe verder je trekt, hoe harder het schot. Laat los om te richten en druk dan op <b>Schiet</b>. Toch een andere? Kies dan eerst gewoon een andere schijf.</li>'
       + '<li>Of kies een schijf, tik op het veld om te richten, kies de kracht en druk op <b>Schiet</b>. Toetsenbord: S kiest de volgende schijf, pijltjes richten en kiezen de kracht, spatie schiet.</li>'
       + '<li>Een doelpunt telt als de bal helemaal over de lijn tussen de palen is. Schijven kunnen het doel niet in, dus een schijf voor je doel is een keeper.</li>'
       + '<li>Na een doelpunt gaat alles terug naar de aftrap en begint het team dat het doelpunt kreeg. Pas op voor eigen doelpunten: die tellen voor de ander.</li></ul>'),
@@ -339,7 +339,7 @@
           const [tx, ty] = pitchPt(e);
           let hit = -1, hd = (DR * 1.6) ** 2;
           for (let k = 0; k < 5; k++) { const p = discOf(state, k), d = (p[0] - tx) ** 2 + (p[1] - ty) ** 2; if (d < hd) { hd = d; hit = k; } }
-          if (hit >= 0) { sel = hit; drag = { sling: true, pulled: false }; }
+          if (hit >= 0) { sel = hit; drag = { sling: true }; }
           else { drag = { sling: false }; pointAim(tx, ty); }
           if (cv.cv.setPointerCapture) cv.cv.setPointerCapture(e.pointerId);
           e.preventDefault();
@@ -353,18 +353,14 @@
             if (l > DR) {
               aim = Math.atan2(vy, vx);
               power.value = String(Math.max(1, Math.min(100, Math.round(((l - DR) / 34) * 100))));
-              drag.pulled = true;
-            } else drag.pulled = false;
+            }
           } else pointAim(tx, ty);
           draw();
         });
-        const up = () => {
-          const d = drag;
-          drag = null;
-          if (d && d.sling && d.pulled) shoot(); else draw();
-        };
+        // letting go only aims: the shot waits for Shoot, so you can still pick another disc
+        const up = () => { drag = null; draw(); };
         ctx.on(cv.cv, 'pointerup', up);
-        ctx.on(cv.cv, 'pointercancel', () => { drag = null; draw(); });
+        ctx.on(cv.cv, 'pointercancel', up);
         ctx.keys((e) => {
           if (!canShoot()) return;
           const step = e.shiftKey ? 0.004 : 0.03;
@@ -477,7 +473,7 @@
             goal = true;
             t = ev.own ? T(`Own goal by ${ps[ev.by].name}!`, `Eigen doelpunt van ${ps[ev.by].name}!`) : T(`Goal for ${ps[ev.goal].name}!`, `Doelpunt voor ${ps[ev.goal].name}!`);
             if (!info.over) t += ' ' + T(`${ps[s.turn].name} kicks off.`, `${ps[s.turn].name} neemt de aftrap.`);
-          } else if (!info.over && s.ply === 0 && info.myTurn) t = T('Kick-off! Press on one of your discs, pull back and let go.', 'Aftrap! Druk op een van je schijven, trek naar achteren en laat los.');
+          } else if (!info.over && s.ply === 0 && info.myTurn) t = T('Kick-off! Press on one of your discs, pull back, let go and press Shoot.', 'Aftrap! Druk op een van je schijven, trek naar achteren, laat los en druk op Schiet.');
           msg.textContent = t;
           msg.classList.toggle('goal', goal);
           shootBtn.disabled = !canShoot();

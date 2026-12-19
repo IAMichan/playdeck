@@ -53,7 +53,7 @@ test('Flick Football: goals, own goals, the goal target and a deterministic simu
   expect(r.bad).toBe(0);
 });
 
-test('Flick Football: pull back a disc against the computer and let go', async ({ page }) => {
+test('Flick Football: pull back a disc against the computer, let go and shoot', async ({ page }) => {
   const errors = watchErrors(page);
   await skipIntros(page);
   await page.goto('./#/flick-football');
@@ -72,6 +72,10 @@ test('Flick Football: pull back a disc against the computer and let go', async (
   await page.mouse.down();
   await page.mouse.move(px, py + 60 * sy, { steps: 5 });
   await page.mouse.up();
+  // letting go only aims, so you can still pick another disc: the shot waits for Shoot
+  await page.waitForTimeout(300);
+  await expect(page.locator('.ff-ctl .btn')).toBeEnabled();
+  await page.locator('.ff-ctl .btn').click();
   await expect(page.locator('.ff-ctl .btn')).toBeDisabled();
   await expect(page.locator('.ff-ctl .btn')).toBeEnabled({ timeout: 20000 });
   expect(errors).toEqual([]);
