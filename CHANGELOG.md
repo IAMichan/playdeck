@@ -16,6 +16,11 @@ places to see what changed:
 
 ### Added
 
+- A share image per game (`og/<id>.jpg`, `node tools/og.mjs --missing` for a new game): the game pages, their
+  structured data and the welcome page's game list use it, and `sitemap.xml` lists it as an image sitemap. Every game
+  page answers a few common questions (free, offline, players, online, phone) as text and `FAQPage` data. The frames
+  that only run inside the app (`/sandbox`, `/pack`, `/pack-fetch`, `/clip-view`) are sent with
+  `X-Robots-Tag: noindex, nofollow`; the start page has its hreflang and every page allows full snippets.
 - Admin page (`#/admin`, `js/shell/admin.js`, `css/admin.css`) for accounts in the new table `sk_admins`: devices
   per day, the most played games (opened, finished, won, minutes), categories, modes, hours, what people search for and
   find nothing for, device, language, screens, and from the server the daily challenge, Online, At your pace, thumbs,

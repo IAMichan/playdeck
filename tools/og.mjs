@@ -1,8 +1,12 @@
 #!/usr/bin/env node
-/* Share image for links (Open Graph, 1200×630):  node tools/og.mjs  (needs npm ci for Playwright)
-   Logo, heading and a grid of real game tiles in the app's style. Writes icons/og.png.
-   Run again when the logo or the games change a lot; the number of games is deliberately left out. */
-import { writeFileSync } from 'node:fs';
+/* Share images for links and search results (Open Graph, 1200×630):  node tools/og.mjs  (needs npm ci for Playwright)
+   - icons/og.png: logo, heading and a grid of real game tiles in the app's style, for the start page and the hubs.
+     Run again when the logo or the games change a lot; the number of games is deliberately left out.
+   - og/<id>.jpg: one per game, its own illustration large in the middle (so a square crop, as search results and
+     chat apps make, still shows it), on a card in its category colour. Without text, so the English and the Dutch
+     page share it. tools/pages.mjs uses it for og:image, the JSON-LD and the image sitemap, else falls back to og.png.
+   node tools/og.mjs sudoku chess   only these games;   node tools/og.mjs --missing   only games without an image yet */
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { root } from './version.mjs';
 import { games } from './seo.mjs';
@@ -38,10 +42,44 @@ const page = `<!DOCTYPE html><html><head><style>
   <div class="r"><div class="g">${tiles.map((g) => `<svg viewBox="0 0 48 48">${g.art}</svg>`).join('')}</div></div>
 </body></html>`;
 
+/** The category colours of css/app.css (light theme), for the card behind the illustration. */
+const CAT = { logic: '#6E56CF', puzzle: '#2B59FF', words: '#0E9F6E', arcade: '#E0383E', board: '#D97706', cards: '#0891B2', trivia: '#DB2777' };
+const gamePage = (g) => `<!DOCTYPE html><html><head><style>
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 1200px; height: 630px; overflow: hidden; font-family: ui-rounded, "SF Pro Rounded", Nunito, system-ui, sans-serif; color: #231F2A;
+    background: #F4ECDD; }
+  .card { position: absolute; left: 390px; top: 95px; width: 420px; height: 420px; border-radius: 64px; background: #F2C641;
+    border: 4px solid #231F2A; box-shadow: 0 10px 0 #231F2A; transform: rotate(-6deg); }
+  .art { position: absolute; left: 400px; top: 95px; width: 400px; height: 400px; transform: rotate(3deg); filter: drop-shadow(0 10px 0 rgba(35,31,42,.35)); }
+  .brand { position: absolute; left: 48px; bottom: 40px; display: flex; align-items: center; gap: 14px; font-size: 36px; font-weight: 800; }
+  .brand svg { width: 60px; height: 60px; filter: drop-shadow(0 3px 0 #231F2A); }
+  .dot { position: absolute; width: 34px; height: 34px; border-radius: 50%; border: 3px solid #231F2A; box-shadow: 0 4px 0 #231F2A; }
+</style></head><body>
+  <div class="card"></div>
+  <svg class="art" viewBox="0 0 48 48">${g.art}</svg>
+  <span class="dot" style="left:250px;top:150px;background:#F2C641"></span>
+  <span class="dot" style="left:930px;top:120px;background:#FFFCF5;width:26px;height:26px"></span>
+  <span class="dot" style="left:960px;top:440px;background:${CAT[g.cat] || '#7B5CC8'}"></span>
+  <div class="brand"><svg viewBox="0 0 48 48">${tile()}${mark()}</svg>Playdeck</div>
+</body></html>`;
+
+const args = process.argv.slice(2), missing = args.includes('--missing'), only = args.filter((a) => !a.startsWith('--'));
+const unknown = only.filter((id) => !list.some((g) => g.id === id));
+if (unknown.length) throw new Error('unknown game: ' + unknown.join(', '));
+const todo = list.filter((g) => g.art && (only.length ? only.includes(g.id) : !missing || !existsSync(join(root, 'og', g.id + '.jpg'))));
+
 const { chromium } = await import('@playwright/test');
 const browser = await chromium.launch();
 const p = await browser.newPage({ viewport: { width: 1200, height: 630 } });
-await p.setContent(page);
-writeFileSync(join(root, 'icons/og.png'), await p.screenshot({ type: 'png' }));
+if (!only.length && !missing) {
+  await p.setContent(page);
+  writeFileSync(join(root, 'icons/og.png'), await p.screenshot({ type: 'png' }));
+  console.log('  icons/og.png');
+}
+mkdirSync(join(root, 'og'), { recursive: true });
+for (const g of todo) {
+  await p.setContent(gamePage(g));
+  writeFileSync(join(root, 'og', g.id + '.jpg'), await p.screenshot({ type: 'jpeg', quality: 74 }));
+}
 await browser.close();
-console.log('  icons/og.png');
+console.log(`  og/<id>.jpg for ${todo.length} game${todo.length === 1 ? '' : 's'}`);

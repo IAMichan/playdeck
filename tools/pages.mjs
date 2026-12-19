@@ -9,14 +9,21 @@
    /?lang=nl#/<id>); the brand and breadcrumb go to the start page itself (/), so only the app buttons carry ?lang=.
    Nothing here is in the repository: tools/build.mjs writes it into dist/, tools/serve.mjs serves it on the fly.
    Run on its own: node tools/pages.mjs (lists what it generates). */
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { catalog, authors, changes, contributors, lastChange } from './catalog.mjs';
 import { metaCsp } from './headers.mjs';
+import { root } from './version.mjs';
 
 export const SITE_URL = 'https://playdeck.infaris.app/';
 const ORIGIN = SITE_URL.slice(0, -1);
 export const REPO = 'https://github.com/IAMichan/playdeck';
 const OG_IMAGE = SITE_URL + 'icons/og.png';
+/** The share image of a game (og/<id>.jpg, made by tools/og.mjs), or the general one while it has none yet. */
+export const gameImage = (g) => (existsSync(join(root, 'og', g.id + '.jpg')) ? `${SITE_URL}og/${g.id}.jpg` : OG_IMAGE);
+/** Robots for every indexable page: large previews and full snippets in search results. */
+export const ROBOTS = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
 
 /** Where everything lives, per language. Paths are root-absolute, so they work in every folder.
     `app` and `play` open the app in the language of the page (js/core/i18n.js saves it and drops ?lang= from the address);
@@ -115,6 +122,37 @@ function playerCount(g) {
   return { min, max };
 }
 
+/** How devices play together, as a sentence (g.net, see facts()). */
+const together = (L, net) => {
+  const d = range(net.min, net.max), via = net.nearbyOnly ? t(L, 'Nearby', 'Dichtbij') : t(L, 'Nearby or Online', 'Dichtbij of Online');
+  return net.kind === 'race' ? t(L, `Or race each other on ${d} devices via ${via}.`, `Of doe een race op ${d} toestellen via ${via}.`)
+    : t(L, `Or play together on ${d} devices via ${via}.`, `Of speel samen op ${d} toestellen via ${via}.`);
+};
+
+/** Questions people ask a search engine or an assistant about a game, answered from the same facts as the table:
+    [question, answer] pairs, shown on the page and as FAQPage structured data (so the two never differ). */
+export function gameFaq(L, g) {
+  const n = playerCount(g), net = g.net, name = g.name;
+  const out = [[t(L, `Is ${name} free?`, `Is ${name} gratis?`),
+    t(L, `Yes. ${name} is free to play in your browser on Playdeck, without an account and without ads. Playdeck is open source (MIT).`,
+      `Ja. ${name} speel je gratis in je browser op Playdeck, zonder account en zonder advertenties. Playdeck is open source (MIT).`)]];
+  out.push([t(L, `Can I play ${name} offline?`, `Kan ik ${name} offline spelen?`), net
+    ? t(L, `Yes. After your first visit Playdeck works without internet. Nearby connects devices over the same Wi-Fi network or a phone's hotspot, even without internet${net.nearbyOnly ? '' : '; only Online play needs internet'}.`,
+      `Ja. Na je eerste bezoek werkt Playdeck zonder internet. Dichtbij verbindt toestellen via hetzelfde wifi-netwerk of de hotspot van een telefoon, ook zonder internet${net.nearbyOnly ? '' : '; alleen Online spelen heeft internet nodig'}.`)
+    : t(L, 'Yes. After your first visit it works without internet, also as an app on your home screen.', 'Ja. Na je eerste bezoek werkt het zonder internet, ook als app op je beginscherm.')]);
+  const players = facts(L, g)[1][1];
+  out.push([t(L, `How many players can play ${name}?`, `Met hoeveel spelers speel je ${name}?`),
+    n.max > 1 ? t(L, `${range(n.min, n.max)} players.`, `${range(n.min, n.max)} spelers.`) + (g.players || g.computer ? ' ' + sentence(players) : '') + (net ? ' ' + together(L, net) : '')
+      : t(L, `${name} is a game for one player${g.daily ? ', with a new daily challenge every day' : ''}.`, `${name} is een spel voor één speler${g.daily ? ', met elke dag een nieuwe dagelijkse uitdaging' : ''}.`)]);
+  if (net && !net.nearbyOnly) out.push([t(L, `Can I play ${name} online with friends?`, `Kan ik ${name} online spelen met vrienden?`),
+    t(L, `Yes. Start an Online game and invite your friends: they join on their own phone or computer, without signing up.`,
+      `Ja. Start een Online potje en nodig je vrienden uit: ze doen mee op hun eigen telefoon of computer, zonder zich aan te melden.`)]);
+  out.push([t(L, `Does ${name} work on a phone?`, `Werkt ${name} op een telefoon?`),
+    t(L, `Yes. It runs in the browser on iPhone, Android, tablets and computers. Add Playdeck to your home screen to use it like an app, without an app store.`,
+      `Ja. Het werkt in de browser op iPhone, Android, tablets en computers. Zet Playdeck op je beginscherm om het als app te gebruiken, zonder appwinkel.`)]);
+  return out;
+}
+
 /** ~50-60 characters, unique per game and language. */
 export function gameTitle(L, g) {
   const long = `${g.name} – ${t(L, 'play free online, even offline', 'gratis online spelen, ook offline')} | Playdeck`;
@@ -142,8 +180,9 @@ export function gameDescription(L, g) {
 }
 
 /* ---------- page frame ---------- */
-function head(L, { title, desc, path, alt, noindex, ld }) {
+function head(L, { title, desc, path, alt, noindex, ld, image = OG_IMAGE, imageAlt }) {
   const R = ROUTES[L];
+  const alt1 = esc(imageAlt || t(L, 'Playdeck: free games in one app', 'Playdeck: gratis spellen in één app'));
   const hreflang = alt ? [['en', alt.en], ['nl', alt.nl], ['x-default', alt.en]].map(([l, p]) => `<link rel="alternate" hreflang="${l}" href="${esc(abs(p))}">`).join('\n  ') : '';
   return `<!DOCTYPE html>
 <html lang="${L}">
@@ -155,7 +194,7 @@ function head(L, { title, desc, path, alt, noindex, ld }) {
   <meta name="description" content="${esc(desc)}">
 ${noindex ? '  <meta name="robots" content="noindex, follow">' : `  <link rel="canonical" href="${esc(abs(path))}">
   ${hreflang}
-  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="robots" content="${ROBOTS}">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Playdeck">
   <meta property="og:locale" content="${R.locale}">
@@ -163,16 +202,16 @@ ${noindex ? '  <meta name="robots" content="noindex, follow">' : `  <link rel="c
   <meta property="og:url" content="${esc(abs(path))}">
   <meta property="og:title" content="${esc(title)}">
   <meta property="og:description" content="${esc(desc)}">
-  <meta property="og:image" content="${OG_IMAGE}">
-  <meta property="og:image:type" content="image/png">
+  <meta property="og:image" content="${esc(image)}">
+  <meta property="og:image:type" content="${image.endsWith('.jpg') ? 'image/jpeg' : 'image/png'}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="${esc(t(L, 'Playdeck: free games in one app', 'Playdeck: gratis spellen in één app'))}">
+  <meta property="og:image:alt" content="${alt1}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${esc(title)}">
   <meta name="twitter:description" content="${esc(desc)}">
-  <meta name="twitter:image" content="${OG_IMAGE}">
-  <meta name="twitter:image:alt" content="${esc(t(L, 'Playdeck: free games in one app', 'Playdeck: gratis spellen in één app'))}">`}
+  <meta name="twitter:image" content="${esc(image)}">
+  <meta name="twitter:image:alt" content="${alt1}">`}
   <meta name="theme-color" content="#F4ECDD" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#131117" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -258,6 +297,8 @@ export function gamePage(L, g, list) {
   const makers = authors(g), others = contributors(g), log = changes(g), updated = lastChange(g);
   const n = playerCount(g);
   const help = cleanHelp(g.help).html;
+  const image = gameImage(g), imageAlt = t(L, `${g.name}, a free game in Playdeck`, `${g.name}, een gratis spel in Playdeck`);
+  const faq = gameFaq(L, g);
   const items = [['Playdeck', HOME, SITE_URL], [t(L, 'Games', 'Spellen'), R.hub, abs(R.hub)], [g.name, R.game(g.id), url]];
   const person = (name) => ({ '@type': 'Person', name, url: ghUrl(name) });
   const modes = [n.min === 1 && 'https://schema.org/SinglePlayer', n.max > 1 && 'https://schema.org/MultiPlayer'].filter(Boolean);
@@ -268,10 +309,11 @@ export function gamePage(L, g, list) {
       {
         '@type': 'WebPage', '@id': url + '#webpage', url, name: title, description: desc, inLanguage: L,
         isPartOf: { '@id': SITE_URL + '#website' }, breadcrumb: { '@id': url + '#breadcrumb' }, mainEntity: { '@id': url + '#game' },
+        primaryImageOfPage: { '@id': url + '#image' },
         ...(g.added ? { datePublished: g.added } : {}), ...(updated ? { dateModified: updated } : {}),
       },
       {
-        '@type': 'VideoGame', '@id': url + '#game', name: g.name, description: g.desc, url, image: OG_IMAGE,
+        '@type': 'VideoGame', '@id': url + '#game', name: g.name, description: g.desc, url, image: { '@id': url + '#image' },
         genre: g.catLabel, gamePlatform: ['Web browser', 'PC', 'Mobile'], applicationCategory: 'GameApplication', operatingSystem: 'Any (web browser)',
         playMode: modes, numberOfPlayers: { '@type': 'QuantitativeValue', minValue: n.min, maxValue: n.max },
         inLanguage: L, isAccessibleForFree: true,
@@ -279,6 +321,11 @@ export function gamePage(L, g, list) {
         ...(makers.length ? { author: makers.map(person) } : {}), ...(others.length ? { contributor: others.map(person) } : {}),
         ...(g.added ? { datePublished: g.added } : {}), ...(updated ? { dateModified: updated } : {}),
         isPartOf: { '@id': SITE_URL + '#app' },
+      },
+      { '@type': 'ImageObject', '@id': url + '#image', url: image, contentUrl: image, width: 1200, height: 630, caption: imageAlt },
+      {
+        '@type': 'FAQPage', '@id': url + '#faq', inLanguage: L, isPartOf: { '@id': url + '#webpage' },
+        mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
       },
       breadcrumbLd(url + '#breadcrumb', items),
     ],
@@ -317,6 +364,10 @@ export function gamePage(L, g, list) {
       <h2 id="h-ach">${t(L, 'Achievements', 'Prestaties')}</h2>
       <ul class="pg-ach">${g.achievements.map((a) => `<li><b>${esc(a.name)}</b> <span>${esc(a.desc)}</span></li>`).join('')}</ul>
     </section>` : ''}
+    <section class="pg-sec pg-faq" aria-labelledby="h-faq">
+      <h2 id="h-faq">${t(L, `Questions about ${esc(g.name)}`, `Vragen over ${esc(g.name)}`)}</h2>
+      ${faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('\n      ')}
+    </section>
     <section class="pg-sec" aria-labelledby="h-credits">
       <h2 id="h-credits">${t(L, 'Who made it', 'Wie maakte het')}</h2>
       ${credit}
@@ -333,7 +384,7 @@ export function gamePage(L, g, list) {
       <div><b>${esc(playLabel)}</b><small>${t(L, 'Right in your browser, nothing to download', 'Direct in je browser, zonder downloaden')}</small></div>
       <a class="btn primary" href="${esc(play)}">${t(L, 'Play now', 'Speel nu')}</a>
     </section>`;
-  return page(L, { title, desc, path: R.game(g.id), alt, ld, cta: { href: play, label: playLabel } }, main);
+  return page(L, { title, desc, path: R.game(g.id), alt, ld, image, imageAlt, cta: { href: play, label: playLabel } }, main);
 }
 
 /* ---------- the hub ---------- */
@@ -520,12 +571,13 @@ export function notFoundPage() {
 export function sitemapEntries(C = catalog()) {
   const newest = C.en.games.map(lastChange).filter(Boolean).sort().pop() || null;
   const pair = (en, nl) => ({ en: abs(en), nl: abs(nl) });
-  const out = [{ loc: SITE_URL, lastmod: newest }];
+  const out = [{ loc: SITE_URL, lastmod: newest, image: OG_IMAGE }];
   const hub = pair(ROUTES.en.hub, ROUTES.nl.hub);
   out.push({ loc: hub.en, lastmod: newest, alt: hub }, { loc: hub.nl, lastmod: newest, alt: hub });
   for (const g of C.en.games) {
     const p = pair(ROUTES.en.game(g.id), ROUTES.nl.game(g.id)), lastmod = lastChange(g);
-    out.push({ loc: p.en, lastmod, alt: p }, { loc: p.nl, lastmod, alt: p });
+    const image = gameImage(g);
+    out.push({ loc: p.en, lastmod, alt: p, image }, { loc: p.nl, lastmod, alt: p, image });
   }
   for (const u of Object.values(USES)) {
     const p = pair(u.path.en, u.path.nl);
@@ -536,9 +588,10 @@ export function sitemapEntries(C = catalog()) {
 
 export function sitemapXml(C = catalog()) {
   const link = (l, href) => `<xhtml:link rel="alternate" hreflang="${l}" href="${esc(href)}"/>`;
-  return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' +
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' +
     sitemapEntries(C).map((u) => `  <url><loc>${esc(u.loc)}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ''}` +
-      (u.alt ? link('en', u.alt.en) + link('nl', u.alt.nl) + link('x-default', u.alt.en) : '') + '</url>').join('\n') + '\n</urlset>\n';
+      (u.alt ? link('en', u.alt.en) + link('nl', u.alt.nl) + link('x-default', u.alt.en) : '') +
+      (u.image ? `<image:image><image:loc>${esc(u.image)}</image:loc></image:image>` : '') + '</url>').join('\n') + '\n</urlset>\n';
 }
 
 /** llms.txt (llmstxt.org): a plain summary with links, for answer engines. */

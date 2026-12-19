@@ -17,7 +17,7 @@
    - VERSION in sw.js stays 'dev'; the real cache version is only added in the build (tools/version.mjs).
      That way sw.js doesn't change with every pull request and pull requests no longer conflict on it.
    Changes no files; --ci is still accepted but does the same. */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, relative } from 'node:path';
 import { root, siteFiles, siteVersion } from './version.mjs';
@@ -191,6 +191,10 @@ for (const g of meta ? meta.en : []) {
   [].concat(g.data || []).filter((n) => !dataNames.includes(n)).forEach((n) => errors.push(`${g.id}.js: data '${n}' is not in PLAYDECK_DATA (js/games/registry.js)`));
   [].concat(g.needs || []).filter((n) => !ids.includes(n)).forEach((n) => errors.push(`${g.id}.js: needs '${n}', which is not a game in registry.js`));
 }
+
+// the share image per game (og/<id>.jpg) for search results and links; until it exists its pages use icons/og.png
+const noImage = ids.filter((id) => gameFiles.includes(id) && !existsSync(join(root, 'og', id + '.jpg')));
+if (noImage.length) warn.push(`no share image for ${noImage.join(', ')}: run node tools/og.mjs --missing (needs npm ci)`);
 
 // a committed hash causes a conflict on every pull request again; the build fills it in
 if (!sw.includes('const HASHES = {};')) errors.push('sw.js: set HASHES back to {}. The hashes are added automatically in the build (tools/hashes.mjs).');

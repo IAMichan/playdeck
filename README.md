@@ -472,7 +472,12 @@ crawlable pages from the games themselves:
 - `help` may only use `p`, `h3`, `h4`, `ul`, `ol`, `li`, `b`, `strong`, `i`, `em`, `br`, `code`, `kbd` (and
   `style="color:var(--…)"`): `node tools/check.mjs` fails otherwise, and also when a page is missing or the games list
   in this README is out of date.
-- `npm run og` regenerates the share image. `/over/` redirects to the welcome page.
+- Every game has its own share image, `og/<id>.jpg` (its illustration, made by `tools/og.mjs`), used for `og:image`,
+  the structured data and the image sitemap; `npm run og` regenerates them and the general `icons/og.png`, and
+  `node tools/og.mjs --missing` only makes the ones a new game still lacks. Each game page also answers a few common
+  questions (free, offline, players, online, phone) from the game's own facts, as visible text and `FAQPage` data.
+- The frames that only run inside the app (`/sandbox`, `/pack`, `/pack-fetch`, `/clip-view`) are sent with
+  `X-Robots-Tag: noindex`. `/over/` redirects to the welcome page.
 
 ## CI/CD
 
