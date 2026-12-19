@@ -273,17 +273,18 @@
 
   /* ---------- profile ----------
      One header (who you are, your level, switch player) and three tabs, so each part gets room of its own:
-     Overview (stats, most played, account) · Groups (players on this device and online groups) · Achievements. */
+     Overview (stats, most played, account) · Levels (what each level unlocks, and using it) · Groups (players on this
+     device and online groups) · Achievements. */
   let pfTab = 'overview';
   S.screens.profile = function (root, param) {
-    if (/^(overview|groups|achievements)$/.test(param || '')) {
+    if (/^(overview|levels|groups|achievements)$/.test(param || '')) {
       pfTab = param;
       App.nav.replace('#/profile');
     }
     const p = App.profile.active(), lv = PR.levelInfo(PR.stats().xp);
     const again = () => S.screens.profile(root);
     const body = h('div', { class: 'pf-body' });
-    const TABS = [['overview', T('Overview', 'Overzicht')], ['groups', T('Groups', 'Groepen')], ['achievements', T('Achievements', 'Prestaties')]];
+    const TABS = [['overview', T('Overview', 'Overzicht')], ['levels', T('Levels', 'Niveaus')], ['groups', T('Groups', 'Groepen')], ['achievements', T('Achievements', 'Prestaties')]];
     const tabs = S.tabs(TABS, pfTab, (v) => { pfTab = v; draw(); });
     body.id = 'pf-panel';
     body.setAttribute('role', 'tabpanel');
@@ -291,7 +292,7 @@
     btns.forEach((b, i) => { b.id = 'pf-tab-' + TABS[i][0]; b.setAttribute('aria-controls', 'pf-panel'); });
     const draw = () => {
       body.setAttribute('aria-labelledby', 'pf-tab-' + pfTab);
-      body.replaceChildren(...(pfTab === 'groups' ? groupsTab(root) : pfTab === 'achievements' ? achTab() : overviewTab()).filter((k) => k != null && k !== false));
+      body.replaceChildren(...(pfTab === 'groups' ? groupsTab(root) : pfTab === 'achievements' ? achTab() : pfTab === 'levels' ? levelsTab(again) : overviewTab()).filter((k) => k != null && k !== false));
     };
     draw();
     S.tabPage(root, null, null, [
@@ -302,12 +303,82 @@
             h('button', { class: 'icon-btn pf-edit', onclick: () => editProfile(p, again), 'aria-label': T('Edit name and avatar', 'Naam en avatar bewerken'), title: T('Edit', 'Bewerken') }, icon('pencil'))),
           h('div', { class: 'pf-lv' }, h('b', null, T('Level ', 'Niveau ') + lv.level), h('span', null, lv.title)),
           h('div', { class: 'progress' }, h('i', { style: { width: lv.pct * 100 + '%' } })),
-          h('small', null, lv.into + ' / ' + lv.need + T(' XP to level ', ' XP naar niveau ') + (lv.level + 1))),
+          h('small', null, lv.into + ' / ' + lv.need + T(' XP to level ', ' XP naar niveau ') + (lv.level + 1)),
+          nextRewardBtn(lv, () => { pfTab = 'levels'; again(); })),
         playerSwitch(root)),
       tabs,
       body,
     ]);
   };
+  /** Under the level in the profile header: what the next level gives, opening the Levels tab. */
+  function nextRewardBtn(lv, open) {
+    const nx = PR.nextReward(lv.level);
+    if (!nx) return null;
+    return h('button', { type: 'button', class: 'pf-next', onclick: open },
+      rewardArt(nx.rewards[0], 22),
+      h('span', null, T('Level ', 'Niveau ') + nx.level + ': ' + nx.rewards.map((r) => r.name).join(' + ')), icon('arrowR'));
+  }
+  const rewardArt = (r, size) => S.rewardArt(r, size); // js/shell/results.js
+
+  /** The Levels tab: your shields, your look (avatar, frame and colour, unlocked by level) and the road of rewards. */
+  function levelsTab(again) {
+    const st = PR.stats(), lv = PR.levelInfo(st.xp), sk = PR.streakState(st), me = App.profile.active();
+    const C = App.collection; // sticker book rewards, when it is in (js/core/collection.js)
+    const look = (kind) => App.profile.look(kind);
+    // one option in a picker: open or locked, in use or not
+    const opt = (kind, id, label, at, open, art) => {
+      const on = kind === 'avatar' ? me.avatar === id : look(kind) === id;
+      return h('button', { type: 'button', class: 'rw-opt' + (on ? ' on' : '') + (open ? '' : ' locked'), 'aria-pressed': String(on), 'aria-disabled': open ? null : 'true',
+        onclick: () => {
+          if (!open) return App.toast(typeof at === 'number' ? T(`Reach level ${at} to unlock this.`, `Bereik niveau ${at} om dit vrij te spelen.`) : at);
+          if (kind === 'avatar' && !PR.rewardLevel('avatar', id)) { App.profile.update(me.id, { avatar: id }); if (App.online.enabled()) App.online.syncProfile().catch(() => {}); }
+          else if (id && !PR.rewardLevel(kind, id) && C) C.choose(kind, id);
+          else PR.useReward(kind, id);
+          again();
+        } },
+        art, h('small', null, open ? (on ? T('In use', 'In gebruik') : label) : [icon('lock'), typeof at === 'number' ? T('Lvl ', 'Niv. ') + at : label]));
+    };
+    const avatars = App.profile.AVATARS.map((a) => opt('avatar', a, '', 0, true, App.profile.avatar({ avatar: a, color: me.color }, 34)))
+      .concat(PR.LEVEL_AVATARS.map((a) => { const at = PR.rewardLevel('avatar', a); return opt('avatar', a, T('Lvl ', 'Niv. ') + at, at, lv.level >= at, App.profile.avatar({ avatar: a, color: me.color }, 34)); }));
+    const framed = (id) => { const a = App.profile.avatar(me, 30); if (id) a.classList.add('fr-' + id); return h('span', { class: 'rw-fr' }, a); };
+    const swatch = (id) => h('span', { class: 'rw-ic rw-theme', style: { background: 'var(--acc-' + (id || 'sun') + ')' } }, icon('star'));
+    const sticker = (kind) => (C ? C.UNLOCKS.filter((u) => u.kind === kind).map((u) => opt(kind, u.id, u.name, T(`Collect ${u.at} stickers to unlock this.`, `Verzamel ${u.at} stickers om dit vrij te spelen.`), C.state().count >= u.at, kind === 'frame' ? framed(u.id) : swatch(u.id))) : []);
+    const levelOpts = (kind, art) => PR.rewardsBetween(1, 60).filter((r) => r.kind === kind).map((r) => opt(kind, r.id, T('Lvl ', 'Niv. ') + r.at, r.at, lv.level >= r.at, art(r.id)));
+    const frames = [opt('frame', null, T('None', 'Geen'), 0, true, framed(null))].concat(levelOpts('frame', framed), sticker('frame'));
+    const colours = [opt('theme', null, T('Default', 'Standaard'), 0, true, swatch(null))].concat(levelOpts('theme', swatch), sticker('theme'));
+    const picker = (title, list) => h('div', { class: 'rw-group' }, h('h3', null, title), h('div', { class: 'rw-opts', role: 'group', 'aria-label': title }, list));
+
+    // the road: every level up to a little past yours, with what it gave or will give
+    const last = Math.max(36, lv.level + 8), road = [];
+    for (let l = 2; l <= last; l++) {
+      const rw = PR.rewardsAt(l);
+      if (!rw.length) continue;
+      const state = l <= lv.level ? 'done' : road.some((x) => x.dataset.state === 'next') ? 'todo' : 'next';
+      const togo = PR.xpForLevel(l) - st.xp;
+      road.push(h('li', { class: 'rw-step ' + state, dataset: { state } },
+        h('span', { class: 'rw-lv' }, state === 'done' ? icon('check') : String(l)),
+        h('div', { class: 'rw-what' }, rw.map((r) => h('div', { class: 'rw-item' }, rewardArt(r, 30), h('span', null, h('b', null, r.name), h('small', null, r.desc))))),
+        h('small', { class: 'rw-when' }, state === 'done' ? T('Level ', 'Niveau ') + l : state === 'next' ? T(`${App.fmtNum(togo)} XP to go`, `nog ${App.fmtNum(togo)} XP`) : T('Level ', 'Niveau ') + l)));
+    }
+    return [
+      h('div', { class: 'rw-guard' + (sk.shields ? ' on' : '') },
+        h('span', { class: 'rw-ic rw-shield-ic' }, icon('shield')),
+        h('div', null,
+          h('b', null, sk.shields === 1 ? T('1 streak shield', '1 reeksschild') : T(`${sk.shields} streak shields`, `${sk.shields} reeksschilden`)),
+          h('small', null, sk.missed && sk.streak ? T(`You missed ${sk.missed === 1 ? 'a day' : sk.missed + ' days'}: play today's challenge and a shield saves your ${sk.streak}-day streak.`, `Je hebt ${sk.missed === 1 ? 'een dag' : sk.missed + ' dagen'} overgeslagen: speel de uitdaging van vandaag en een schild redt je reeks van ${sk.streak} dagen.`)
+            : sk.shields ? T('Miss a day of the daily challenge and a shield keeps your streak alive, by itself.', 'Sla je een dag van de dagelijkse uitdaging over, dan houdt een schild je reeks vanzelf in leven.')
+              : T('Every 4 levels you earn a shield that saves your daily streak when you miss a day.', 'Elke 4 niveaus verdien je een schild dat je dagelijkse reeks redt als je een dag overslaat.')))),
+      h('div', { class: 'rw-xp' },
+        h('b', null, T('How to earn XP', 'Zo verdien je XP')),
+        h('ul', null,
+          h('li', null, T(`First win of the day: +${PR.FIRST_WIN_XP} XP`, `Eerste winst van de dag: +${PR.FIRST_WIN_XP} XP`)),
+          h('li', null, T('Daily challenge: +25 XP, weekly tasks: +60 XP each', 'Dagelijkse uitdaging: +25 XP, weektaken: +60 XP per stuk')),
+          h('li', null, T('Winning, records, Hard mode, duels and playing together give extra', 'Winnen, records, Moeilijk, duels en samen spelen geven extra')))),
+      section(T('Your look', 'Jouw uiterlijk'), picker(T('Avatar', 'Avatar'), avatars), picker(T('Avatar frame', 'Avatarkader'), frames), picker(T('App colour', 'Appkleur'), colours)),
+      section(T('Rewards per level', 'Beloningen per niveau'), h('ol', { class: 'rw-road' }, road)),
+    ];
+  }
+
   /** Other players on this device, to switch with one tap (only when there are more). */
   function playerSwitch(root) {
     const list = App.profile.list(), act = App.profile.active();
@@ -798,7 +869,14 @@
     let avatar = p ? p.avatar : App.pick(App.profile.AVATARS), color = p ? p.color : App.pick(App.profile.COLORS);
     const name = h('input', { class: 'input', id: 'pf-name', value: p ? p.name : '', placeholder: T('Name', 'Naam'), maxlength: 20, autocomplete: 'nickname', enterkeyhint: 'done' });
     const preview = h('div', { class: 'pf-preview' });
-    const avGrid = h('div', { class: 'av-grid', role: 'radiogroup', 'aria-label': T('Avatar', 'Avatar') }, App.profile.AVATARS.map((a) => h('button', { type: 'button', class: 'av-opt', role: 'radio', 'data-av': a, onclick: () => { avatar = a; upd(); } }, App.profile.avatar(a, 34))));
+    // the animals you unlock with levels (js/core/progress.js), locked until that player reaches them
+    const xp = p ? ((App.profile.getFor(p.id, 'stats', {}) || {}).xp || 0) : 0;
+    const avGrid = h('div', { class: 'av-grid', role: 'radiogroup', 'aria-label': T('Avatar', 'Avatar') }, App.profile.AVATARS.concat(PR.LEVEL_AVATARS).map((a) => {
+      const at = PR.rewardLevel('avatar', a), open = !at || PR.rewardOpen('avatar', a, xp);
+      return h('button', { type: 'button', class: 'av-opt' + (open ? '' : ' locked'), role: 'radio', 'data-av': a, 'aria-disabled': open ? null : 'true', title: open ? null : T('Level ', 'Niveau ') + at,
+        onclick: () => { if (!open) return App.toast(T(`Reach level ${at} to unlock this animal.`, `Bereik niveau ${at} om dit dier vrij te spelen.`)); avatar = a; upd(); } },
+        App.profile.avatar(a, 34), open ? null : h('span', { class: 'av-lock' }, icon('lock'), at));
+    }));
     const upd = () => {
       preview.replaceChildren(App.profile.avatar({ avatar, color }, 64));
       avGrid.querySelectorAll('.av-opt').forEach((b) => { b.classList.toggle('on', b.dataset.av === avatar); b.setAttribute('aria-checked', String(b.dataset.av === avatar)); });

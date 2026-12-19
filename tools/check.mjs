@@ -173,8 +173,12 @@ try {
    1200 kB leaves room again.
    About 951 kB after the hooks of the anonymous usage counts for the admin page (a small queue in js/core/loader.js;
    js/core/usage.js loads while idle and js/shell/admin.js on demand); 954 kB leaves a little room.
+   About 968 kB after rewards for every level (js/core/progress.js: avatars, frames, app colours, titles and streak
+   shields, the first win of the day; the note under the XP bar in js/shell/results.js). The Levels tab of the
+   profile and its styles (css/levels.css) load with the profile screens. 972 kB leaves a little room again. About 971 kB
+   together with the loading screen for slow connections (index.html, css/app.css, js/boot.js, js/shell/lazy.js); 976 kB leaves room again.
    To win room back: load the level map (js/shell/levels.js) on demand. */
-const BUDGET = { startup: 958 * 1024, gameFile: 300 * 1024, gameMeta: 8 * 1024 };
+const BUDGET = { startup: 976 * 1024, gameFile: 300 * 1024, gameMeta: 8 * 1024 };
 const kb = (n) => (n / 1024).toFixed(0) + ' kB';
 const startup = refs.filter((r) => /\.(js|css)$/.test(r) && r !== META_FILE).reduce((n, r) => { try { return n + statSync(join(root, r)).size; } catch { return n; } }, 0);
 if (startup > BUDGET.startup) errors.push(`budget: index.html loads ${kb(startup)} of scripts and CSS before the first screen (budget ${kb(BUDGET.startup)})`);

@@ -101,7 +101,8 @@
   /** Use an unlocked reward (id null: the default). Returns whether it did. */
   function choose(kind, id) {
     const u = id && UNLOCKS.find((x) => x.id === id && x.kind === kind);
-    if (id && (!u || state().count < u.at)) return false;
+    // frames and colours from levels (js/core/progress.js) share this storage
+    if (id && (!u || state().count < u.at) && !PR.rewardOpen(kind, id)) return false;
     const d = data();
     d[kind] = id || null;
     P.set(KEY, d);

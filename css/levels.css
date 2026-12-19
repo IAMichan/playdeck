@@ -1,0 +1,48 @@
+/* The Levels tab of the profile (js/shell/screens.js): your streak shields, your look and the rewards per level.
+   Loaded with the profile screens (S.loadScreens, js/shell/lazy.js), so it adds nothing to the start of the app. */
+.pf-next { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; margin-top: 2px; padding: 4px 10px 4px 5px; border-radius: 12px; border: 1.5px dashed var(--line);
+  background: var(--surface-2); color: var(--ink); font: 650 12.5px var(--round); text-align: left; cursor: pointer; }
+.pf-next > span:not(.avatar):not(.rw-ic):not(.rw-fr) { flex: 1; min-width: 0; }
+.pf-next > svg { width: 14px; height: 14px; flex: none; color: var(--muted); }
+.pf-next:hover { border-color: var(--hi); }
+.rw-guard { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--r); border: 2px solid var(--edge); background: var(--surface); color: var(--ink); }
+.rw-guard.on { background: color-mix(in srgb, var(--p-blue) 14%, var(--surface)); }
+.rw-guard .rw-ic { width: 42px; height: 42px; }
+.rw-guard > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rw-guard b { font: 850 15px var(--round); }
+.rw-guard small, .rw-xp li { color: var(--ink-2); font-size: 13px; line-height: 1.4; }
+.rw-xp { margin-top: 10px; padding: 12px 14px; border-radius: var(--r); border: 1px solid var(--line); background: var(--surface); }
+.rw-xp b { font: 800 14px var(--round); }
+.rw-xp ul { margin: 6px 0 0; padding-left: 18px; }
+.rw-group + .rw-group { margin-top: 14px; }
+.rw-group h3 { margin: 0 0 8px; font: 800 14px var(--round); }
+.rw-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
+.rw-opt { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 76px; padding: 8px 4px; border-radius: 12px; border: 2px solid var(--edge);
+  background: var(--surface); color: var(--ink); box-shadow: var(--toy-sm); cursor: pointer; }
+.rw-opt .rw-ic { width: 34px; height: 34px; }
+.rw-opt small { display: inline-flex; align-items: center; gap: 3px; font: 700 11px var(--round); color: var(--muted); white-space: nowrap; }
+.rw-opt small svg { width: 11px; height: 11px; }
+.rw-opt.on { background: var(--hi); }
+.rw-opt.on small { color: #231F2A; }
+.rw-opt.locked > :first-child { filter: grayscale(1); opacity: .45; }
+.rw-road { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.rw-step { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); }
+.rw-lv { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--edge); background: var(--surface-3); font: 900 14px var(--round); color: var(--ink); }
+.rw-lv svg { width: 16px; height: 16px; }
+.rw-step.done .rw-lv { background: var(--ok); color: #fff; }
+.rw-step.next { border: 2px solid var(--edge); background: color-mix(in srgb, var(--hi) 22%, var(--surface)); box-shadow: var(--toy-sm); }
+.rw-step.next .rw-lv { background: var(--hi); color: #231F2A; }
+.rw-step.todo .rw-what { opacity: .7; }
+.rw-what { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.rw-item { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.rw-item > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.rw-item b { font: 800 14px var(--round); }
+.rw-item small { color: var(--muted); font-size: 12px; }
+.rw-when { font: 750 12px var(--round); color: var(--muted); white-space: nowrap; }
+.rw-step.next .rw-when { color: var(--ink); }
+@media (max-width: 420px) { .rw-step { grid-template-columns: 34px minmax(0, 1fr); } .rw-when { grid-column: 2; } .rw-step:not(.next) .rw-when { display: none; } }
+/* the animals you unlock with levels in the avatar picker */
+.av-opt { position: relative; }
+.av-opt.locked .avatar { filter: grayscale(1); opacity: .4; }
+.av-lock { position: absolute; inset: auto 0 2px; display: flex; align-items: center; justify-content: center; gap: 1px; font: 800 10px var(--round); color: var(--ink); }
+.av-lock svg { width: 10px; height: 10px; }

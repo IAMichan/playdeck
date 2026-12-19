@@ -158,7 +158,8 @@
     return h('section', { class: 'today' + (next ? '' : ' all-done'), 'aria-labelledby': 'today-h' },
       h('div', { class: 'td-head' },
         h('div', null, h('h2', { id: 'today-h' }, T('Today', 'Vandaag')), h('p', null, T('Challenge #', 'Uitdaging #') + App.dayNumber() + T(' · the same puzzles for everyone', ' · iedereen dezelfde puzzels'))),
-        h('span', { class: 'td-streak' + (streak ? ' on' : ''), title: T('Daily streak', 'Dagelijkse reeks') }, S.art('flame'), h('b', null, streak), h('small', null, streak === 1 ? T('day', 'dag') : T('days', 'dagen')))),
+        h('span', { class: 'td-streak' + (streak ? ' on' : ''), title: T('Daily streak', 'Dagelijkse reeks') }, S.art('flame'), h('b', null, streak), h('small', null, streak === 1 ? T('day', 'dag') : T('days', 'dagen')),
+          shieldBadge())),
       h('ol', { class: 'td-path' }, daily.map(step)),
       go,
       h('button', { class: 'td-week ps-week' + (w.allDone ? ' done' : ''), onclick: () => S.go('#/daily') },
@@ -169,6 +170,14 @@
           quest ? h('span', { class: 'td-wbar', 'aria-hidden': 'true' }, h('i', { style: { width: Math.round((quest.count / quest.n) * 100) + '%' } })) : null),
         quest ? h('span', { class: 'td-wcount' }, quest.count + '/' + quest.n) : null,
         h('span', { class: 'ps-dots', 'aria-hidden': 'true' }, w.quests.map((q) => h('i', { class: q.done ? 'win' : '' })))));
+  }
+
+  /** Streak shields (js/core/progress.js) next to the streak: each saves the streak on a missed day. */
+  function shieldBadge() {
+    const n = App.progress.shieldsLeft();
+    if (!n) return null;
+    const label = n === 1 ? T('1 streak shield', '1 reeksschild') : T(`${n} streak shields`, `${n} reeksschilden`);
+    return h('span', { class: 'td-shield', title: label }, icon('shield'), h('b', null, n), h('span', { class: 'xp-sr' }, label));
   }
 
   /** Who is playing, with level and XP: opens the profile. */
