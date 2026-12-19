@@ -3,7 +3,8 @@ import { watchErrors, skipIntros, loadGames } from './helpers.mjs';
 
 /* Flick Football (js/games/flick-football.js): a goal counts and resets to the kick-off with the conceding team to start,
    an own goal counts for the other team, the goal target ends the round, the simulation is deterministic, the computer
-   only makes valid moves, and a round against the computer can be played with the mouse. */
+   only makes valid moves, a round against the computer can be played with the mouse, and a shot is shown once, not
+   again as a replay when the computer starts thinking. */
 
 async function open(page) {
   await skipIntros(page);
@@ -64,6 +65,12 @@ test('Flick Football: pull back a disc against the computer and let go', async (
   const cv = page.locator('.ff canvas');
   await expect(cv).toBeVisible();
   await expect(page.locator('.ff-ctl .btn')).toBeEnabled();
+  // count the shots the pitch animates: animate() in js/games/flick-football.js asks for reduced motion once per shot
+  await page.evaluate(() => {
+    window.__shots = 0;
+    const rm = App.reducedMotion;
+    App.reducedMotion = (...a) => { if (/\banimate[ (@].*flick-football\.js/.test(new Error().stack)) window.__shots++; return rm(...a); };
+  });
   // the bottom team's right forward starts at (64, 99): press it and pull down to shoot up the pitch
   const box = await cv.boundingBox();
   const sx = box.width / 360, sy = box.height / 552;
@@ -74,5 +81,7 @@ test('Flick Football: pull back a disc against the computer and let go', async (
   await page.mouse.up();
   await expect(page.locator('.ff-ctl .btn')).toBeDisabled();
   await expect(page.locator('.ff-ctl .btn')).toBeEnabled({ timeout: 20000 });
+  // your shot and the computer's reply, each once
+  expect(await page.evaluate(() => window.__shots)).toBe(2);
   expect(errors).toEqual([]);
 });

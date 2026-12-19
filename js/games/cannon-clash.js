@@ -978,7 +978,8 @@
         return {
           render(s, inf) {
             if (inf.over) final = { s, info: inf };
-            const prev = queue.length ? queue[queue.length - 1].s : shown;
+            // the shot still flying counts: otherwise a second render of the same state would fire it again
+            const prev = queue.length ? queue[queue.length - 1].s : job ? job.s : shown;
             if (prev && s !== prev && inf.last && s.ply === prev.ply + 1) queue.push({ s, info: inf, anim: { from: prev, move: inf.last } });
             else if (prev && s === prev) {
               if (queue.length) queue[queue.length - 1].info = inf;
