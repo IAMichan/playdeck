@@ -386,6 +386,27 @@
       /* for tests: the room and a throw at a given speed */
       wrap.bf = { surfs, B, get state() { return state; }, get cur() { return cur; }, get score() { return score; }, get landed() { return landed; }, throwAt: (v) => { if (state === 'ready') { state = 'rest'; ov.remove(); } if (state === 'rest') throwBottle(v); }, speedFor, reachable, G: GR, VMIN, VMAX, BH, COS, SIN };
 
+      /** One small step of the flight. The loop splits a frame into steps of at most 1/240 s, so where and how
+          straight the bottle lands is the same at 30 or 120 frames a second (a slow phone lands perfects too). */
+      function flyStep(h) {
+        const py = B.y;
+        B.tau += h;
+        B.x += B.vx * h; B.y += B.vy * h + (GR * h * h) / 2; B.vy += GR * h;
+        B.th = B.th0 + (B.w0 / B.k) * (1 - Math.exp(-B.k * B.tau));
+        // landing on a surface (coming down), bumping into one, or the floor
+        for (let i = Math.max(0, cur); i < surfs.length; i++) {
+          const s = surfs[i];
+          if (B.x < s.x0 - 4 || B.x > s.x1 + 4) continue;
+          if (B.vy > 0 && py + BH / 2 <= s.top + 1 && B.y + BH / 2 >= s.top) {
+            if (B.x < s.x0 + 3 || B.x > s.x1 - 3) { fail(B.x < s.x0 + 3 ? -1 : 1, s); B.y = s.top - BH / 2; break; }
+            land(s, i, wrapAng(B.th)); break;
+          }
+          const solidTop = s.top, solidBot = s.kind === 'shelf' ? s.top + 12 : FLOOR;
+          if (B.y + BH / 2 > solidTop + 6 && B.y - BH / 2 < solidBot) { B.vx = -Math.abs(B.vx) * 0.3; B.x = s.x0 - 6; fail(-1, null); break; }
+        }
+        if (state === 'fly' && B.y + BH / 2 >= FLOOR) { B.y = FLOOR - BH / 2; fail(Math.sign(wrapAng(B.th)) || 1, null); }
+      }
+
       /* ---------- the loop ---------- */
       ctx.loop((dt) => {
         t += dt;
@@ -401,22 +422,7 @@
           if (charge >= 1) { charge = 1; cdir = -1; } else if (charge <= 0) { charge = 0; cdir = 1; }
         }
         if (state === 'fly') {
-          const py = B.y;
-          B.tau += dt;
-          B.x += B.vx * dt; B.y += B.vy * dt; B.vy += GR * dt;
-          B.th = B.th0 + (B.w0 / B.k) * (1 - Math.exp(-B.k * B.tau));
-          // landing on a surface (coming down), bumping into one, or the floor
-          for (let i = Math.max(0, cur); i < surfs.length; i++) {
-            const s = surfs[i];
-            if (B.x < s.x0 - 4 || B.x > s.x1 + 4) continue;
-            if (B.vy > 0 && py + BH / 2 <= s.top + 1 && B.y + BH / 2 >= s.top) {
-              if (B.x < s.x0 + 3 || B.x > s.x1 - 3) { fail(B.x < s.x0 + 3 ? -1 : 1, s); B.y = s.top - BH / 2; break; }
-              land(s, i, wrapAng(B.th)); break;
-            }
-            const solidTop = s.top, solidBot = s.kind === 'shelf' ? s.top + 12 : FLOOR;
-            if (B.y + BH / 2 > solidTop + 6 && B.y - BH / 2 < solidBot) { B.vx = -Math.abs(B.vx) * 0.3; B.x = s.x0 - 6; fail(-1, null); break; }
-          }
-          if (state === 'fly' && B.y + BH / 2 >= FLOOR) { B.y = FLOOR - BH / 2; fail(Math.sign(wrapAng(B.th)) || 1, null); }
+          for (let n = Math.max(1, Math.ceil(dt * 240)), h = dt / n; n > 0 && state === 'fly'; n--) flyStep(h);
         } else if (state === 'settle') {
           anim.t += dt;
           const d = Math.exp(-anim.t * 6) * Math.cos(anim.t * 22);
