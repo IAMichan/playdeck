@@ -140,7 +140,7 @@ supports besides solo play; games with a score also get duels, leaderboards and 
 | [Sand Drop](js/games/sand-drop.js) | Falling blocks of coloured sand crumble as they land: pour one colour from wall to wall to clear it. | daily · 30 levels + endless |
 | [Paint Roll](js/games/paint-roll.js) | Roll the paint ball through the maze until every square of the floor is painted. | daily · 60 levels + endless |
 | [Color Blast](js/games/color-blast.js) | Tap groups of coloured blocks to pop them; big groups leave rockets and bombs behind. | daily · 30 levels + endless |
-| [Paradox Paths](js/games/paradox-paths.js) | Turn and slide an impossible building until the paths line up: what looks connected, is. | 21 levels |
+| [Paradox Paths](js/games/paradox-paths.js) | Turn and slide an impossible building until the paths line up: what looks connected, is. | 31 levels |
 
 ### Words (14)
 
