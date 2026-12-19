@@ -131,6 +131,9 @@ test('the Play button opens the game in the app, in the language of the page', a
   // ?lang= is used once and removed, the hash stays
   await expect(page).toHaveURL(/\/#\/sudoku$/);
   expect(await page.evaluate(() => localStorage.getItem('playdeck:lang'))).toBe('"nl"');
+  // the top bar comes before the game file: wait for the game itself, as leaving while js/games/sudoku.js still
+  // loads makes the browser cancel it, and that is logged as a file that could not load
+  await expect(page.locator('.loading-game')).toHaveCount(0);
   // and back to English from an English page
   await page.goto('./?lang=en#/sudoku');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
