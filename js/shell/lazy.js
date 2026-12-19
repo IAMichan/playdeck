@@ -10,6 +10,9 @@
   S.moreTitles = S.moreTitles || {};
 
   /* ---------- shared layout helpers (available to every screen before screens.js loads) ---------- */
+  /** Goes beside a loading state (.loading-game): on a slow connection, after a few seconds, a note that it is still
+      loading (css/app.css shows it late, so a quick load never shows it). */
+  S.slowNote = () => h('p', { class: 'load-slow', role: 'status' }, T('Slow connection. Still loading, this can take a moment.', 'Trage verbinding. Nog even geduld, het laden duurt wat langer.'));
   S.page = function (root, title, sub, body, opts) {
     opts = opts || {};
     root.replaceChildren(
@@ -82,7 +85,8 @@
       h('main', { class: 'game-main' },
         h('div', { class: 'empty loading-game', 'aria-busy': 'true' },
           game ? S.gameIcon(game) : null,
-          h('p', null, T('Loading…', 'Laden…')))));
+          h('p', null, T('Loading…', 'Laden…'))),
+        S.slowNote()));
   };
 
   /** Register lazy route stubs for a list of screen keys backed by one or more scripts. */

@@ -14,7 +14,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { root } from './version.mjs';
 import { catalog } from './catalog.mjs';
-import { SITE_URL, ROUTES, esc, ldJson, tile } from './pages.mjs';
+import { SITE_URL, ROUTES, esc, ldJson, tile, gameImage } from './pages.mjs';
 
 export { SITE_URL };
 export { sitemapXml, llmsTxt, staticFiles } from './pages.mjs';
@@ -61,7 +61,7 @@ function jsonLd(list, html) {
         '@type': 'ItemList', '@id': SITE_URL + '#games', name: 'Games in Playdeck', numberOfItems: list.length,
         itemListElement: list.map((g, i) => ({
           '@type': 'ListItem', position: i + 1,
-          item: { '@type': 'VideoGame', '@id': SITE_URL + pageHref(g.id) + '#game', url: SITE_URL + pageHref(g.id), name: g.name, description: g.desc, genre: g.catLabel, image: SITE_URL + 'icons/og.png' },
+          item: { '@type': 'VideoGame', '@id': SITE_URL + pageHref(g.id) + '#game', url: SITE_URL + pageHref(g.id), name: g.name, description: g.desc, genre: g.catLabel, image: gameImage(g) },
         })),
       },
       ...(questions.length ? [{

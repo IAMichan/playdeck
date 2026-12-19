@@ -66,6 +66,8 @@ export function securityHeaders(path) {
     'X-Permitted-Cross-Domain-Policies': 'none',
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
+    // the frames for AI games, community games and replays only run inside the app: never in search results
+    ...(OWN_CSP[path] ? { 'X-Robots-Tag': 'noindex, nofollow' } : {}),
   };
 }
 
@@ -74,7 +76,7 @@ export function headersFile() {
   // the sandbox: the policy of /* is detached (!) and replaced by its own. It may be kept a while, so games made with
   // AI keep opening without a connection (a sandboxed frame is not served by the service worker).
   return '/*\n' + Object.entries(securityHeaders()).map(([k, v]) => `  ${k}: ${v}`).join('\n') + '\n'
-    + Object.keys(OWN_CSP).map((p) => p + '\n  ! Content-Security-Policy\n  Content-Security-Policy: ' + OWN_CSP[p]() + '\n  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000\n').join('');
+    + Object.keys(OWN_CSP).map((p) => p + '\n  ! Content-Security-Policy\n  Content-Security-Policy: ' + OWN_CSP[p]() + '\n  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000\n  X-Robots-Tag: noindex, nofollow\n').join('');
 }
 
 /** RFC 9116; Expires one year after the build, so every deploy renews it. */
