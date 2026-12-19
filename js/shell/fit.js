@@ -16,7 +16,7 @@
      canvas that sets its own height) nothing changes and the page scrolls as before. */
   const FIT_MIN = 300, SIDE = 320, SPLIT_MIN = 200, LEDGE = 8;
   const SETUP = '[class*="setup"], .set-card, .wiz';
-  const VARS = ['--main-w', '--main-lw', '--main-lh', '--main-z', '--side-n'];
+  const VARS = ['--main-w', '--main-lw', '--main-lh', '--main-z', '--side-n', '--fs-gap'];
   const shortScreen = () => innerWidth > innerHeight && innerHeight <= 600;
   let fitQueued = 0, fitting = false, fitObs = null, fitStageEl = null;
   function unfit(stage) {
@@ -296,7 +296,7 @@
     const root = doc.scrollingElement || html, y = root.scrollTop;
     fitting = true;
     unfit(stage);
-    if (on) fitOn(stage, root);
+    if (on) { fitOn(stage, root); snug(stage, root); }
     root.scrollTop = y;
     // the size observer below should only see changes from the game itself, not from this fit
     requestAnimationFrame(() => { fitting = false; });
@@ -352,6 +352,16 @@
     if (land && shrink(stage, root, avail)) return;
     if (hCols < hOne * 0.85) { cols(true); checkWide(stage, 'cols'); }
   }
+  /** In full screen on its side the stage keeps a margin above and below (--fs-gap). Where a game (or its setup
+      menu) is only a little too tall for that, the margin gets smaller, the same above and below (not under 8 px),
+      so it fits without a scroll of a few pixels. */
+  function snug(stage, root) {
+    if (!FS.active() || innerWidth <= innerHeight) return;
+    const over = root.scrollHeight - innerHeight;
+    if (over <= 0) return;
+    const gap = parseFloat(getComputedStyle(stage).paddingTop) - insets().t, less = gap - Math.ceil(over / 2);
+    if (less >= 8) stage.style.setProperty('--fs-gap', less + 'px');
+  }
   /** Last: a game that is only a little too tall, its play area a little smaller where it stands (not a menu, and
       not below 60 %, 70 % with much text). */
   function shrink(stage, root, avail) {
@@ -379,7 +389,10 @@
     const set = (w) => box.style.setProperty('--main-w', w + 'px');
     // never narrower than what the play area needs (wider content would spill over the column beside it)
     const spills = (w) => { set(w); return main.scrollWidth > main.clientWidth + Math.max(8, main.clientWidth * 0.03); }; // (a ledge or shadow may stick out a little)
-    const low = (w) => { set(w); return main.getBoundingClientRect().bottom + root.scrollTop <= bottom - LEDGE; }; // (room for a board's ledge)
+    // (room for a board's ledge; in full screen, where only the game is on the page, also for what a game puts under
+    // its play area, a button say: no scroll for that either)
+    const fs = FS.active();
+    const low = (w) => { set(w); return main.getBoundingClientRect().bottom + root.scrollTop <= bottom - LEDGE && (!fs || root.scrollHeight <= innerHeight + 1); };
     if (room < SPLIT_MIN || spills(room)) { unfit(stage); stage.style.maxWidth = prevMax; return false; }
     let a = SPLIT_MIN, b = room; // a spills (or is the floor), b doesn't
     if (!spills(a)) b = a;
@@ -393,7 +406,9 @@
     }
     // scaled: the width that shows the play area largest, weighing readable text (z twice) above sheer size. A play
     // area with much text (clues, names) stays at 70 % or more; pieces and pegs read smaller (55 %).
-    const top = main.getBoundingClientRect().top + root.scrollTop, room2 = bottom - top - LEDGE;
+    const mr = main.getBoundingClientRect(), top = mr.top + root.scrollTop;
+    const tail = fs ? Math.max(0, root.scrollHeight - padBottom - (mr.bottom + root.scrollTop)) : 0; // what stands under the play area
+    const room2 = bottom - top - LEDGE - tail;
     const ZOOM_MIN = main.textContent.replace(/\s+/g, '').length > 80 ? 0.7 : 0.55;
     let best = null;
     for (let k = 0; k <= 8; k++) {
@@ -473,11 +488,16 @@
 :root[data-fs] .game-main > .stage { flex: 1; max-width: none; justify-content: safe center; align-content: safe center;
   padding: calc(52px + var(--safe-t)) 12px calc(52px + var(--safe-b)); gap: 10px; }
 :root[data-fs] .game-main > .stage > :is(.mode-banner.level, .mode-banner.surprise, .mode-banner.together) { display: none; }
-/* on its side, the button sits in the room beside the game instead of above it */
+/* on its side (a phone turned, a laptop, a monitor), the button sits in the room beside the game instead of above
+   it; above and below the game a calm margin that grows with the screen, so a board never touches the edge */
 @media (orientation: landscape) {
-  :root[data-fs] .game-main > .stage { padding: calc(8px + var(--safe-t)) 56px calc(8px + var(--safe-b)); }
+  :root[data-fs] { --fs-gap: clamp(14px, 4.5vh, 44px); }
+  :root[data-fs] .game-main > .stage { padding: calc(var(--fs-gap) + var(--safe-t)) 56px calc(var(--fs-gap) + var(--safe-b)); }
   :root[data-fs][data-fs-ui] .game-main .stage .g-bar { top: calc(60px + var(--safe-t)); }
 }
+/* side by side in full screen: as tall as its parts, in the middle of the screen (not pinned to the top with the
+   room left over below it) */
+:root[data-fs] .game-main > .stage[data-split] { flex: 0 0 auto; margin-block: auto; }
 /* a canvas game from edge to edge (data-edge, see fillCanvases): the stage as tall as the screen, the canvas-wrap
    (and what holds it) taking the room the rest of the game leaves, without its card; the scene placed in it from
    the script, the background canvas behind it */

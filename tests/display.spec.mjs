@@ -415,3 +415,32 @@ test('in full screen a canvas game fills the screen, its background carried on t
   await expect.poll(() => box(cv)).toBe(card);
   expect(errors).toEqual([]);
 });
+
+test('in full screen on its side a game keeps the same calm margin above and below, without scrolling', async ({ page }) => {
+  await skipIntros(page);
+  // full screen in the page (as on iPhone): a browser in real full screen can't be resized
+  await page.context().addInitScript(() => ['fullscreenEnabled', 'webkitFullscreenEnabled'].forEach((k) => Object.defineProperty(Document.prototype, k, { configurable: true, get: () => false })));
+  // a phone on its side (the board beside the rest), a laptop with the board beside the rest, and one in one column;
+  // each in a page of its own
+  for (const [w, h, id] of [[844, 390, 'sudoku'], [1280, 720, 'codebreaker'], [1280, 720, 'sudoku']]) {
+    const p = await page.context().newPage();
+    const errors = watchErrors(p);
+    await p.setViewportSize({ width: w, height: h });
+    await p.goto('./#/' + id);
+    await expect(p.locator('.game-main > .stage')).toBeVisible();
+    await p.evaluate(() => App.fullscreen.enter());
+    await expect(p.locator('html')).toHaveAttribute('data-fs', '');
+    await expect.poll(() => p.evaluate(() => {
+      const st = document.querySelector('.game-main > .stage');
+      let top = Infinity, bot = -Infinity;
+      for (const e of st.children) {
+        const r = e.getBoundingClientRect();
+        if (r.width && r.height && getComputedStyle(e).position !== 'fixed') { top = Math.min(top, r.top); bot = Math.max(bot, r.bottom); }
+      }
+      const below = innerHeight - bot, scroll = document.scrollingElement.scrollHeight - innerHeight;
+      return top >= 14 && below >= 14 && scroll <= 0 && Math.abs(top - below) <= 24;
+    }), `${id} at ${w}×${h}`).toBe(true);
+    expect(errors).toEqual([]);
+    await p.close();
+  }
+});
