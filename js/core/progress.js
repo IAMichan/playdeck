@@ -18,7 +18,81 @@
     let l = 1;
     while (xp >= xpForLevel(l + 1)) l++;
     const base = xpForLevel(l), next = xpForLevel(l + 1);
-    return { level: l, xp, into: xp - base, need: next - base, pct: (xp - base) / (next - base), title: TITLES[Math.min(TITLES.length - 1, Math.floor((l - 1) / 5))] };
+    return { level: l, xp, into: xp - base, need: next - base, pct: (xp - base) / (next - base), title: titleAt(l) };
+  }
+  const titleAt = (l) => TITLES[Math.min(TITLES.length - 1, Math.floor((l - 1) / 5))];
+
+  /* ---------- level rewards ----------
+     Every level up to 28 gives something, after that every few levels: a new animal for your avatar, a frame
+     around it, a colour for the app, a new title (every 5 levels) or a streak shield. A shield is the useful one:
+     it saves your daily streak when you miss a day (used up by itself, see streakState). Nothing is stored for the
+     unlocks themselves: they follow from your XP, so a restored backup or another device has them too.
+     Frames and colours share their storage with the sticker book (js/core/collection.js, App.profile.look). */
+  const REWARD_LIST = [
+    [2, 'avatar', '🐻'], [3, 'frame', 'double'], [4, 'shield'], [5, 'avatar', '🐰'], [6, 'theme', 'berry'], [7, 'avatar', '🦝'],
+    [8, 'shield'], [9, 'avatar', '🐮'], [10, 'frame', 'flame'], [11, 'avatar', '🐷'], [12, 'shield'], [13, 'theme', 'lime'],
+    [14, 'avatar', '🐵'], [15, 'avatar', '🐔'], [16, 'shield'], [17, 'avatar', '🦦'], [18, 'frame', 'dash'], [19, 'avatar', '🤖'],
+    [20, 'shield'], [21, 'theme', 'peach'], [22, 'avatar', '🦾'], [23, 'frame', 'neon'], [24, 'shield'], [25, 'avatar', '👾'],
+    [26, 'theme', 'dusk'], [27, 'avatar', '🎲'], [28, 'shield'], [30, 'frame', 'crown'], [32, 'shield'], [35, 'frame', 'cosmic'],
+  ];
+  const LAST_FIXED = 36; // from here a shield every 4 levels (36, 40, 44, ...)
+  const REWARD_NAMES = {
+    '🐻': T('Bear', 'Beer'), '🐰': T('Rabbit', 'Konijn'), '🦝': T('Raccoon', 'Wasbeer'), '🐮': T('Cow', 'Koe'), '🐷': T('Pig', 'Varken'), '🐵': T('Monkey', 'Aap'),
+    '🐔': T('Chicken', 'Kip'), '🦦': T('Otter', 'Otter'), '🤖': T('Robot', 'Robot'), '🦾': T('Golden robot', 'Gouden robot'), '👾': T('Space robot', 'Ruimterobot'), '🎲': T('Dice', 'Dobbelsteen'),
+    double: T('Double frame', 'Dubbel kader'), flame: T('Flame frame', 'Vlammenkader'), dash: T('Dashed frame', 'Streepjeskader'), neon: T('Neon frame', 'Neonkader'),
+    crown: T('Crown frame', 'Kroonkader'), cosmic: T('Cosmic frame', 'Kosmisch kader'),
+    berry: T('Berry colour', 'Bessenkleur'), lime: T('Lime colour', 'Limoenkleur'), peach: T('Peach colour', 'Perzikkleur'), dusk: T('Dusk colour', 'Schemerkleur'),
+  };
+  const rewardName = (r) => r.kind === 'shield' ? T('Streak shield', 'Reeksschild') : r.kind === 'title' ? T('Title: ', 'Titel: ') + r.id : r.kind === 'avatar' ? T('Avatar: ', 'Avatar: ') + REWARD_NAMES[r.id] : REWARD_NAMES[r.id];
+  const rewardDesc = (r) => ({
+    avatar: T('A new animal for your profile.', 'Een nieuw dier voor je profiel.'),
+    frame: T('A frame around your avatar.', 'Een kader rond je avatar.'),
+    theme: T('A new colour for the whole app.', 'Een nieuwe kleur voor de hele app.'),
+    title: T('Shown next to your level.', 'Staat naast je niveau.'),
+    shield: T('Saves your daily streak when you miss a day.', 'Redt je dagelijkse reeks als je een dag overslaat.'),
+  })[r.kind];
+  /** The rewards of exactly level l: [{ at, kind, id, name, desc }]. */
+  function rewardsAt(l) {
+    const out = REWARD_LIST.filter((x) => x[0] === l).map(([at, kind, id]) => ({ at, kind, id: id || null }));
+    if (l > 1 && (l - 1) % 5 === 0 && Math.floor((l - 1) / 5) < TITLES.length) out.unshift({ at: l, kind: 'title', id: titleAt(l) });
+    if (l >= LAST_FIXED && (l - LAST_FIXED) % 4 === 0) out.push({ at: l, kind: 'shield', id: null });
+    return out.map((r) => Object.assign(r, { name: rewardName(r), desc: rewardDesc(r) }));
+  }
+  /** Every reward from level a (exclusive) up to b (inclusive). */
+  function rewardsBetween(a, b) { const o = []; for (let l = a + 1; l <= b; l++) o.push(...rewardsAt(l)); return o; }
+  /** The first level above l that gives something, with what it gives. */
+  function nextReward(l) { for (let x = l + 1; x < l + 10; x++) { const r = rewardsAt(x); if (r.length) return { level: x, rewards: r }; } return null; }
+  const LEVEL_AVATARS = REWARD_LIST.filter((x) => x[1] === 'avatar').map((x) => x[2]);
+  /** Level that unlocks a frame, colour or avatar (0: not a level reward). */
+  const rewardLevel = (kind, id) => { const x = REWARD_LIST.find((r) => r[1] === kind && r[2] === id); return x ? x[0] : 0; };
+  /** Is this frame, colour or avatar open at XP xp (default: the active profile's)? */
+  const rewardOpen = (kind, id, xp) => { const at = rewardLevel(kind, id); return at > 0 && levelInfo(xp == null ? stats().xp : xp).level >= at; };
+  /** Use a frame, colour or avatar the active profile has unlocked (id null: the default frame or colour). */
+  function useReward(kind, id) {
+    if (id && !rewardOpen(kind, id)) return false;
+    if (kind === 'avatar') {
+      App.profile.update(P.active().id, { avatar: id });
+      if (App.online && App.online.enabled()) App.online.syncProfile().catch(() => {});
+      return true;
+    }
+    const d = P.get('stickers', null) || {};
+    d[kind] = id || null;
+    P.set('stickers', d);
+    P.paint();
+    return true;
+  }
+  /** Shields earned up to level l. */
+  const shieldsAt = (l) => { let n = 0; for (let x = 2; x <= l; x++) n += rewardsAt(x).filter((r) => r.kind === 'shield').length; return n; };
+  const shieldsLeft = (s) => Math.max(0, shieldsAt(levelInfo(s.xp).level) - (s.shieldsUsed || 0));
+  /** Days from one YYYY-MM-DD date to another. */
+  const daysBetween = (a, b) => Math.round((Date.parse(b + 'T12:00:00') - Date.parse(a + 'T12:00:00')) / 864e5);
+  /** The streak of stats s right now: { streak, shields, missed }. Missed days are covered by shields (used up
+      when you play the next daily challenge); more missed days than shields and the streak is gone. */
+  function streakState(s) {
+    const shields = shieldsLeft(s);
+    if (!s.lastDaily || !s.streak) return { streak: 0, shields, missed: 0 };
+    const missed = Math.max(0, daysBetween(s.lastDaily, App.today()) - 1);
+    return { streak: missed <= shields ? s.streak : 0, shields, missed };
   }
 
   /* ---------- score ---------- */
@@ -116,7 +190,8 @@
   }
 
   /* ---------- stats ---------- */
-  const blank = () => ({ played: 0, wins: 0, xp: 0, perGame: {}, cats: {}, modes: {}, daily: 0, duelWins: 0, duelLosses: 0, parties: 0, streak: 0, bestStreak: 0, lastDaily: null, weeksDone: 0 });
+  const blank = () => ({ played: 0, wins: 0, xp: 0, perGame: {}, cats: {}, modes: {}, daily: 0, duelWins: 0, duelLosses: 0, parties: 0, streak: 0, bestStreak: 0, lastDaily: null, weeksDone: 0, shieldsUsed: 0, lastWinDay: null });
+  const FIRST_WIN_XP = 30; // the first win of the day
   const stats = () => Object.assign(blank(), P.get('stats', {}));
 
   function xpFor(ev, game) {
@@ -206,18 +281,20 @@
   /* ---------- family leaderboard ---------- */
   /** All profiles on this device, best first: XP, level, wins, streak and this week's tasks. */
   function familyBoard() {
-    const act = App.profile.active().id, wk = 'week:' + weekKey(), qs = weeklyQuests(), y = new Date(); y.setDate(y.getDate() - 1);
+    const act = App.profile.active().id, wk = 'week:' + weekKey(), qs = weeklyQuests();
     return App.profile.list().map((p) => {
       const s = Object.assign(blank(), App.profile.getFor(p.id, 'stats', {}));
       const w = App.profile.getFor(p.id, wk, null) || { done: {} };
-      const streak = s.lastDaily === App.today() || s.lastDaily === App.today(y) ? s.streak : 0;
+      const streak = streakState(s).streak;
       const xp = s.xp - (s.packXp || 0); // XP from community games (js/packs/ui.js) never counts on a leaderboard
       return { profile: p, me: p.id === act, xp, level: levelInfo(xp).level, wins: s.wins, played: s.played, streak, week: qs.filter((q) => w.done && w.done[q.id]).length };
     }).sort((a, b) => b.xp - a.xp || b.wins - a.wins);
   }
 
   App.progress = {
-    TITLES, levelInfo, formatScore, compare, allAchievements, stats, SURPRISE_XP, LOTW_XP,
+    TITLES, levelInfo, xpForLevel, formatScore, compare, allAchievements, stats, SURPRISE_XP, LOTW_XP, FIRST_WIN_XP,
+    rewardsAt, rewardsBetween, nextReward, rewardLevel, rewardOpen, useReward, LEVEL_AVATARS, streakState,
+    shieldsLeft: () => shieldsLeft(stats()),
     weekKey, weekNumber, weeklyQuests, weekState, familyBoard,
     unlocked: () => P.get('ach', {}),
     /** Processes a finished round. Returns { xp, before, after, newAch, streak, streakUp, week, event }. */
@@ -233,13 +310,15 @@
       s.modes[ev.mode] = (s.modes[ev.mode] || 0) + 1;
       if (ev.mode === 'duel' && ev.duelResult > 0) s.duelWins++;
       if (ev.mode === 'duel' && ev.duelResult < 0) s.duelLosses++;
-      let streakUp = false;
+      let streakUp = false, shieldUsed = 0;
       if (ev.mode === 'daily') {
         s.daily++;
         const today = App.today();
         if (s.lastDaily !== today) {
-          const y = new Date(); y.setDate(y.getDate() - 1);
-          s.streak = s.lastDaily === App.today(y) ? s.streak + 1 : 1;
+          const st = streakState(s);
+          // days missed in between: a shield for each keeps the streak going
+          if (st.streak && st.missed) { shieldUsed = st.missed; s.shieldsUsed = (s.shieldsUsed || 0) + st.missed; }
+          s.streak = st.streak ? s.streak + 1 : 1;
           s.lastDaily = today;
           s.bestStreak = Math.max(s.bestStreak, s.streak);
           streakUp = true;
@@ -252,7 +331,10 @@
       const event = App.events ? App.events.record(ev) : null; // weekly event and season (js/core/events.js)
       if (App.history) App.history.add(ev); // per-game history for the statistics screen (js/core/history.js)
       if (App.usage) App.usage.finish(ev); // anonymous counts (js/core/usage.js)
-      const xp = (ev.mode === 'party-end' ? 40 : xpFor(ev, game)) + week.xp + (event ? event.xp : 0);
+      // the first win of the day: a reason to come back every day
+      const firstWin = ev.win && ev.mode !== 'party-end' && s.lastWinDay !== App.today() ? FIRST_WIN_XP : 0;
+      if (ev.win) s.lastWinDay = App.today();
+      const xp = (ev.mode === 'party-end' ? 40 : xpFor(ev, game)) + week.xp + (event ? event.xp : 0) + firstWin;
       s.xp += xp;
       P.set('stats', s);
       // achievements
@@ -266,13 +348,12 @@
       });
       P.set('ach', got);
       if (!App.collection) (App.progress.early = App.progress.early || []).push(ev.game); // stickers, once js/core/collection.js is in
-      return { xp, before, after: levelInfo(s.xp), newAch, streak: s.streak, streakUp, week, event };
+      const after = levelInfo(s.xp);
+      const rewards = after.level > before.level ? rewardsBetween(before.level, after.level) : [];
+      return { xp, before, after, newAch, streak: s.streak, streakUp, shieldUsed, firstWin, rewards, next: nextReward(after.level), week, event };
     },
-    /** Current streak; 0 if no daily challenge was played yesterday or today. */
-    currentStreak() {
-      const s = stats(), y = new Date(); y.setDate(y.getDate() - 1);
-      return s.lastDaily === App.today() || s.lastDaily === App.today(y) ? s.streak : 0;
-    },
+    /** Current streak; 0 once more days were missed than there are streak shields to cover them. */
+    currentStreak: () => streakState(stats()).streak,
 
     /* ---------- daily challenge ---------- */
     /** Every game that can take part in the daily challenge. */

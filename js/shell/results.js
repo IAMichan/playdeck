@@ -33,6 +33,7 @@
     const w = prog && prog.week;
     if (w && w.done.length) setTimeout(() => App.toast(T('Weekly task done: ', 'Weektaak voltooid: ') + w.done.map((q) => q.label).join(', ') + ' · +' + w.xp + ' XP'), 1200);
     if (prog && prog.stickers) App.loadStickers().then(() => S.stickerToast && S.stickerToast(prog)); // js/shell/stickers.js
+    if (prog && prog.rewards && prog.rewards.length) setTimeout(() => App.toast(T('Level ', 'Niveau ') + prog.after.level + '! ' + T('Unlocked: ', 'Vrijgespeeld: ') + prog.rewards.map((r) => r.name).join(', ')), 2400);
   };
 
   /** New stickers and rewards from this round (js/core/collection.js): the note from js/shell/stickers.js, or a toast
@@ -246,6 +247,42 @@
     }).catch(() => {});
   }
 
+  /** A small picture of a level reward (js/core/progress.js): the avatar, a frame on your avatar, a colour swatch,
+      a shield or a crown. */
+  S.rewardArt = function (r, size) {
+    const z = size || 34;
+    if (r.kind === 'avatar') return App.profile.avatar({ avatar: r.id, color: App.profile.active().color }, z);
+    if (r.kind === 'frame') { const a = App.profile.avatar(App.profile.active(), z - 8); a.classList.add('fr-' + r.id); return h('span', { class: 'rw-fr' }, a); }
+    return h('span', { class: 'rw-ic rw-' + r.kind, style: { width: z + 'px', height: z + 'px', background: r.kind === 'theme' ? 'var(--acc-' + r.id + ')' : null }, 'aria-hidden': 'true' },
+      icon(r.kind === 'shield' ? 'shield' : r.kind === 'title' ? 'crown' : 'star'));
+  };
+  /** Under the XP bar: what the new level unlocked (with a button to use it), or else what the next one gives;
+      the first win of the day and a streak shield that was used up. */
+  function levelNote(prog) {
+    const out = [];
+    if (prog.firstWin) out.push(h('p', { class: 'xp-extra' }, icon('sun'), T(`First win of the day: +${prog.firstWin} XP included`, `Eerste winst van de dag: +${prog.firstWin} XP inbegrepen`)));
+    if (prog.shieldUsed) out.push(h('p', { class: 'xp-extra shield' }, icon('shield'), prog.shieldUsed === 1 ? T('A streak shield saved your streak!', 'Een reeksschild heeft je reeks gered!') : T(`${prog.shieldUsed} streak shields saved your streak!`, `${prog.shieldUsed} reeksschilden hebben je reeks gered!`)));
+    const rw = prog.rewards || [];
+    if (rw.length) {
+      const usable = rw.filter((r) => r.kind === 'avatar' || r.kind === 'frame' || r.kind === 'theme');
+      out.push(h('div', { class: 'lv-reward' },
+        h('b', { class: 'lv-reward-h' }, T('Unlocked', 'Vrijgespeeld')),
+        rw.map((r) => h('div', { class: 'lv-reward-row' }, S.rewardArt(r, 34), h('span', null, h('b', null, r.name), h('small', null, r.desc)))),
+        h('span', { class: 'lv-reward-act' },
+          usable.length ? h('button', { class: 'btn sm', onclick: (e) => {
+            usable.forEach((r) => App.progress.useReward(r.kind, r.id));
+            e.currentTarget.replaceChildren(icon('check'), T('In use', 'In gebruik'));
+            e.currentTarget.disabled = true;
+          } }, usable.length > 1 ? T('Use them', 'Gebruik ze') : T('Use it', 'Gebruik het')) : null,
+          h('button', { class: 'btn sm', onclick: () => { document.querySelectorAll('.modal-bg').forEach((m) => m.remove()); S.go('#/profile/levels'); } }, T('All rewards', 'Alle beloningen')))));
+    } else if (prog.next && prog.after) {
+      const togo = App.progress.xpForLevel(prog.next.level) - prog.after.xp;
+      out.push(h('p', { class: 'xp-next' }, S.rewardArt(prog.next.rewards[0], 22),
+        h('span', null, T(`${App.fmtNum(togo)} XP to level ${prog.next.level}: `, `Nog ${App.fmtNum(togo)} XP tot niveau ${prog.next.level}: `), h('b', null, prog.next.rewards.map((r) => r.name).join(' + ')))));
+    }
+    return out;
+  }
+
   /** End screen XP: counts up; a new level gets 'Level up!', confetti and a fanfare in place (no layout shift). */
   S.xpBar = xpBar;
   function xpBar(prog) {
@@ -258,7 +295,8 @@
     const el = h('div', { class: 'xp' + (lvlUp && calm ? ' lvl-up' : '') },
       h('div', { class: 'xp-top' }, gain, label,
         h('span', { class: 'xp-sr' }, '+' + prog.xp + ' XP · ' + (lvlUp ? T('Level up! ', 'Nieuw niveau! ') : '') + levelText(prog.after))),
-      h('div', { class: 'xp-bar' }, fill));
+      h('div', { class: 'xp-bar' }, fill),
+      levelNote(prog));
     if (!calm && prog.xp > 0) {
       const t0 = performance.now() + 120, dur = Math.min(900, 300 + prog.xp * 6);
       const tick = (now) => {

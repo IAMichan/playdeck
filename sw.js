@@ -40,7 +40,7 @@ const SHELL = [
   'js/core/usage.js', // anonymous counts for the admin page: loaded while idle too
   'js/core/cloud-sync.js', // the cloud sync itself: loaded the first time a signed-in player syncs
   'js/shell/admin.js', 'css/admin.css', // the admin page (#/admin), loaded on demand (js/shell/lazy.js)
-  'js/core/collection.js', 'js/shell/stickers.js', 'css/stickers.css', // the sticker book (#/stickers), its home card and end-screen note: loaded while idle too (App.loadStickers)
+  'js/core/collection.js', 'js/shell/stickers.js', 'css/stickers.css', 'css/levels.css', // the sticker book (#/stickers), its home card and end-screen note: loaded while idle too (App.loadStickers)
 ];
 const GAMES = (self.PLAYDECK_GAMES || []).map((id) => 'js/games/' + id + '.js');
 const DATA = (self.PLAYDECK_DATA || []).map((name) => 'js/data/' + name + '.js');

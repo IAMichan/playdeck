@@ -189,6 +189,7 @@
   S.loadScreens = () => Promise.all([
     App.loadScript('js/shell/settings.js'), // profile renders S.cloudCard()
     App.loadScript('js/shell/screens.js'),
+    S.loadCss('css/levels.css', 'levels'), // the Levels tab of the profile
   ]).then((r) => r[1]);
 
   S.loadMake = () => App.loadScript('js/shell/make.js');
