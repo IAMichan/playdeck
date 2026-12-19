@@ -99,6 +99,8 @@ test('the group used last is on by default, unless a game passes the players of 
   // picking the other group makes that one the default next time
   await pp.locator('.pp-group', { hasText: 'Family' }).click();
   await page.goto('./#/party/sudoku');
+  // wait for the Sudoku screen itself: drawing a screen closes open dialogs, so the picker below must come after it
+  await expect(page.locator('.party-hero')).toContainText('Everyone plays the same game');
   await expect(page.locator('.pp .pp-group.active')).toHaveText(/Family/);
   // 'pick again' with the players of the round before keeps those players
   await page.evaluate(() => App.shell.pickPlayers({ name: 'Test', players: { min: 2, max: 4 } }, () => {}, [{ name: 'Zed' }, { name: 'Yas' }]));
