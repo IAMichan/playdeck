@@ -280,7 +280,10 @@
     .ff-top i { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--ill-ink); display: inline-block; }
     .ff-msg { text-align: center; font-size: 13.5px; min-height: 19px; }
     .ff-msg.goal { color: var(--accent); font-weight: 650; }
-    .ff .canvas-wrap { max-width: min(100%, calc(64vh * 360 / 552)); border: 2px solid var(--ill-ink); background: #2F6B44; box-shadow: 0 5px 0 var(--ill-shadow); cursor: crosshair; touch-action: none; }
+    /* the pitch as tall as the screen allows with the bars above and the power and Shoot row below it in view
+       (also above the home bar of a phone), never shorter than half the screen */
+    .ff .canvas-wrap { max-width: min(100%, max(calc(52vh * 360 / 552), calc((100vh - 320px - var(--safe-t) - var(--safe-b)) * 360 / 552)));
+      max-width: min(100%, max(calc(52svh * 360 / 552), calc((100svh - 320px - var(--safe-t) - var(--safe-b)) * 360 / 552))); border: 2px solid var(--ill-ink); background: #2F6B44; box-shadow: 0 5px 0 var(--ill-shadow); cursor: crosshair; touch-action: none; }
     .ff-ctl { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 420px; }
     .ff-ctl label { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
     .ff-ctl input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); }

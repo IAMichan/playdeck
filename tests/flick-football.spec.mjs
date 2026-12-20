@@ -89,3 +89,21 @@ test('Flick Football: pull back a disc against the computer, let go and shoot', 
   expect(await page.evaluate(() => window.__shots)).toBe(2);
   expect(errors).toEqual([]);
 });
+
+test('Flick Football: on a phone held upright the power and Shoot row is in view without scrolling', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.setViewportSize({ width: 390, height: 700 });
+  await skipIntros(page);
+  await page.goto('./#/flick-football');
+  await page.getByRole('button', { name: /computer/i }).first().click();
+  const start = page.getByRole('button', { name: /^(start|play)/i }).first();
+  if (await start.isVisible().catch(() => false)) await start.click();
+  const btn = page.locator('.ff-ctl .btn');
+  await expect(btn).toBeEnabled();
+  await page.evaluate(() => (document.scrollingElement || document.documentElement).scrollTo(0, 0));
+  const r = await btn.boundingBox();
+  expect(r.y + r.height).toBeLessThanOrEqual(700);
+  // and the pitch still has a good size
+  expect((await page.locator('.ff canvas').boundingBox()).height).toBeGreaterThan(340);
+  expect(errors).toEqual([]);
+});
