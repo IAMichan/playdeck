@@ -88,6 +88,36 @@ test('search: a count while typing, a clear button, Escape clears, and a way on 
   expect(errors).toEqual([]);
 });
 
+test('search finds games by their other names and typos, best match first, without the cards flashing', async ({ page }) => {
+  const errors = watchErrors(page);
+  await skipIntros(page);
+  await page.goto('./#/');
+  const home = page.locator('#app .home');
+  const input = home.locator('.search input');
+  const first = home.locator('.grid .card h3').first();
+  // another name people use ("30 Seconds" is Explain It), without spaces, in Dutch, with a typo, or a name in pieces
+  for (const [q, name] of [['30sec', 'Explain It'], ['30 seconds', 'Explain It'], ['tictactoe', 'Tic-Tac-Toe'], ['galgje', 'Hangman'],
+    ['sudok', 'Sudoku'], ['mens erger', 'Ludo'], ['four row', 'Four in a Row']]) {
+    await input.fill(q);
+    await expect(first, q).toHaveText(name);
+  }
+  // Enter opens the best match
+  await input.fill('tetris');
+  await input.press('Enter');
+  await expect(page).toHaveURL(/#\/block-drop$/);
+  await page.goto('./#/');
+
+  // typing on: the cards that stay are the same elements, and none of them plays its entry animation again
+  await input.fill('s');
+  const card = home.locator('.grid .card', { hasText: 'Sudoku' });
+  await card.evaluate((el) => { el.dataset.kept = '1'; });
+  await input.fill('su');
+  await input.fill('sud');
+  await expect(card).toHaveAttribute('data-kept', '1');
+  expect(await home.locator('.grid .card').evaluateAll((els) => els.filter((el) => getComputedStyle(el).animationName !== 'none').length)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
 test('back from a game returns to the same spot on the home screen, not the top', async ({ page }) => {
   const errors = watchErrors(page);
   await skipIntros(page);

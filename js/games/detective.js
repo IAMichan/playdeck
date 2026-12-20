@@ -1148,7 +1148,7 @@
     cat: 'logic',
     badge: T('New', 'Nieuw'),
     desc: T('Question suspects, catch their lies and unmask the culprit in hand-written mystery cases.', 'Verhoor verdachten, betrap ze op leugens en ontmasker de dader in uitgeschreven misdaadzaken.'),
-    tags: 'detective mystery murder moord misdaad verhoor case zaak whodunit speurder',
+    tags: 'detective mystery murder moord misdaad verhoor case zaak whodunit speurder cluedo',
     icon: '<path d="M4 8.5c0-1.4 3.6-2.5 8-2.5s8 1.1 8 2.5"/><path d="M6.5 8.2 8 4h8l1.5 4.2"/><circle cx="8.5" cy="14" r="2.6"/><circle cx="15.5" cy="14" r="2.6"/><path d="M11.1 14h1.8M6 19.5c1.6-1 3.6-1.5 6-1.5s4.4.5 6 1.5"/>',
     score: { unit: 'points', better: 'max' },
     duel: false,

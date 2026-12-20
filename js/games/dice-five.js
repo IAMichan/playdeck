@@ -170,7 +170,7 @@
     name: T('Dice Five', 'Vijf Dobbel'),
     cat: 'board',
     desc: T('Roll five dice up to three times a turn and fill all thirteen rows for the highest score.', 'Gooi vijf dobbelstenen tot drie keer per beurt en vul alle dertien rijen voor de hoogste score.'),
-    tags: 'dice dobbelstenen yacht poker dice kniffel full house straat reeks',
+    tags: 'dice dobbelstenen yacht poker dice kniffel full house straat reeks yahtzee yatzy yatzee',
     icon,
     art,
     controls: [

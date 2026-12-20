@@ -62,7 +62,7 @@
     by: 'IAMichan', added: '2026-12-11',
     changes: [{ by: 'IAMichan', date: '2026-12-14', what: T('In full screen the tower fills the whole screen.', 'In volledig scherm vult de toren het hele scherm.') }],
     desc: T('Turn the tower and let the ball bounce down through the gaps. Stay off the red!', 'Draai de toren en laat de bal door de gaten naar beneden stuiteren. Blijf van het rood af!'),
-    tags: 'bal stuiteren toren draaien spiraal vallen ball bounce tower helix spin drop fall',
+    tags: 'bal stuiteren toren draaien spiraal vallen ball bounce tower helix spin drop fall helix jump',
     daily: true,
     score: { unit: 'points', better: 'max' },
     icon: '<path d="M12 7v15"/><ellipse cx="12" cy="11" rx="8" ry="2.6"/><ellipse cx="12" cy="18" rx="8" ry="2.6"/><circle cx="12" cy="4" r="1.8"/>',

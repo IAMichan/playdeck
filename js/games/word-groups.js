@@ -615,7 +615,7 @@
     by: 'IAMichan',
     added: '2026-12-13',
     desc: T('Sort sixteen words into four hidden groups of four, with only a few mistakes allowed.', 'Verdeel zestien woorden over vier verborgen groepjes van vier, met maar een paar fouten.'),
-    tags: 'connections categories groups words link sort groepjes categorieën verbanden woorden indelen',
+    tags: 'connections categories groups words link sort groepjes categorieën verbanden woorden indelen nyt connections puzzel',
     icon: '<rect x="3" y="3.5" width="18" height="5" rx="1.5"/><rect x="3" y="11" width="4" height="4" rx="1"/><rect x="8.7" y="11" width="4" height="4" rx="1"/><rect x="14.3" y="11" width="6.7" height="4" rx="1"/><rect x="3" y="17" width="7.5" height="4" rx="1"/><rect x="13" y="17" width="8" height="4" rx="1"/>',
     art,
     help: T(`<p>Sixteen words hide four groups of four. Find what each group has in common.</p>

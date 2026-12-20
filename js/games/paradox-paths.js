@@ -623,7 +623,7 @@
       'Turn and slide an impossible building until the paths line up: what looks connected, is.',
       'Draai en schuif aan een onmogelijk gebouw tot de paden aansluiten: wat verbonden lijkt, is het ook.'
     ),
-    tags: 'isometric illusion impossible architecture escher optical rotate slide puzzle levels keys portals pressure plates gezichtsbedrog onmogelijk draaien schuiven sleutels portalen drukplaten',
+    tags: 'isometric illusion impossible architecture escher optical rotate slide puzzle levels keys portals pressure plates gezichtsbedrog onmogelijk draaien schuiven sleutels portalen drukplaten monument valley',
     badge: T('New', 'Nieuw'),
     score: { unit: 'moves', better: 'min' },
     undo: true,

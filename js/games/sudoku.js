@@ -492,7 +492,7 @@
   }
 
   App.register({
-    id: 'sudoku', name: 'Sudoku', cat: 'logic',
+    id: 'sudoku', name: 'Sudoku', cat: 'logic', tags: 'number place nummers cijferpuzzel',
     by: 'IAMichan', added: '2026-12-07',
     changes: [{ by: 'IAMichan', date: '2026-12-08', what: T('Make your own puzzles in the editor and share them in the gallery.', 'Maak je eigen puzzels in de editor en deel ze in de galerij.') },
       { by: 'IAMichan', date: '2026-12-09', what: T('A guided first round on a mini sudoku.', 'Een begeleid eerste potje op een mini-sudoku.') },

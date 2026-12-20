@@ -229,7 +229,7 @@
     by: 'IAMichan',
     added: '2026-12-09',
     desc: T('Roll a six to leave your yard, race your tokens around the cross and send others back home.', 'Gooi een zes om uit je hok te komen, race met je pionnen rond het kruis en stuur anderen terug naar huis.'),
-    tags: 'ludo pachisi parcheesi dice dobbelsteen pionnen race family familie',
+    tags: 'ludo pachisi parcheesi dice dobbelsteen pionnen race family familie mens erger je niet',
     icon: '<rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M9.5 3v18M14.5 3v18M3 9.5h18M3 14.5h18"/><circle cx="6.2" cy="6.2" r="1.4"/><circle cx="17.8" cy="17.8" r="1.4"/>',
     art: ART,
     controls: [

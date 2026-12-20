@@ -210,7 +210,7 @@
     name: T('Letter Lock', 'Letterslot'),
     cat: 'words',
     desc: T('Crack the five-letter combination in six tries. Every dial tells you a little more.', 'Kraak de combinatie van vijf letters in zes pogingen. Elke draaischijf verraadt iets meer.'),
-    tags: 'letter lock letterslot word guess five letters woord raden vijf letters lingo combination slot',
+    tags: 'letter lock letterslot word guess five letters woord raden vijf letters lingo combination slot wordle',
     daily: true,
     score: { unit: 'moves', better: 'min' },
     icon: '<path d="M7.5 10V7.5a4.5 4.5 0 0 1 9 0V10"/><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 14v3M12 14v3M16 14v3"/>',

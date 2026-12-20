@@ -124,7 +124,7 @@
     added: '2026-12-10',
     badge: T('New', 'Nieuw'),
     desc: T('Steer a little rocket through drifting rocks and blast them to gravel, wave after wave.', 'Stuur een raketje tussen zwevende rotsen door en knal ze tot grind, golf na golf.'),
-    tags: 'space ruimte rocks rotsen asteroid planetoïde meteor meteoriet shooter schieten rocket raket ufo schotel saucer blaster',
+    tags: 'space ruimte rocks rotsen asteroid planetoïde meteor meteoriet shooter schieten rocket raket ufo schotel saucer blaster asteroids',
     icon: '<path d="M11.5 9.5l3.5-4.5h4.5l2.5 3.5V14l-2.5 3H15l-3.5-3z"/><path d="M10 14.5L6.8 21.6 5.6 18.4 2.4 17.2z"/><path d="M11.6 12.6l.6-.6"/>',
     art: ART,
     score: { unit: 'points', better: 'max' },

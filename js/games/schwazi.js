@@ -59,7 +59,7 @@
     cat: 'arcade',
     surprise: false, // a picker for a group, not a round you finish: not for 'Surprise me'
     desc: T('Everyone puts a finger on the screen: who gets picked?', 'Iedereen een vinger op het scherm: wie wordt er gekozen?'),
-    tags: 'kiezer finger chooser vinger kiezen wie begint who starts teams volgorde order random willekeurig party feest',
+    tags: 'kiezer finger chooser vinger kiezen wie begint who starts teams volgorde order random willekeurig party feest chwazi',
     badge: T('New', 'Nieuw'),
     duel: false,
     icon: '<circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7"/><path d="M12 2v2.2M12 19.8V22M2 12h2.2M19.8 12H22"/>',

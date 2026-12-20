@@ -1815,7 +1815,7 @@
     name: T('Blob Arena', 'Blobarena'),
     cat: 'arcade',
     desc: T('Eat, grow and outsmart: a big blob arena, alone against computer blobs or with friends on their own phones.', 'Eten, groeien en te slim af zijn: een grote blobarena, alleen tegen computerblobs of met vrienden op hun eigen telefoon.'),
-    tags: 'blob arena io eat grow cells split multiplayer royale teams online nearby blobs eten groeien cellen',
+    tags: 'blob arena io eat grow cells split multiplayer royale teams online nearby blobs eten groeien cellen agar io agario',
     badge: T('New', 'Nieuw'),
     icon: '<circle cx="10" cy="13.5" r="6.5"/><circle cx="18.5" cy="6" r="2.5"/><path d="M8 12.4h.01M12 12.4h.01"/><path d="M4 4.5h.01M20.5 15h.01M16 20.5h.01"/>',
     art: ART,

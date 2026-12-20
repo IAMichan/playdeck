@@ -317,7 +317,7 @@
     id: 'snake', name: T('Snake', 'Slang'), cat: 'arcade',
     by: 'IAMichan', added: '2026-12-07',
     desc: T("Eat, grow and don't hit yourself. Faster and faster.", 'Eet, groei en raak jezelf niet. Steeds sneller.'),
-    tags: 'snake worm',
+    tags: 'snake worm slang nokia',
     daily: true,
     score: { unit: 'points', better: 'max' },
     icon: '<path d="M4 17.5h8.5a3 3 0 0 0 0-6h-3a3 3 0 0 1 0-6H17"/><circle cx="19.5" cy="5.5" r="1.4"/><circle cx="4" cy="17.5" r=".6"/>',

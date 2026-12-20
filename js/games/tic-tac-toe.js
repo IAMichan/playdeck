@@ -257,7 +257,7 @@
     by: 'IAMichan', added: '2026-12-07',
     changes: [{ by: 'IAMichan', date: '2026-12-09', what: T('Play with the keyboard or a game controller; the help lists the controls.', 'Speel met toetsenbord of gamecontroller; de uitleg noemt de besturing.') }, { by: 'IAMichan', date: '2026-12-09', what: T('Sandbox: play with the row length on big boards, the Vanishing draw, and the computer\'s mistakes and thinking time.', 'Zandbak: speel met de rij op grote borden, het gelijkspel bij Verdwijnen en de fouten en bedenktijd van de computer.') }, { by: 'IAMichan', date: '2026-12-11', what: T('New variant Ultimate: nine small boards, and your move decides where the other player goes. With its own levels and achievement.', 'Nieuwe variant Ultiem: negen kleine borden, en jouw zet bepaalt waar de ander moet spelen. Met eigen levels en prestatie.') }],
     desc: T('Three in a row. Against the computer or together.', 'Drie op een rij. Tegen de computer of samen.'),
-    tags: 'tic tac toe noughts crosses kruisje rondje vier op een rij omgekeerd reversed ultimate ultiem super',
+    tags: 'tic tac toe noughts crosses kruisje rondje vier op een rij omgekeerd reversed ultimate ultiem super boter kaas en eieren bke',
     icon: '<path d="M9 3.5v17M15 3.5v17M3.5 9h17M3.5 15h17"/>',
     help: T(
       '<p>Take turns placing a cross or a circle. The first to get three in a row (horizontally, vertically or diagonally) wins. A full board without a row is a draw.</p>'

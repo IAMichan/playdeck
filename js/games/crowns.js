@@ -511,7 +511,7 @@
     by: 'IAMichan',
     added: '2026-12-13',
     desc: T('One crown in every row, column and colour, and no two may touch.', 'Eén kroon in elke rij, kolom en kleur, en geen twee mogen elkaar raken.'),
-    tags: 'queens star battle regions',
+    tags: 'queens star battle regions linkedin queens koninginnen',
     icon: '<path d="M3.5 8l4.5 4 4-7 4 7 4.5-4-1.6 10H5.1z"/><path d="M5 21h14"/>',
     art: '<rect x="1" y="1" width="46" height="46" rx="11" fill="#7B5CC8" stroke="#231F2A" stroke-width="2"/>' +
       '<path d="M12 2h21L2 33V12A10 10 0 0 1 12 2z" fill="rgba(255,255,255,.12)"/><ellipse cx="24" cy="41" rx="15" ry="2.6" fill="rgba(35,31,42,.24)"/>' +

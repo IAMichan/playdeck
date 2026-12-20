@@ -47,7 +47,7 @@
       ? h('i', { class: 'gk-bar' + (lt.passed >= lt.count ? ' full' : ''), style: { width: Math.min(100, Math.round(lt.passed / lt.count * 100)) + '%' } }) : null;
     // The card itself is no button: the favourite button may not sit inside another control.
     // The game name is the button; its ::after stretches over the whole card (css/app.css .card-link).
-    return h('div', { class: 'card gk', style: { animationDelay: Math.min(i * 18, 300) + 'ms' } },
+    return h('div', { class: 'card gk' },
       h('div', { class: 'gk-main' },
         h('div', { class: 'gk-top' }, S.gameIcon(g), badge(g, meta), favBtn),
         h('h3', null, h('button', { class: 'card-link', dataset: { warm: g.id }, onclick: () => S.go('#/' + g.id) }, g.name)),
@@ -76,20 +76,95 @@
   const catTag = S.catTag;
   function safe(fn) { try { return fn(); } catch (e) { return null; } }
 
+  /* Search. A game is found by its name, by its name in the other language (aka, from tools/meta.mjs), by the
+     other names people know it by (its tags: "30 seconds" finds Explain It), and by its description and category.
+     Case, accents, spaces and punctuation don't matter ("tictactoe", "4 op een rij", "30sec"), every word you type
+     has to match somewhere, a small typo is forgiven ("sudok", "schaak" for "schaken"), and the best match comes
+     first, so Enter opens what you meant. */
+  const fold = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const words = (s) => (s ? s.split(' ') : []);
   function searchKey(g) {
-    if (g._sqLang !== App.lang || g._sq == null) {
+    if (g._sqLang !== App.lang || !g._sq) {
+      const name = fold(g.name), alt = fold((g.aka || '') + ' ' + (g.tags || '')), rest = fold(g.desc + ' ' + g.cat + ' ' + App.catLabel(g.cat));
       g._sqLang = App.lang;
-      g._sq = (g.name + ' ' + g.desc + ' ' + g.cat + ' ' + App.catLabel(g.cat) + ' ' + (g.tags || '')).toLowerCase();
+      g._sq = { name, alt, rest, nameC: name.replace(/ /g, ''), altC: alt.replace(/ /g, ''),
+        nameW: words(name), altW: words(alt), restW: words(rest), all: name + ' ' + alt + ' ' + rest };
     }
     return g._sq;
   }
+  /** Edit distance of a and b, or max + 1 as soon as it is clear it is more than max (a swap of two letters is one edit). */
+  function near(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    let pp = null, p = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const c = [i];
+      let low = i;
+      for (let j = 1; j <= b.length; j++) {
+        let v = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (pp && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, pp[j - 2] + 1);
+        c[j] = v;
+        if (v < low) low = v;
+      }
+      if (low > max) return max + 1;
+      pp = p; p = c;
+    }
+    return p[b.length];
+  }
+  /** How well one typed word fits a list of words: whole word, start of a word, inside a word, or with a typo. */
+  function wordFit(t, list, whole, start) {
+    let best = 0;
+    for (const w of list) {
+      if (w === t) return whole;
+      if (w.startsWith(t)) best = Math.max(best, start);
+    }
+    return best;
+  }
+  function typoFit(t, list) {
+    if (t.length < 4 || /\d/.test(t)) return 0;
+    const max = t.length >= 7 ? 2 : 1;
+    for (const w of list) {
+      if (w.length < 3) continue;
+      if (near(t, w, max) <= max || (w.length > t.length && near(t, w.slice(0, t.length), max) <= max)) return 1;
+    }
+    return 0;
+  }
+  /** 0: not a match. Higher is better. */
+  function score(g, q, tokens) {
+    const k = searchKey(g), qc = q.replace(/ /g, '');
+    if (k.name === q || k.nameC === qc) return 1000;
+    if (k.name.startsWith(q) || k.nameC.startsWith(qc)) return 900;
+    if ((' ' + k.name).includes(' ' + q)) return 800;
+    if ((' ' + k.alt + ' ').includes(' ' + q + ' ')) return 700;
+    if ((' ' + k.alt).includes(' ' + q) || (qc.length >= 3 && k.altC.includes(qc))) return 600;
+    if (qc.length >= 3 && k.nameC.includes(qc)) return 550;
+    let sum = 0;
+    for (const t of tokens) {
+      // one or two letters only count at the start of a word: "a" should not find every game
+      let s = Math.max(wordFit(t, k.nameW, 70, 60), wordFit(t, k.altW, 45, 40), wordFit(t, k.restW, 25, 20));
+      if (!s && t.length >= 3 && k.all.includes(t)) s = 12;
+      if (!s) s = typoFit(t, k.nameW) ? 30 : typoFit(t, k.altW) ? 18 : typoFit(t, k.restW) ? 8 : 0;
+      if (!s) return 0;
+      sum += s;
+    }
+    return sum;
+  }
+  /** The games for what was typed, best first; with the same score, the order they came in. */
+  function searchGames(list, raw) {
+    const q = fold(raw);
+    if (!q) return list;
+    const tokens = words(q);
+    const hits = [];
+    list.forEach((g, i) => { const s = score(g, q, tokens); if (s) hits.push([s, i, g]); });
+    return hits.sort((a, b) => b[0] - a[0] || a[1] - b[1]).map((x) => x[2]);
+  }
+  S.searchGames = searchGames;
 
-  function matches(g, favSet, q) {
+  function matches(g, favSet) {
     if (filter === 'favs' && !favSet.has(g.id)) return false;
     if (filter === 'party' && !isParty(g)) return false;
     if (filter === 'liked' && !voted(g)) return false;
     if (App.CATS[filter] && g.cat !== filter) return false;
-    return !q || searchKey(g).includes(q);
+    return true;
   }
 
   /** 'You might like this too': the pick and how it learns are in js/shell/suggest.js. */
@@ -489,13 +564,18 @@
       return true;
     };
 
-    const getCard = (g, i) => {
+    /* The cards rise in one after another only when a category opens. While you type they stay put: a card that was
+       already there stays in place, one that comes in just appears, so the grid doesn't flash on every letter. */
+    let shownFilter = null, shownIds = '';
+    const getCard = (g, i, rise) => {
       let el = cardCache.get(g.id);
       if (!el) { el = card(g, i, meta, favSet, profileId); cardCache.set(g.id, el); }
+      el.classList.toggle('still', !rise);
+      el.style.animationDelay = rise ? Math.min(i * 18, 300) + 'ms' : '';
       return el;
     };
     const fill = () => {
-      const q = query.trim(), ql = q.toLowerCase();
+      const q = query.trim();
       const browsing = !q && filter === 'all';
       if (browsing && !shelfBuilt) {
         shelfBuilt = true;
@@ -504,14 +584,19 @@
       shelfHost.hidden = !browsing;
       gridEl.hidden = browsing;
       countEl.hidden = !q;
-      if (browsing) { countEl.textContent = ''; firstMatchId = null; return; }
+      if (browsing) { countEl.textContent = ''; firstMatchId = null; shownFilter = null; shownIds = ''; return; }
       const src = filter === 'party' ? partyGames(games) : filter === 'liked' ? likedGames(games) : games;
-      const list = src.filter((g) => matches(g, favSet, ql));
+      const list = searchGames(src.filter((g) => matches(g, favSet)), q);
       const n = list.length;
       firstMatchId = n ? list[0].id : null;
       countEl.textContent = !q ? '' : n === 1 ? T(`1 game for "${q}"`, `1 spel voor "${q}"`) : T(`${n} games for "${q}"`, `${n} spellen voor "${q}"`);
+      const rise = filter !== shownFilter && !q;
+      shownFilter = filter;
+      const ids = n ? list.map((g) => g.id).join(' ') : '-' + !!q;
+      if (ids === shownIds && !rise) return; // the same games in the same order: nothing to redraw
+      shownIds = ids;
       if (n) {
-        gridEl.replaceChildren(...list.map(getCard));
+        gridEl.replaceChildren(...list.map((g, i) => getCard(g, i, rise)));
       } else {
         // nothing found: a way on right there, not only advice
         const none = S.placeholder({ big: true, art: 'search', color: '#3A78C9', title: T('No games found', 'Geen spellen gevonden'), text: T('Try another word, or look in another category.', 'Probeer een ander woord, of kijk in een andere categorie.'),

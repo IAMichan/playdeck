@@ -159,7 +159,7 @@
     by: 'IAMichan',
     added: '2026-12-16',
     desc: T('Falling blocks of coloured sand crumble as they land: pour one colour from wall to wall to clear it.', 'Vallende blokken gekleurd zand brokkelen af als ze landen: laat één kleur van muur tot muur lopen om hem weg te spelen.'),
-    tags: 'sand falling blocks grains pour bands colours tetromino zand vallende blokken korrels kleuren',
+    tags: 'sand falling blocks grains pour bands colours tetromino zand vallende blokken korrels kleuren sandtris',
     icon: '<path d="M5 4h9v4.5H9.5V13H5z"/><path d="M3 20c2.5-4 5-5.5 9-5.5s6.5 1.5 9 5.5z"/><path d="M12 15v-1M16 11v.01M18.5 8v.01"/>',
     art: '<rect x="1" y="1" width="46" height="46" rx="11" fill="#3A78C9" stroke="#231F2A" stroke-width="2"/>' +
       '<path d="M12 2h21L2 33V12A10 10 0 0 1 12 2z" fill="rgba(255,255,255,.12)"/><ellipse cx="24" cy="41" rx="17" ry="2.6" fill="rgba(35,31,42,.24)"/>' +

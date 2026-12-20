@@ -170,7 +170,7 @@
     id: 'waddle-way', name: T('Waddle Way', 'Waggelweg'), cat: 'arcade',
     by: 'IAMichan', added: '2026-12-13',
     desc: T('Hop a duckling across busy roads, rivers and railway tracks, one row at a time.', 'Laat een eendje hup voor hup oversteken: drukke wegen, rivieren en het spoor.'),
-    tags: 'crossing hop road traffic river logs train duck endless',
+    tags: 'crossing hop road traffic river logs train duck endless crossy road frogger kikker oversteken',
     daily: true,
     score: { unit: 'points', better: 'max' },
     icon: '<path d="M3 4h18M3 20h18M3 12h3M10 12h4M18 12h3"/><circle cx="12" cy="16.5" r="2"/><path d="M12 14.5v-1"/>',

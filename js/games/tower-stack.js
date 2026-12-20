@@ -90,7 +90,7 @@
       { by: 'IAMichan', date: '2026-12-11', what: T('36 levels in four worlds, the Power blocks variant (golden, wide and fast blocks, slow motion after a combo) and sky zones from the city to space.', '36 levels in vier werelden, de variant Powerblokken (gouden, brede en snelle blokken, slowmotion na een combo) en luchtzones van de stad tot de ruimte.') },
       { by: 'IAMichan', date: '2026-12-11', what: T('Endless levels after the last level, each a little harder.', 'Eindeloze levels na het laatste level, telkens iets moeilijker.') }],
     desc: T('Tap at the right moment and stack your tower to the clouds.', 'Tik op het goede moment en bouw je toren tot in de wolken.'),
-    tags: 'toren stapelen timing tik tower stack tap timing blocks',
+    tags: 'toren stapelen timing tik tower stack tap timing blocks stack stapel',
     daily: true,
     score: { unit: 'points', better: 'max' },
     icon: '<rect x="5" y="16" width="14" height="4" rx="1"/><rect x="6.5" y="11.5" width="11" height="4" rx="1"/><rect x="8" y="7" width="8" height="4" rx="1"/><path d="M12 3v2"/>',

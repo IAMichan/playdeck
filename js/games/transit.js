@@ -200,7 +200,7 @@
     changes: [{ by: 'IAMichan', date: '2026-12-08', what: T('Make your own levels in the editor and share them in the gallery.', 'Maak je eigen levels in de editor en deel ze in de galerij.') },
       { by: 'IAMichan', date: '2026-12-09', what: T('Sandbox: play with train speed and seats, how busy stations may get, passengers, the length of a week and the lines and trains you start with.', 'Zandbak: speel met de snelheid en plaatsen van de treinen, hoe druk stations mogen worden, reizigers, de lengte van een week en de lijnen en treinen waarmee je begint.') }],
     desc: T('Draw metro lines and get every passenger home on time.', 'Teken metrolijnen en breng elke reiziger op tijd thuis.'),
-    tags: 'metro trein lijnen netwerk stad reizigers subway train lines network city passengers strategy',
+    tags: 'metro trein lijnen netwerk stad reizigers subway train lines network city passengers strategy mini metro',
     daily: true,
     score: { unit: 'points', better: 'max' },
     icon: '<circle cx="5.5" cy="6" r="2.5"/><path d="M8 6h5.5l4 6"/><rect x="15" y="12" width="5" height="5" rx=".5"/><path d="M17.5 17v1.5L9 19"/><path d="M8.5 21.5L5 15.5h7z"/>',

@@ -153,7 +153,7 @@
     by: 'IAMichan',
     added: '2026-12-11',
     desc: T('Hold to throw a rope at a hook, let go to fly, and swing your way across the water.', 'Houd vast om een touw naar een haak te gooien, laat los om te vliegen en slinger je over het water.'),
-    tags: 'touw slingeren swing rope hook haak grapple one tap arcade physics natuurkunde',
+    tags: 'touw slingeren swing rope hook haak grapple one tap arcade physics natuurkunde stickman hook',
     daily: true,
     score: { unit: 'points', better: 'max' },
     icon: '<circle cx="15" cy="5" r="2"/><path d="M15 7l-6 9"/><circle cx="8" cy="18" r="3"/><path d="M3 21h18"/>',

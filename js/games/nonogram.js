@@ -457,7 +457,7 @@
     },
     tune: TUNE,
     desc: T('Fill in squares based on the numbers along the edges.', 'Kleur vakjes op basis van de getallen langs de randen.'),
-    tags: 'picross griddler hanjie',
+    tags: 'picross griddler hanjie nonogrammen',
     daily: true,
     score: { unit: 'time', better: 'min' },
     zen: true,

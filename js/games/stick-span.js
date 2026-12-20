@@ -81,7 +81,7 @@
     by: 'IAMichan',
     added: '2026-12-16',
     desc: T('Hold to grow a stick and drop it as a bridge to the next pillar.', 'Houd vast om een stok te laten groeien en leg hem als brug naar de volgende pilaar.'),
-    tags: 'stok brug pilaar timing vasthouden stick bridge pillar hold timing one tap',
+    tags: 'stok brug pilaar timing vasthouden stick bridge pillar hold timing one tap stick hero',
     icon: '<path d="M3 21v-8h5v8M16 21v-8h5v8M8 13h8"/><circle cx="5.5" cy="9.5" r="2"/>',
     art: '<rect x="1" y="1" width="46" height="46" rx="11" fill="#D6453D" stroke="#231F2A" stroke-width="2"/>' +
       '<path d="M12 2h21L2 33V12A10 10 0 0 1 12 2z" fill="rgba(255,255,255,.12)"/><ellipse cx="24" cy="41" rx="18" ry="2.6" fill="rgba(35,31,42,.24)"/>' +

@@ -61,7 +61,7 @@
     added: '2026-12-10',
     badge: T('New', 'Nieuw'),
     desc: T('Throw darts into a spinning target, but never hit a dart that is already there.', 'Gooi pijlen in een draaiende schijf, maar raak nooit een pijl die er al in zit.'),
-    tags: 'spin throw darts knife target timing tap arcade draaischijf pijlen gooien schijf mes timing tikken',
+    tags: 'spin throw darts knife target timing tap arcade draaischijf pijlen gooien schijf mes timing tikken knife hit',
     icon: '<circle cx="12" cy="9" r="6"/><circle cx="12" cy="9" r="1.6"/><path d="M12 15v7M10.2 20.5 12 22l1.8-1.5M7.6 4.6 4.5 1.8M16.4 4.6l3.1-2.8"/>',
     art: ART,
     score: { unit: 'points', better: 'max' },

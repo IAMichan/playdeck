@@ -267,7 +267,7 @@
     by: 'IAMichan',
     added: '2026-12-16',
     desc: T('Tap groups of coloured blocks to pop them; big groups leave rockets and bombs behind.', 'Tik groepen gekleurde blokken weg; grote groepen laten raketten en bommen achter.'),
-    tags: 'blocks colours pop collapse groups rockets bombs blokken kleuren knallen groepen same game',
+    tags: 'blocks colours pop collapse groups rockets bombs blokken kleuren knallen groepen same game toon blast',
     icon: '<rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/><rect x="3" y="3" width="8" height="8" rx="2"/><path d="M17 3v3M17 9v1.5M13.5 6.5h-1.5M22 6.5h-1.5M14.5 4l1 1M19.5 9l-1-1"/>',
     art,
     score: { unit: 'points', better: 'max' },

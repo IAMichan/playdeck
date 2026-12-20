@@ -133,7 +133,7 @@
     id: 'estimate', name: T('Estimate', 'Schatting'), cat: 'trivia',
     by: 'IAMichan', added: '2026-12-11',
     desc: T('How high is the Matterhorn? Nobody knows exactly: guess, and the closer you get, the more points you score.', 'Hoe hoog is de Matterhorn? Niemand weet het precies: schat, en hoe dichterbij, hoe meer punten.'),
-    tags: 'estimate schatten schatting guess gokken getallen numbers trivia quiz jaartallen',
+    tags: 'estimate schatten schatting guess gokken getallen numbers trivia quiz jaartallen wits and wagers',
     data: ['facts'],
     daily: true,
     score: { unit: 'points', better: 'max' },

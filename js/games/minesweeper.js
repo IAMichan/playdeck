@@ -386,7 +386,7 @@
     },
     tune: TUNE,
     desc: T('Avoid the mines, using the numbers as clues.', 'Ontwijk de mijnen met de cijfers als aanwijzing.'),
-    tags: 'minesweeper mijnen',
+    tags: 'minesweeper mijnen mijnenveger',
     daily: true,
     score: { unit: 'time', better: 'min' },
     icon: '<circle cx="12" cy="12" r="5"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',

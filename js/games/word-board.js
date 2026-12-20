@@ -393,7 +393,7 @@
     changes: [{ by: 'IAMichan', date: '2026-12-09', what: T('Sandbox: play with the full rack bonus, the number of letters, and when the game stops.', 'Zandbak: speel met de bonus voor een volle rek, het aantal letters en wanneer het spel stopt.') }, { by: 'IAMichan', date: '2026-12-12', what: T('Using all 7 tiles scores 50; going out wins the other\'s leftover tiles; the game ends after 6 turns without a word.', 'Alle 7 stenen leveren 50 op; wie uitgaat krijgt de resterende stenen van de ander; het spel eindigt na 6 beurten zonder woord.') }],
     tune: TUNE,
     desc: T('Place letters on the board and cross words with your opponent.', 'Leg letters op het bord en kruis woorden met je tegenstander.'),
-    tags: T('words letters crossword board game tiles rack', 'woorden letters kruiswoord bordspel tegels rek'),
+    tags: T('words letters crossword board game tiles rack scrabble wordfeud', 'woorden letters kruiswoord bordspel tegels rek scrabble wordfeud'),
     badge: T('New', 'Nieuw'),
     players: { min: 2, max: 2 },
     icon: '<rect x="3" y="9" width="6" height="6" rx="1.2"/><rect x="9" y="9" width="6" height="6" rx="1.2"/><rect x="15" y="9" width="6" height="6" rx="1.2"/><rect x="9" y="3" width="6" height="6" rx="1.2"/><rect x="9" y="15" width="6" height="6" rx="1.2"/>',

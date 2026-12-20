@@ -418,7 +418,7 @@
       { by: 'IAMichan', date: '2026-12-11', what: T('Endless levels after the last level, each a little harder.', 'Eindeloze levels na het laatste level, telkens iets moeilijker.') }, { by: 'IAMichan', date: '2026-12-12', what: T('Two equal rows or columns are marked as a mistake.', 'Twee gelijke rijen of kolommen worden als fout gemarkeerd.') }],
     tune: TUNE,
     desc: T('Fill the grid with zeros and ones following three rules.', 'Vul het raster met nullen en enen volgens drie regels.'),
-    tags: 'takuzu binary',
+    tags: 'takuzu binary binary puzzle binaire puzzel 0h h1',
     daily: true,
     score: { unit: 'time', better: 'min' },
     zen: true, hints: { explain: true },

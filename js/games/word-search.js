@@ -322,7 +322,7 @@
       { by: 'IAMichan', date: '2026-12-11', what: T('Endless levels after the last level, each a little harder.', 'Eindeloze levels na het laatste level, telkens iets moeilijker.') }],
     tune: TUNE,
     desc: T('Find all the hidden words around a theme.', 'Vind alle verstopte woorden rond een thema.'),
-    tags: 'woordzoeker zoekwoorden puzzel thema word search wordsearch theme',
+    tags: 'woordzoeker zoekwoorden puzzel thema word search wordsearch theme woordzoeken',
     daily: true,
     score: { unit: 'time', better: 'min' },
     zen: { hide: ['t'] },

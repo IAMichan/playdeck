@@ -225,7 +225,7 @@
     by: 'IAMichan',
     added: '2026-12-13',
     desc: T('Toy blocks rain from a cloud: turn them, slide them and fill whole rows to clear the well.', 'Speelgoedblokken regenen uit een wolk: draai ze, schuif ze en maak hele rijen vol om de put leeg te houden.'),
-    tags: 'falling blocks stack rows lines puzzle rain bag hold sprint',
+    tags: 'falling blocks stack rows lines puzzle rain bag hold sprint tetris',
     icon: '<path d="M4 4h15v5h-5v5H9V9H4z"/><path d="M4 20h16"/>',
     art: '<rect x="1" y="1" width="46" height="46" rx="11" fill="#D6453D" stroke="#231F2A" stroke-width="2"/>' +
       '<path d="M12 2h21L2 33V12A10 10 0 0 1 12 2z" fill="rgba(255,255,255,.12)"/><ellipse cx="24" cy="41" rx="14" ry="2.6" fill="rgba(35,31,42,.24)"/>' +

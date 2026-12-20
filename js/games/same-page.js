@@ -213,7 +213,7 @@
     by: 'IAMichan',
     added: '2026-12-16',
     desc: T('One clue, one scale between two opposites: can your group find the hidden spot the clue giver has in mind?', 'Eén hint, één schaal tussen twee uitersten: vindt de groep de geheime plek die de hintgever in gedachten heeft?'),
-    tags: 'party group spectrum scale opposites clue guess mind reading teams cooperative feest groep schaal uitersten hint raden gedachten lezen teams samenwerken familie',
+    tags: 'party group spectrum scale opposites clue guess mind reading teams cooperative feest groep schaal uitersten hint raden gedachten lezen teams samenwerken familie wavelength golflengte',
     badge: T('New', 'Nieuw'),
     icon: ICON,
     art: ART,
