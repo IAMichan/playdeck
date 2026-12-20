@@ -295,7 +295,7 @@
     id: 'badger-blast', name: T('Badger Blast', 'Dassenknal'), cat: 'arcade',
     by: 'IAMichan', added: '2026-12-13',
     desc: T('Drop fuse bombs, blow open the crates and clear the garden of beetles and wasps.', 'Leg lontbommen, blaas de kisten open en maak de tuin vrij van kevers en wespen.'),
-    tags: 'bombs maze crates blast arcade badger power-ups',
+    tags: 'bombs maze crates blast arcade badger power-ups bomberman',
     daily: true,
     score: { unit: 'points', better: 'max' },
     icon: '<circle cx="10" cy="14" r="6"/><path d="M14.2 9.8l2.3-2.3M19 3.5v1.6M21.5 6.5h-1.6M20.6 4.4l-1.1 1.1"/>',

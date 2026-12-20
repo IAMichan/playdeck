@@ -355,7 +355,7 @@
       { by: 'IAMichan', date: '2026-12-11', what: T('Endless levels after the last level, each a little harder.', 'Eindeloze levels na het laatste level, telkens iets moeilijker.') }],
     tune: TUNE,
     desc: T('Slide the tiles back into order.', 'Schuif de tegels terug op volgorde.'),
-    tags: 'vijftien 15 puzzle schuiven fifteen sliding',
+    tags: 'vijftien 15 puzzle schuiven fifteen sliding schuifpuzzel',
     daily: true,
     score: { unit: 'moves', better: 'min' },
     zen: { hide: ['t', 'm'] },

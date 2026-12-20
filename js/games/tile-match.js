@@ -379,7 +379,7 @@
     by: 'IAMichan',
     added: '2026-12-09',
     desc: T('Clear stacked tiles two by two: only free tiles can be matched.', 'Ruim gestapelde tegels twee aan twee op: alleen vrije tegels mogen weg.'),
-    tags: 'tiles tegels match matchen solitaire stapel shanghai patience pairs paren',
+    tags: 'tiles tegels match matchen solitaire stapel shanghai patience pairs paren mahjong mahjongg',
     icon: '<path d="M8 10H5a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 5 20h5a1.5 1.5 0 0 0 1.5-1.5V15"/><path d="M16 10h3a1.5 1.5 0 0 1 1.5 1.5v7A1.5 1.5 0 0 1 19 20h-5a1.5 1.5 0 0 1-1.5-1.5V15"/><rect x="8" y="4" width="8" height="11" rx="1.5"/><circle cx="12" cy="9.5" r="1.8"/>',
     /* Illustrated tile: a selected tile lying on two others, its matching star on the one below. */
     art: (function () {

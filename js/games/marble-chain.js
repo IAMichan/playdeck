@@ -134,7 +134,7 @@
     added: '2026-12-16',
     badge: T('New', 'Nieuw'),
     desc: T('Shoot marbles into the rolling chain and pop three of a colour before it reaches the hole.', 'Schiet knikkers in de rollende ketting en knal drie van een kleur voordat hij het gat bereikt.'),
-    tags: 'marbles chain shooter match three colours combo knikkers ketting schieten kleuren combo arcade',
+    tags: 'marbles chain shooter match three colours combo knikkers ketting schieten kleuren combo arcade zuma luxor',
     icon: '<circle cx="12" cy="12" r="3.2"/><path d="M12 8.8V5"/><circle cx="4.5" cy="16.5" r="2.2"/><circle cx="8.5" cy="19.8" r="2.2"/><circle cx="13.2" cy="20.6" r="2.2"/><circle cx="17.8" cy="19" r="2.2"/><circle cx="20.6" cy="5.5" r="1.6"/>',
     art: (function () {
       const O = `stroke="${K}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;

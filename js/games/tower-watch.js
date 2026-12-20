@@ -746,7 +746,7 @@
     by: 'IAMichan',
     added: '2026-12-13',
     desc: T('Build towers along the winding path and keep the critters away from the castle gate.', 'Bouw torens langs het kronkelpad en houd de beestjes weg van de kasteelpoort.'),
-    tags: 'tower defense defence waves towers castle garden strategy',
+    tags: 'tower defense defence waves towers castle garden strategy bloons',
     icon: '<path d="M6 21V10h12v11M6 10V5h2.5v2h2V5h3v2h2V5H18v5"/><path d="M10 21v-3.5a2 2 0 0 1 4 0V21M4 21h16"/>',
     art: '<rect x="1" y="1" width="46" height="46" rx="11" fill="#D6453D" stroke="#231F2A" stroke-width="2"/>' +
       '<path d="M12 2h21L2 33V12A10 10 0 0 1 12 2z" fill="rgba(255,255,255,.12)"/><ellipse cx="24" cy="41" rx="14" ry="2.6" fill="rgba(35,31,42,.24)"/>' +

@@ -323,7 +323,7 @@
     added: '2026-12-09',
     changes: [{ by: 'IAMichan', date: '2026-12-09', what: T('Big screen: every phone shows its own secret, the TV runs the round and the vote.', 'Groot scherm: elke telefoon toont zijn eigen geheim, de tv leidt de ronde en de stemming.') }, { by: 'IAMichan', date: '2026-12-09', what: T('Set up a game step by step: one question per screen, then an overview with Change and Start.', 'Stel een potje stap voor stap in: één vraag per scherm, daarna een overzicht met Wijzig en Start.') }],
     desc: T('Everyone knows the secret word, except the imposter. Say one word each, then point at the faker.', 'Iedereen kent het geheime woord, behalve de imposter. Zeg elk één woord en wijs dan de bluffer aan.'),
-    tags: 'imposter impostor undercover spy spion bluf bluff party feest group groep word woord pass phone telefoon doorgeven social deduction among us',
+    tags: 'imposter impostor undercover spy spion bluf bluff party feest group groep word woord pass phone telefoon doorgeven social deduction among us chameleon kameleon spyfall',
     badge: T('New', 'Nieuw'),
     icon: ICON,
     art: ART,

@@ -208,6 +208,7 @@
     }
     if (App.levels) App.levels.fill(g);
     const stub = App.byId[g.id];
+    if (stub && stub.aka && !g.aka) g.aka = stub.aka; // the name in the other language, from meta (search: js/shell/home.js)
     const at = stub ? App.games.indexOf(stub) : -1;
     if (at >= 0) App.games[at] = g; else App.games.push(g);
     App.byId[g.id] = g;

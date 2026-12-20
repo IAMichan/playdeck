@@ -216,7 +216,7 @@
     by: 'IAMichan',
     added: '2026-12-16',
     desc: T('Slide the crates aside until the red crate can leave the tray.', 'Schuif de kisten opzij tot de rode kist de bak uit kan.'),
-    tags: 'sliding blocks crates parking traffic jam unblock escape exit schuifpuzzel kisten blokken file uitgang',
+    tags: 'sliding blocks crates parking traffic jam unblock escape exit schuifpuzzel kisten blokken file uitgang rush hour unblock me',
     icon: '<path d="M20 8.5V4H4v16h16v-4.5"/><rect x="6.5" y="10" width="8" height="4" rx="1"/><path d="M17 12h5M20 10l2 2-2 2"/><path d="M16.5 5.5v3"/>',
     art: (function () {
       const O = `stroke="${K}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;

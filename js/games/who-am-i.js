@@ -376,7 +376,7 @@
     desc: T('Phone on your forehead, the others give hints: tilt down when you guess it.', 'Telefoon op je voorhoofd, de rest geeft hints: kantel omlaag als je het raadt.'),
     icon: ICON,
     art: ART,
-    tags: 'heads up forehead guess party charades tilt hints raden voorhoofd hints kantelen',
+    tags: 'heads up forehead guess party charades tilt hints raden voorhoofd hints kantelen wie ben ik hedbanz',
     badge: T('New', 'Nieuw'),
     players: { min: 2, max: 8 },
     setup: true,

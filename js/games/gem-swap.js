@@ -138,7 +138,7 @@
     },
     desc: T('Swap gems to make rows of three and set off chain reactions.', 'Wissel stenen om rijen van drie te maken en kettingreacties te ontketenen.'),
     tune: TUNE,
-    tags: 'match 3 drie op een rij edelstenen wisselen gems swap combo cascade',
+    tags: 'match 3 drie op een rij edelstenen wisselen gems swap combo cascade candy crush bejeweled',
     daily: true,
     score: { unit: 'points', better: 'max' },
     icon: '<path d="M7 3l4 4.5L7 12 3 7.5z"/><circle cx="17" cy="7.5" r="3.6"/><rect x="3.5" y="14" width="7" height="7" rx="1.5"/><path d="M17 13.5l4 7h-8z"/>',

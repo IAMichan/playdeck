@@ -365,7 +365,7 @@
     },
     tune: TUNE,
     desc: T('Drop blocks on the board and clear full rows and columns.', 'Zet blokken op het bord en maak rijen en kolommen vol.'),
-    tags: 'blokken puzzel rijen kolommen blocks grid lines combo',
+    tags: 'blokken puzzel rijen kolommen blocks grid lines combo block blast woodoku 1010',
     daily: true,
     score: { unit: 'points', better: 'max' },
     icon: '<rect x="3.5" y="3.5" width="5.5" height="5.5" rx="1"/><rect x="9.25" y="3.5" width="5.5" height="5.5" rx="1"/><rect x="3.5" y="9.25" width="5.5" height="5.5" rx="1"/><rect x="15" y="15" width="5.5" height="5.5" rx="1"/><rect x="9.25" y="15" width="5.5" height="5.5" rx="1"/>',

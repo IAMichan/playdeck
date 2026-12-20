@@ -531,7 +531,7 @@
       { by: 'IAMichan', date: '2026-12-11', what: T('Endless levels after the last level, each a little harder.', 'Eindeloze levels na het laatste level, telkens iets moeilijker.') }],
     tune: TUNE,
     desc: T('Turn over cards and find all the pairs.', 'Draai kaarten om en vind alle paren.'),
-    tags: 'geheugen paren kaarten pairs cards concentration',
+    tags: 'geheugen paren kaarten pairs cards concentration memory',
     daily: true,
     score: { unit: 'moves', better: 'min' },
     players: { min: 1, max: 4 },

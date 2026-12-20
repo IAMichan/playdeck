@@ -218,7 +218,7 @@
       { by: 'IAMichan', date: '2026-12-11', what: T('Endless levels after the last level, each a little harder.', 'Eindeloze levels na het laatste level, telkens iets moeilijker.') }],
     tune: TUNE,
     desc: T('Guess the word letter by letter before the gallows is finished.', 'Raad het woord letter voor letter voordat de galg af is.'),
-    tags: 'hangman woord raden',
+    tags: 'hangman woord raden galgje',
     daily: true,
     score: { unit: 'moves', better: 'min' },
     players: { min: 1, max: 2 },

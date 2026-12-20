@@ -276,7 +276,7 @@
     by: 'IAMichan',
     added: '2026-12-16',
     desc: T('Ask the others for the cards you need, go fish in the pond and collect the most books of four.', 'Vraag de anderen om de kaarten die je nodig hebt, vis in de vijver en verzamel de meeste boeken van vier.'),
-    tags: 'go fish vissen kwartet kaarten cards books boeken memory geheugen',
+    tags: 'go fish vissen kwartet kaarten cards books boeken memory geheugen kwartetten',
     icon: '<rect x="3.5" y="4.5" width="10" height="14" rx="1.8" transform="rotate(-10 8.5 11.5)"/><path d="M12 15.5c2-2.6 5-3.4 7.6-1.6l1.9-1.4v4.4l-1.9-1.4c-2.6 1.8-5.6 1-7.6-1.6"/><circle cx="17.4" cy="14.4" r=".3"/>',
     art: '<rect x="1" y="1" width="46" height="46" rx="11" fill="#2E9C9A" stroke="#231F2A" stroke-width="2"/>' +
       '<path d="M12 2h21L2 33V12A10 10 0 0 1 12 2z" fill="rgba(255,255,255,.12)"/><ellipse cx="24" cy="41.5" rx="16" ry="2.6" fill="rgba(35,31,42,.24)"/>' +

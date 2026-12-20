@@ -440,7 +440,7 @@
     },
     tune: TUNE,
     desc: T('Join every pair of dots and fill the whole board with lines.', 'Verbind elk paar stippen en vul het hele bord met lijntjes.'),
-    tags: 'numberlink lines paths pipes connect dots lijnen paden verbinden stippen',
+    tags: 'numberlink lines paths pipes connect dots lijnen paden verbinden stippen flow free',
     badge: T('New', 'Nieuw'),
     daily: true,
     score: { unit: 'moves', better: 'min' },

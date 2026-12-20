@@ -87,7 +87,7 @@
     added: '2026-12-16',
     badge: T('New', 'Nieuw'),
     desc: T('Glide down a glass hall and throw metal balls to shatter every pane before you crash into it.', 'Glij door een glazen hal en gooi met metalen ballen om elke ruit te breken voordat je erop botst.'),
-    tags: 'glass glas ruit pane shatter scherven ball bal throw gooien smash breken tunnel 3d crystal kristal',
+    tags: 'glass glas ruit pane shatter scherven ball bal throw gooien smash breken tunnel 3d crystal kristal smash hit',
     icon: '<rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M12 3l-1.5 6 3.5 3-2.5 9M10.5 9L4 11M14 12l6-3"/>',
     art: ART,
     score: { unit: 'points', better: 'max' },

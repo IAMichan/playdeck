@@ -219,7 +219,7 @@
     by: 'IAMichan',
     added: '2026-12-12',
     desc: T('Swipe across the letters in the wheel and fill the crossword with every word they make.', 'Swipe over de letters in het wiel en vul het kruiswoordraadsel met alle woorden die ze vormen.'),
-    tags: 'swipe wheel letters anagram crossword kruiswoord letterwiel woorden words wort kreuzwort',
+    tags: 'swipe wheel letters anagram crossword kruiswoord letterwiel woorden words wort kreuzwort wordscapes',
     icon: '<circle cx="12" cy="14.5" r="7"/><path d="M12 11l-3 5.5h6"/><path d="M5.5 2.5h13v4h-13zM9.8 2.5v4M14.2 2.5v4"/>',
     art,
     help: T(`<p>Make words with the letters in the wheel. Every word in the crossword above is made from them.</p>

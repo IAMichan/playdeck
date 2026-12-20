@@ -447,7 +447,7 @@
     desc: T('One draws, the others guess. Around one device or on two.', 'Eén tekent, de rest raadt. Rond één toestel of op twee.'),
     icon: '<path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/>',
     art: ART,
-    tags: 'draw drawing guess pictionary party sketch tekenen raden',
+    tags: 'draw drawing guess pictionary party sketch tekenen raden skribbl gartic tekenspel',
     badge: T('New', 'Nieuw'),
     players: { min: 2, max: 8 },
     setup: true,

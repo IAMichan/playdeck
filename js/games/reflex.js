@@ -102,7 +102,7 @@
       { by: 'IAMichan', date: '2026-12-11', what: T('Endless levels after the last level, each a little harder.', 'Eindeloze levels na het laatste level, telkens iets moeilijker.') }, { by: 'IAMichan', date: '2026-12-12', what: T('A decoy from an earlier round no longer lights up in the next one.', 'Een afleider uit een vorige ronde licht niet meer op in de volgende.') }],
     tune: TUNE,
     desc: T('Wait for green and tap as fast as you can.', 'Wacht op groen en tik zo snel als je kunt.'),
-    tags: 'reactie reactietijd snelheid',
+    tags: 'reactie reactietijd snelheid reaction reflexes',
     daily: true,
     score: { unit: 'points', better: 'min' },
     icon: '<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>',

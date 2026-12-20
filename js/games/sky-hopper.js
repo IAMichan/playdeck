@@ -366,7 +366,7 @@
     id: 'sky-hopper', name: 'Sky Hopper', cat: 'arcade',
     by: 'IAMichan', added: '2026-12-07',
     desc: T('Tap to stay in the air and fly through the gaps.', 'Tik om in de lucht te blijven en vlieg door de openingen.'),
-    tags: 'vliegen tikken one tap fly copter arcade gaten gaps',
+    tags: 'vliegen tikken one tap fly copter arcade gaten gaps flappy bird helicopter helikopter',
     daily: true,
     score: { unit: 'points', better: 'max' },
     icon: '<circle cx="11" cy="14" r="5"/><path d="M11 9V6M6 6h10M16 14h4M18 12v4"/>',

@@ -135,7 +135,7 @@
     ],
     tune: TUNE,
     desc: T('2 to 4 players around one screen: who taps right first?', 'Met 2 tot 4 spelers rond één scherm: wie tikt het eerst goed?'),
-    tags: 'party feest samen reactie snel stroop',
+    tags: 'party feest samen reactie snel stroop snap',
     duel: false,
     setup: true,
     players: { min: 2, max: 4 },

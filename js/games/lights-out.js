@@ -257,7 +257,7 @@
       { by: 'IAMichan', date: '2026-12-11', what: T('Endless levels after the last level, each a little harder.', 'Eindeloze levels na het laatste level, telkens iets moeilijker.') }],
     tune: TUNE,
     desc: T('Each tap toggles a light and its neighbours. Turn them all off.', 'Elke tik schakelt een lamp en zijn buren. Doe ze allemaal uit.'),
-    tags: 'lights out',
+    tags: 'lights out lichtjes uit',
     daily: true,
     score: { unit: 'moves', better: 'min' },
     zen: { hide: ['m', 'par'] },

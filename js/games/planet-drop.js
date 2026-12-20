@@ -206,7 +206,7 @@
     changes: [{ by: 'IAMichan', date: '2026-12-11', what: T('Endless levels after the last level, each a little harder.', 'Eindeloze levels na het laatste level, telkens iets moeilijker.') }],
     badge: T('New', 'Nieuw'),
     desc: T('Drop space pebbles into a jar and melt them together into moons, planets and finally a sun.', 'Laat ruimtekiezels in een pot vallen en smelt ze samen tot manen, planeten en uiteindelijk een zon.'),
-    tags: 'planets merge drop physics space jar sun moon stars planeten samensmelten vallen ruimte pot zon maan sterren',
+    tags: 'planets merge drop physics space jar sun moon stars planeten samensmelten vallen ruimte pot zon maan sterren suika watermelon game watermeloen',
     icon,
     art,
     help: T(`<p>Move the saucer over the jar and let go to drop a body. When two of the same kind touch, they melt into the next bigger one: pebble, asteroid, moon … all the way up to a <b>sun</b>. Two suns explode in a <b>supernova</b> for a big bonus.</p>

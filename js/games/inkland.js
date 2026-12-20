@@ -335,7 +335,7 @@
     by: 'IAMichan',
     added: '2026-12-10',
     desc: T('Leave your land, draw a loop and claim everything inside. Cut the others off before they cut you.', 'Verlaat je land, trek een lus en claim alles erbinnen. Snijd de anderen af voordat zij jou afsnijden.'),
-    tags: 'territory claim land ink loop arena io paper grond veroveren inkt',
+    tags: 'territory claim land ink loop arena io paper grond veroveren inkt paper io paperio',
     icon: '<path d="M4 15V7a3 3 0 0 1 3-3h6v6H9v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M13 10h6v8h-6" stroke-dasharray="2 2.5"/><rect x="10.5" y="15.5" width="5" height="5" rx="1.5"/>',
     art: ART,
     badge: T('New', 'Nieuw'),

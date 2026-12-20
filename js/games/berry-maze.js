@@ -226,7 +226,7 @@
     id: 'berry-maze', name: T('Berry Maze', 'Bessendoolhof'), cat: 'arcade',
     by: 'IAMichan', added: '2026-12-12',
     desc: T('Guide a hedgehog through the hedges, eat every berry and outsmart the foxes.', 'Loods een egel door de heggen, eet alle bessen en wees de vossen te slim af.'),
-    tags: 'maze chase hedgehog fox berries dots',
+    tags: 'maze chase hedgehog fox berries dots pac-man pacman',
     daily: true,
     score: { unit: 'points', better: 'max' },
     icon: '<path d="M4 4h16v16H4zM9 4v6M4 14h5M15 9v11M15 9h-2"/><circle cx="11.5" cy="15.5" r="1.3"/><circle cx="18" cy="6.5" r=".6"/>',

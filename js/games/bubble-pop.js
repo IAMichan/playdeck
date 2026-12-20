@@ -298,7 +298,7 @@
     changes: [{ by: 'IAMichan', date: '2026-12-11', what: T('Endless levels after the last level, each a little harder.', 'Eindeloze levels na het laatste level, telkens iets moeilijker.') }],
     badge: T('New', 'Nieuw'),
     desc: T('Bounce bubbles off the walls, pop three of a colour and drop whole clusters.', 'Kaats bellen via de wanden, knal drie van een kleur en laat hele trossen vallen.'),
-    tags: 'bubble shooter bellen schieten knallen kleuren matchen pop bubbles aim bounce kaatsen puzzel arcade',
+    tags: 'bubble shooter bellen schieten knallen kleuren matchen pop bubbles aim bounce kaatsen puzzel arcade puzzle bobble',
     icon: '<circle cx="6" cy="5" r="2.7"/><circle cx="12" cy="5" r="2.7"/><circle cx="18" cy="5" r="2.7"/><circle cx="9" cy="9.9" r="2.7"/><circle cx="15" cy="9.9" r="2.7"/><circle cx="12" cy="19.3" r="2.7"/><path d="M13.2 15.6l1-1.9" stroke-dasharray="1.2 1.6"/>',
     art: (function () {
       const O = `stroke="${K}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;

@@ -400,7 +400,7 @@
     cat: 'words',
     surprise: false, // needs at least two players: not for 'Surprise me'
     desc: T('Two teams, one hint word at a time. Find your agents, avoid the traitor.', 'Twee teams, steeds één hintwoord. Vind je agenten, ontloop de verrader.'),
-    tags: 'team party hint clue woord word association raden guess handler spion agent verrader traitor groep group',
+    tags: 'team party hint clue woord word association raden guess handler spion agent verrader traitor groep group codenames codenamen code names',
     badge: T('New', 'Nieuw'),
     icon: '<rect x="3" y="3" width="5" height="5" rx="1"/><rect x="9.5" y="3" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="3" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><rect x="16" y="9.5" width="5" height="5" rx="1"/><path d="M5 19h14"/>',
     art: ART,

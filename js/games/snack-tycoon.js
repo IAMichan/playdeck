@@ -1171,7 +1171,7 @@
     by: 'IAMichan',
     added: '2026-12-10',
     desc: T('Grow a lemonade stand into a snack empire: read the forecast, set your prices and expand in time.', 'Bouw een limonadekraampje uit tot snackimperium: lees het weerbericht, kies je prijzen en breid op tijd uit.'),
-    tags: 'tycoon business manager money shop strategy idle economy career upgrades zaak geld winkel kraam strategie ondernemer carriere',
+    tags: 'tycoon business manager money shop strategy idle economy career upgrades zaak geld winkel kraam strategie ondernemer carriere lemonade stand limonade',
     icon: '<path d="M4 10h16l-1.5-5h-13z"/><path d="M5 10v9h14v-9"/><path d="M10 19v-5h4v5"/><path d="M8 10a2 2 0 0 1-4 0M12 10a2 2 0 0 1-4 0M16 10a2 2 0 0 1-4 0M20 10a2 2 0 0 1-4 0"/>',
     art: '<rect x="1" y="1" width="46" height="46" rx="11" fill="#7B5CC8" stroke="#231F2A" stroke-width="2" stroke-linejoin="round"/><path d="M12 2h21L2 33V12A10 10 0 0 1 12 2z" fill="rgba(255,255,255,.12)"/>'
       + '<ellipse cx="24" cy="41.5" rx="18" ry="2.6" fill="rgba(35,31,42,.24)"/>'

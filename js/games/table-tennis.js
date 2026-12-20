@@ -66,7 +66,7 @@
     changes: [{ by: 'IAMichan', date: '2026-12-09', what: T('Play with the keyboard or a game controller; the help lists the controls.', 'Speel met toetsenbord of gamecontroller; de uitleg noemt de besturing.') }, { by: 'IAMichan', date: '2026-12-09', what: T('Sandbox: play with the points to win, the ball, the bats and how good the computer is.', 'Zandbak: speel met de punten om te winnen, de bal, de batjes en hoe goed de computer is.') },
       { by: 'IAMichan', date: '2026-12-11', what: T('Endless levels after the last level, each a little harder.', 'Eindeloze levels na het laatste level, telkens iets moeilijker.') }, { by: 'IAMichan', date: '2026-12-12', what: T('Official scoring: games to 11, win by 2, the serve changes every 2 points.', 'Officiële telling: games tot 11, winnen met 2 punten verschil, de service wisselt om de 2 punten.') }],
     desc: T('Fast back and forth. Against the computer or together on one screen.', 'Snel heen en weer. Tegen de computer of samen op één scherm.'),
-    tags: 'pong tennis',
+    tags: 'pong tennis pingpong ping pong',
     score: { unit: 'points', better: 'max' },
     duel: false,
     players: { min: 2, max: 2 },
