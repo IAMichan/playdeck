@@ -339,7 +339,17 @@
           const [tx, ty] = pitchPt(e);
           let hit = -1, hd = (DR * 1.6) ** 2;
           for (let k = 0; k < 5; k++) { const p = discOf(state, k), d = (p[0] - tx) ** 2 + (p[1] - ty) ** 2; if (d < hd) { hd = d; hit = k; } }
-          if (hit >= 0) { sel = hit; drag = { sling: true }; }
+          // the yellow band behind the chosen disc is a handle too: grab it anywhere and pull,
+          // it moves on from where it is instead of turning the aim towards your finger
+          const p = discOf(state, sel), ux = Math.cos(aim), uy = Math.sin(aim), len = DR + (+power.value / 100) * 34;
+          const along = Math.max(0, Math.min(len, -((tx - p[0]) * ux + (ty - p[1]) * uy)));
+          const bx = p[0] - ux * along, by = p[1] - uy * along, bandD = (tx - bx) ** 2 + (ty - by) ** 2;
+          const onOther = hit >= 0 && hit !== sel && hd < DR * DR;
+          if (!onOther && along > DR * 0.6 && bandD < 36) {
+            // keep the grip: the knob stays as far from the finger as it was
+            const kx = p[0] - ux * len, ky = p[1] - uy * len;
+            drag = { sling: true, ox: kx - tx, oy: ky - ty };
+          } else if (hit >= 0) { sel = hit; drag = { sling: true, ox: 0, oy: 0 }; }
           else { drag = { sling: false }; pointAim(tx, ty); }
           if (cv.cv.setPointerCapture) cv.cv.setPointerCapture(e.pointerId);
           e.preventDefault();
@@ -347,8 +357,9 @@
         });
         ctx.on(cv.cv, 'pointermove', (e) => {
           if (!drag || !canShoot()) return;
-          const [tx, ty] = pitchPt(e);
+          let [tx, ty] = pitchPt(e);
           if (drag.sling) {
+            tx += drag.ox; ty += drag.oy;
             const p = discOf(state, sel), vx = p[0] - tx, vy = p[1] - ty, l = Math.sqrt(vx * vx + vy * vy);
             if (l > DR) {
               aim = Math.atan2(vy, vx);
