@@ -96,3 +96,27 @@ test('the profile Levels tab shows shields, locked rewards and the road; using o
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.accent)).toBe('berry');
   expect(errors).toEqual([]);
 });
+
+test('choosing a look in the Levels tab keeps your place on the page and shows what changed', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.setViewportSize({ width: 390, height: 700 });
+  await skipIntros(page);
+  await seed(page, { xp: 1700 }); // level 8: the double frame (level 3) is open, the flame frame (level 10) is locked
+  await page.goto('./#/profile/levels');
+  const flame = page.locator('.rw-opt[data-kind="frame"][data-rw="flame"]');
+  await expect(flame).toHaveClass(/locked/);
+  await expect(page.locator('.rw-group-h .rw-count').nth(1)).toHaveText(/^2 (of|van) \d+/); // no frame and the double frame
+  const double = page.locator('.rw-opt[data-kind="frame"][data-rw="double"]');
+  await double.scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => scrollY);
+  expect(before).toBeGreaterThan(100);
+  await double.click();
+  await expect(page.locator('.rw-opt[data-kind="frame"][data-rw="double"]')).toHaveClass(/\bon\b/);
+  expect(Math.abs((await page.evaluate(() => scrollY)) - before)).toBeLessThan(4);
+  await expect(page.locator('.rw-opt[data-kind="frame"][data-rw="double"]')).toBeFocused();
+  await expect(page.locator('.rw-look-row.changed')).toContainText(/Double frame|Dubbel kader/);
+  // a locked option says what unlocks it and changes nothing
+  await page.locator('.rw-opt[data-kind="frame"][data-rw="flame"]').dispatchEvent('click'); // aria-disabled: Playwright would not click it
+  await expect.poll(() => page.evaluate(() => App.profile.look('frame'))).toBe('double');
+  expect(errors).toEqual([]);
+});
