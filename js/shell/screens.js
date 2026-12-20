@@ -276,6 +276,7 @@
      Overview (stats, most played, account) · Levels (what each level unlocks, and using it) · Groups (players on this
      device and online groups) · Achievements. */
   let pfTab = 'overview';
+  let justPicked = null; // the look option chosen just before a redraw of the Levels tab (levelsTab)
   S.screens.profile = function (root, param) {
     if (/^(overview|levels|groups|achievements)$/.test(param || '')) {
       pfTab = param;
@@ -325,28 +326,76 @@
     const st = PR.stats(), lv = PR.levelInfo(st.xp), sk = PR.streakState(st), me = App.profile.active();
     const C = App.collection; // sticker book rewards, when it is in (js/core/collection.js)
     const look = (kind) => App.profile.look(kind);
-    // one option in a picker: open or locked, in use or not
-    const opt = (kind, id, label, at, open, art) => {
-      const on = kind === 'avatar' ? me.avatar === id : look(kind) === id;
-      return h('button', { type: 'button', class: 'rw-opt' + (on ? ' on' : '') + (open ? '' : ' locked'), 'aria-pressed': String(on), 'aria-disabled': open ? null : 'true',
+    const just = justPicked; // what was chosen a moment ago: it pops, and its line in the preview lights up
+    justPicked = null;
+    /* A choice redraws the whole profile (the header shows the new avatar, frame and colour too), and that redraw
+       scrolls to the top: keep the place on the page and the focus on the same option. */
+    const stay = (kind, id, name) => {
+      const y = scrollY;
+      justPicked = { kind, id: id || null };
+      again();
+      window.scrollTo(0, y);
+      const b = [...document.querySelectorAll('#pf-panel .rw-opt')].find((x) => x.dataset.kind === kind && x.dataset.rw === (id || ''));
+      if (b) b.focus({ preventScroll: true });
+      App.toast(name ? T(`${name} in use`, `${name} in gebruik`) : T('New avatar in use', 'Nieuwe avatar in gebruik'));
+    };
+    const sticker = (kind) => (C ? C.UNLOCKS.filter((u) => u.kind === kind) : []);
+    const levelRw = (kind) => PR.rewardsBetween(1, 60).filter((r) => r.kind === kind);
+    /** Name of a frame or colour (null: the default one). */
+    const nameOf = (kind, id) => {
+      if (!id) return kind === 'frame' ? T('No frame', 'Geen kader') : T('Default colour', 'Standaardkleur');
+      const x = levelRw(kind).find((r) => r.id === id) || sticker(kind).find((u) => u.id === id);
+      return x ? x.name : id;
+    };
+    /* One option in a picker, in one of three states that look different at a glance:
+       in use (yellow with a check), unlocked (a toy you can pick) and locked (dashed, no ledge, with what unlocks it). */
+    const opt = (kind, id, name, need, open, art, hint) => {
+      const on = kind === 'avatar' ? me.avatar === id : look(kind) === (id || null);
+      const pop = just && just.kind === kind && just.id === (id || null);
+      return h('button', { type: 'button', class: 'rw-opt' + (on ? ' on' : '') + (open ? '' : ' locked') + (pop ? ' just' : ''), 'aria-pressed': String(on), 'aria-disabled': open ? null : 'true',
+        'aria-label': (name || T('Avatar', 'Avatar')) + ': ' + (on ? T('in use', 'in gebruik') : open ? T('unlocked', 'vrijgespeeld') : T('locked, ', 'op slot, ') + need), title: name || null, dataset: { kind, rw: id || '' },
         onclick: () => {
-          if (!open) return App.toast(typeof at === 'number' ? T(`Reach level ${at} to unlock this.`, `Bereik niveau ${at} om dit vrij te spelen.`) : at);
+          if (on) return;
+          if (!open) return App.toast(hint);
           if (kind === 'avatar' && !PR.rewardLevel('avatar', id)) { App.profile.update(me.id, { avatar: id }); if (App.online.enabled()) App.online.syncProfile().catch(() => {}); }
           else if (id && !PR.rewardLevel(kind, id) && C) C.choose(kind, id);
           else PR.useReward(kind, id);
-          again();
+          stay(kind, id, kind === 'avatar' ? null : nameOf(kind, id));
         } },
-        art, h('small', null, open ? (on ? T('In use', 'In gebruik') : label) : [icon('lock'), typeof at === 'number' ? T('Lvl ', 'Niv. ') + at : label]));
+        on ? h('span', { class: 'rw-mark', 'aria-hidden': 'true' }, icon('check')) : null,
+        art,
+        kind === 'avatar' && open && !on ? null : h('small', { 'aria-hidden': 'true' }, on ? T('In use', 'In gebruik') : open ? name : [icon('lock'), need]));
     };
-    const avatars = App.profile.AVATARS.map((a) => opt('avatar', a, '', 0, true, App.profile.avatar({ avatar: a, color: me.color }, 34)))
-      .concat(PR.LEVEL_AVATARS.map((a) => { const at = PR.rewardLevel('avatar', a); return opt('avatar', a, T('Lvl ', 'Niv. ') + at, at, lv.level >= at, App.profile.avatar({ avatar: a, color: me.color }, 34)); }));
-    const framed = (id) => { const a = App.profile.avatar(me, 30); if (id) a.classList.add('fr-' + id); return h('span', { class: 'rw-fr' }, a); };
+    const lvlNeed = (at) => T('Lvl ', 'Niv. ') + at;
+    const lvlHint = (at) => T(`Reach level ${at} to unlock this.`, `Bereik niveau ${at} om dit vrij te spelen.`);
+    const stNeed = (u) => T(`${u.at} stickers`, `${u.at} stickers`);
+    const stHint = (u) => T(`Collect ${u.at} stickers to unlock this.`, `Verzamel ${u.at} stickers om dit vrij te spelen.`);
+    const stOpen = (u) => C.state().count >= u.at;
+    const avatars = App.profile.AVATARS.map((a) => opt('avatar', a, '', '', true, App.profile.avatar({ avatar: a, color: me.color }, 34)))
+      .concat(PR.LEVEL_AVATARS.map((a) => { const at = PR.rewardLevel('avatar', a); return opt('avatar', a, '', lvlNeed(at), lv.level >= at, App.profile.avatar({ avatar: a, color: me.color }, 34), lvlHint(at)); }));
+    const framed = (id, size) => { const a = App.profile.avatar(me, size || 30); if (id) a.classList.add('fr-' + id); return h('span', { class: 'rw-fr' }, a); };
     const swatch = (id) => h('span', { class: 'rw-ic rw-theme', style: { background: 'var(--acc-' + (id || 'sun') + ')' } }, icon('star'));
-    const sticker = (kind) => (C ? C.UNLOCKS.filter((u) => u.kind === kind).map((u) => opt(kind, u.id, u.name, T(`Collect ${u.at} stickers to unlock this.`, `Verzamel ${u.at} stickers om dit vrij te spelen.`), C.state().count >= u.at, kind === 'frame' ? framed(u.id) : swatch(u.id))) : []);
-    const levelOpts = (kind, art) => PR.rewardsBetween(1, 60).filter((r) => r.kind === kind).map((r) => opt(kind, r.id, T('Lvl ', 'Niv. ') + r.at, r.at, lv.level >= r.at, art(r.id)));
-    const frames = [opt('frame', null, T('None', 'Geen'), 0, true, framed(null))].concat(levelOpts('frame', framed), sticker('frame'));
-    const colours = [opt('theme', null, T('Default', 'Standaard'), 0, true, swatch(null))].concat(levelOpts('theme', swatch), sticker('theme'));
-    const picker = (title, list) => h('div', { class: 'rw-group' }, h('h3', null, title), h('div', { class: 'rw-opts', role: 'group', 'aria-label': title }, list));
+    const optsFor = (kind, art) => [opt(kind, null, nameOf(kind, null), '', true, art(null))]
+      .concat(levelRw(kind).map((r) => opt(kind, r.id, r.name, lvlNeed(r.at), lv.level >= r.at, art(r.id), lvlHint(r.at))),
+        sticker(kind).map((u) => opt(kind, u.id, u.name, stNeed(u), stOpen(u), art(u.id), stHint(u))));
+    const frames = optsFor('frame', framed), colours = optsFor('theme', swatch);
+    /** A picker with how many of its options you have unlocked. */
+    const picker = (title, list) => {
+      const free = list.filter((b) => !b.classList.contains('locked')).length;
+      return h('div', { class: 'rw-group' },
+        h('div', { class: 'rw-group-h' }, h('h3', null, title), h('span', { class: 'rw-count' + (free === list.length ? ' all' : '') }, T(`${free} of ${list.length} unlocked`, `${free} van ${list.length} vrijgespeeld`))),
+        h('div', { class: 'rw-opts', role: 'group', 'aria-label': title }, list));
+    };
+    /** How you look now: your avatar in its frame, and the frame and colour by name. What you just changed lights up. */
+    const preview = () => {
+      const fr = look('frame'), th = look('theme');
+      const row = (kind, label, value, art) => h('div', { class: 'rw-look-row' + (just && just.kind === kind ? ' changed' : '') }, art, h('span', null, h('small', null, label), h('b', null, value)));
+      return h('div', { class: 'rw-look' + (just ? ' just' : ''), role: 'status', 'aria-live': 'polite' },
+        h('span', { class: 'rw-look-av' + (just && just.kind !== 'theme' ? ' changed' : '') }, framed(fr, 56)),
+        h('div', { class: 'rw-look-rows' },
+          row('frame', T('Avatar frame', 'Avatarkader'), nameOf('frame', fr), null),
+          row('theme', T('App colour', 'Appkleur'), nameOf('theme', th), h('span', { class: 'rw-look-sw', style: { background: 'var(--acc-' + (th || 'sun') + ')' } }))));
+    };
 
     // the road: every level up to a little past yours, with what it gave or will give
     const last = Math.max(36, lv.level + 8), road = [];
@@ -374,7 +423,7 @@
           h('li', null, T(`First win of the day: +${PR.FIRST_WIN_XP} XP`, `Eerste winst van de dag: +${PR.FIRST_WIN_XP} XP`)),
           h('li', null, T('Daily challenge: +25 XP, weekly tasks: +60 XP each', 'Dagelijkse uitdaging: +25 XP, weektaken: +60 XP per stuk')),
           h('li', null, T('Winning, records, Hard mode, duels and playing together give extra', 'Winnen, records, Moeilijk, duels en samen spelen geven extra')))),
-      section(T('Your look', 'Jouw uiterlijk'), picker(T('Avatar', 'Avatar'), avatars), picker(T('Avatar frame', 'Avatarkader'), frames), picker(T('App colour', 'Appkleur'), colours)),
+      section(T('Your look', 'Jouw uiterlijk'), preview(), picker(T('Avatar', 'Avatar'), avatars), picker(T('Avatar frame', 'Avatarkader'), frames), picker(T('App colour', 'Appkleur'), colours)),
       section(T('Rewards per level', 'Beloningen per niveau'), h('ol', { class: 'rw-road' }, road)),
     ];
   }
