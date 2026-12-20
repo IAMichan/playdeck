@@ -2,7 +2,9 @@
    one of their own discs (pull it back and let go) to knock the ball into the other goal. First to the goal target wins.
    A move is { d, x, y, p }: disc 0-4 of the player to move, direction ×1000 as integers, power 1-100. rules.apply
    runs a deterministic simulation (only + - * / and sqrt, a fixed time step, positions rounded) until everything lies
-   still or the ball is in a goal, so a replay from the seed gives the same pitch on every device. */
+   still or the ball is in a goal, so a replay from the seed gives the same pitch on every device.
+   With the option 'Line-up: your own' every kick-off starts with a line-up: first the team that kicks off, then the
+   other places its five discs in its own half (outside the centre circle). That move is { f: [[x, y] × 5] }. */
 (function (App) {
   'use strict';
   const T = App.T;
@@ -14,6 +16,14 @@
   const MASS_BALL = 0.55, RESTITUTION = 0.9, MAXSTEPS = 2200, PLY_LIMIT = 200;
   const FRICTION = 0.96, DRAG = 0.006, CUSHION = 0.78, MAXV = 7;
   const HOME = [[50, 140], [27, 123], [73, 123], [36, 99], [64, 99]];
+  const CIRCLE = 13; // radius of the centre circle: no disc inside it at the kick-off
+  /* Line-ups for team 0 (attacking up, own goal at the bottom), the keeper first. Team 1 gets them mirrored. */
+  const LINEUPS = [
+    ['2-2', HOME],
+    ['1-2-1', [[50, 140], [50, 121], [24, 106], [76, 106], [50, 94]]],
+    ['3-1', [[50, 140], [24, 124], [50, 125], [76, 124], [50, 100]]],
+    ['1-3', [[50, 140], [50, 120], [22, 97], [50, 95], [78, 97]]],
+  ];
   const r2 = (v) => Math.round(v * 100) / 100;
   const rad = (i) => (i === BALL ? BR : DR);
   const team = (i) => (i < 5 ? 0 : i < 10 ? 1 : -1);
@@ -33,12 +43,28 @@
   const tuneOf = (o) => Object.fromEntries(TUNE.map((t) => [t.key, Number.isFinite(o && o.tune && o.tune[t.key]) ? o.tune[t.key] : t.def]));
   const halfGoal = (s) => 13 * tn(s, 'goal');
 
-  function kickoff() {
+  /** A line-up given for team 0 as it lies for team t (team 1 mirrored). */
+  const side = (f, t) => f.map(([x, y]) => (t ? [r2(FW - x), r2(FH - y)] : [x, y]));
+  /** The kick-off position: both teams in their line-up (fm, from the line-up phase) or the standard one. */
+  function kickoff(fm) {
     const p = [];
-    for (let i = 0; i < 5; i++) p.push(HOME[i].slice());
-    for (let i = 0; i < 5; i++) p.push([FW - HOME[i][0], FH - HOME[i][1]]);
+    for (let t = 0; t < 2; t++) for (const q of fm ? fm[t] : side(HOME, t)) p.push(q.slice());
     p.push([50, 75]);
     return p;
+  }
+  /** Whether f is a line-up team t may take: five discs in its own half, on the pitch, outside the centre circle,
+      not on top of each other, positions rounded to two decimals (so a replay places them the same everywhere). */
+  function lineupOk(f, t) {
+    if (!Array.isArray(f) || f.length !== 5) return false;
+    for (let i = 0; i < 5; i++) {
+      const q = f[i];
+      if (!Array.isArray(q) || q.length !== 2 || !q.every((v) => Number.isFinite(v) && r2(v) === v)) return false;
+      const x = q[0], y = t ? FH - q[1] : q[1];
+      if (x < DR || x > FW - DR || y < FH / 2 + DR || y > FH - DR) return false;
+      if ((x - 50) ** 2 + (y - FH / 2) ** 2 < (CIRCLE + DR) ** 2) return false;
+      for (let j = 0; j < i; j++) if ((f[j][0] - q[0]) ** 2 + (f[j][1] - q[1]) ** 2 < (2 * DR) ** 2) return false;
+    }
+    return true;
   }
 
   /* ---------- the simulation ---------- */
@@ -131,24 +157,39 @@
   const rules = {
     setup(rng, o) {
       const goals = Math.max(1, Math.min(9, parseInt(o && o.goals, 10) || 3));
-      return { p: kickoff(), turn: 0, sc: [0, 0], goals, ply: 0, win: null, ev: null, tn: tuneOf(o) };
+      const s = { p: kickoff(), turn: 0, sc: [0, 0], goals, ply: 0, win: null, ev: null, tn: tuneOf(o) };
+      // your own line-up: fm holds both teams' line-ups, line how many teams still have to place theirs
+      if (o && o.lineup === 'own') { s.fm = [side(HOME, 0), side(HOME, 1)]; s.line = 2; }
+      return s;
     },
     moves(s) { return s.win == null ? [{}] : []; },
     valid(s, m) {
       if (s.win != null || !m || typeof m !== 'object') return false;
+      if (s.line) return Object.keys(m).length === 1 && lineupOk(m.f, s.turn);
       return isInt(m.d, 0, 4) && isInt(m.x, -1000, 1000) && isInt(m.y, -1000, 1000) && !(m.x === 0 && m.y === 0) && isInt(m.p, 1, 100);
     },
     apply(s, m) {
       const me = s.turn, other = 1 - me;
+      if (s.line) {
+        // a line-up: the team's discs go where it put them, then the other team places (or the kick-off follows)
+        const fm = s.fm.slice(), p = s.p.map((q) => q.slice());
+        fm[me] = m.f.map((q) => q.slice());
+        for (let k = 0; k < 5; k++) p[me * 5 + k] = fm[me][k].slice();
+        // the goal that led to this kick-off stays in ev, so its message stays on screen
+        const ev = { by: me, line: true, goal: s.ev ? s.ev.goal : null, own: !!(s.ev && s.ev.own) };
+        return { p, turn: other, sc: s.sc.slice(), goals: s.goals, ply: s.ply + 1, win: null, ev, tn: s.tn, fm, line: s.line - 1 };
+      }
       const sim = simulate(s.p, me * 5 + m.d, m.x, m.y, m.p, null, s);
       const ns = { p: sim.pos, turn: other, sc: s.sc.slice(), goals: s.goals, ply: s.ply + 1, win: null, ev: { by: me, d: m.d, goal: sim.goal }, tn: s.tn };
+      if (s.fm) { ns.fm = s.fm; ns.line = 0; }
       if (sim.goal != null) {
         ns.sc[sim.goal]++;
         ns.ev.own = sim.goal !== me;
         if (ns.sc[sim.goal] >= s.goals) { ns.win = sim.goal; return ns; }
-        // back to the kick-off; the team that conceded starts
-        ns.p = kickoff();
+        // back to the kick-off; the team that conceded starts (with your own line-up: first both teams line up again)
+        ns.p = kickoff(s.fm);
         ns.turn = 1 - sim.goal;
+        if (s.fm) ns.line = 2;
       }
       if (ns.ply >= PLY_LIMIT) { ns.win = ns.sc[0] === ns.sc[1] ? -1 : ns.sc[0] > ns.sc[1] ? 0 : 1; ns.ev.limit = true; }
       return ns;
@@ -160,6 +201,7 @@
 
   /* ---------- computer ---------- */
   function aiShot(s, level, rng) {
+    if (s.line) return { f: side(rng.pick(LINEUPS)[1], s.turn) };
     const me = s.turn, other = 1 - me;
     const atkY = me === 0 ? 0 : FH, ownY = me === 0 ? FH : 0, fwd = me === 0 ? -1 : 1;
     const b = s.p[BALL], hg = halfGoal(s);
@@ -242,22 +284,29 @@
       { keys: ['Left', 'Right'], pad: 'dpad', touch: T('Pull your disc back, or tap the pitch', 'Trek je schijf terug, of tik op het veld'), do: T('Aim', 'Richten') },
       { keys: ['Up', 'Down'], touch: T('Pull further back, or drag Power', 'Trek verder terug, of sleep Kracht'), do: T('Power', 'Kracht') },
       { keys: 'Space', pad: 'A', touch: T('Tap Shoot', 'Tik op Schiet'), do: T('Shoot', 'Schieten') },
+      { keys: ['S', 'Arrows', '1–4', 'Space'], touch: T('Drag your discs, or tap a line-up', 'Sleep je schijven, of tik op een opstelling'), do: T('Line up your team (with Line-up: your own)', 'Je team opstellen (bij Opstelling: eigen)') },
     ],
+    changes: [{ by: 'IAMichan', date: '2026-12-20', what: T('Line up your team your own way before every kick-off: drag your discs or pick a line-up (option Line-up).', 'Stel je team voor elke aftrap op zoals jij wilt: sleep je schijven of kies een opstelling (optie Opstelling).') }],
     help: T(
       '<p>Both teams have five discs and there is one ball. Knock the ball into the other goal; the first to reach the goal target wins.</p>'
       + '<ul><li>Take turns: each turn you flick <b>one</b> of your own discs.</li>'
       + '<li>Press on one of your discs and pull back, like a slingshot. The further you pull, the harder the shot. Let go to aim, then press <b>Shoot</b>. Changed your mind? Just pick another disc first.</li>'
       + '<li>Or pick a disc, tap on the pitch to aim, set the power and press <b>Shoot</b>. Keyboard: S picks the next disc, arrows aim and set the power, space shoots.</li>'
       + '<li>A goal counts once the ball is fully over the line between the posts. Discs can\'t go into the goal, so a disc in front of your goal is a keeper.</li>'
-      + '<li>After a goal everything goes back to the kick-off and the team that conceded starts. Watch out for own goals: they count for the other team.</li></ul>',
+      + '<li>After a goal everything goes back to the kick-off and the team that conceded starts. Watch out for own goals: they count for the other team.</li>'
+      + '<li>Want to choose your own line-up? Set <b>Line-up</b> to <b>Your own</b>. Before every kick-off both teams then place their discs in their own half, outside the centre circle: drag them, or pick a line-up such as 1-2-1 or 3-1, and press <b>Ready</b>. The team that kicks off places first.</li></ul>',
       '<p>Beide teams hebben vijf schijven en er is één bal. Tik de bal in het doel van de ander; wie het eerst het aantal doelpunten haalt, wint.</p>'
       + '<ul><li>Om de beurt: elke beurt schiet je met <b>één</b> van je eigen schijven.</li>'
       + '<li>Druk op een van je schijven en trek naar achteren, als een katapult. Hoe verder je trekt, hoe harder het schot. Laat los om te richten en druk dan op <b>Schiet</b>. Toch een andere? Kies dan eerst gewoon een andere schijf.</li>'
       + '<li>Of kies een schijf, tik op het veld om te richten, kies de kracht en druk op <b>Schiet</b>. Toetsenbord: S kiest de volgende schijf, pijltjes richten en kiezen de kracht, spatie schiet.</li>'
       + '<li>Een doelpunt telt als de bal helemaal over de lijn tussen de palen is. Schijven kunnen het doel niet in, dus een schijf voor je doel is een keeper.</li>'
-      + '<li>Na een doelpunt gaat alles terug naar de aftrap en begint het team dat het doelpunt kreeg. Pas op voor eigen doelpunten: die tellen voor de ander.</li></ul>'),
+      + '<li>Na een doelpunt gaat alles terug naar de aftrap en begint het team dat het doelpunt kreeg. Pas op voor eigen doelpunten: die tellen voor de ander.</li>'
+      + '<li>Zelf je opstelling kiezen? Zet <b>Opstelling</b> op <b>Eigen</b>. Voor elke aftrap zetten beide teams dan hun schijven neer op hun eigen helft, buiten de middencirkel: sleep ze, of kies een opstelling zoals 1-2-1 of 3-1, en druk op <b>Klaar</b>. Het team dat de aftrap neemt, stelt eerst op.</li></ul>'),
     players: { min: 2, max: 2 },
-    options: [{ key: 'goals', label: T('Play to', 'Spelen tot'), choices: [['1', T('1 goal', '1 doelpunt')], ['3', T('3 goals', '3 doelpunten')], ['5', T('5 goals', '5 doelpunten')]], def: '3' }],
+    options: [
+      { key: 'goals', label: T('Play to', 'Spelen tot'), choices: [['1', T('1 goal', '1 doelpunt')], ['3', T('3 goals', '3 doelpunten')], ['5', T('5 goals', '5 doelpunten')]], def: '3' },
+      { key: 'lineup', label: T('Line-up', 'Opstelling'), choices: [['std', T('Standard', 'Standaard')], ['own', T('Your own', 'Eigen')]], def: 'std' },
+    ],
     undo: true,
     rules,
     tune: TUNE,
@@ -285,6 +334,9 @@
     .ff-ctl label { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
     .ff-ctl input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); }
     .ff-ctl .btn { flex: none; }
+    .ff-line { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 10px; width: 100%; max-width: 420px; }
+    .ff-line .seg button { font-variant-numeric: tabular-nums; }
+    .ff [hidden] { display: none; }
     `,
     view: {
       mount(el, api) {
@@ -302,17 +354,60 @@
         cv.cv.setAttribute('aria-label', T('Football pitch. S picks a disc, arrows aim, space shoots.', 'Voetbalveld. S kiest een schijf, pijltjes richten, spatie schiet.'));
         const power = h('input', { type: 'range', min: '1', max: '100', value: '60', 'aria-label': T('Power', 'Kracht') });
         const shootBtn = h('button', { class: 'btn primary sm', onclick: () => shoot() }, T('Shoot', 'Schiet'));
-        wrapEl.append(msg, h('div', { class: 'ff-ctl' }, h('label', null, T('Power', 'Kracht')), power, shootBtn));
+        const ctlBar = h('div', { class: 'ff-ctl' }, h('label', null, T('Power', 'Kracht')), power, shootBtn);
+        // the line-up before a kick-off (option Line-up: your own): ready-made line-ups and Ready
+        const presetBtns = LINEUPS.map(([name], i) => h('button', { type: 'button', 'aria-pressed': 'false', onclick: () => usePreset(i) }, name));
+        const readyBtn = h('button', { class: 'btn primary sm', onclick: () => ready() }, T('Ready', 'Klaar'));
+        const lineBar = h('div', { class: 'ff-line', hidden: true }, h('div', { class: 'seg', role: 'group', 'aria-label': T('Line-up', 'Opstelling') }, presetBtns), readyBtn);
+        wrapEl.append(msg, ctlBar, lineBar);
         ctx.on(power, 'input', () => draw());
 
         let state = api.state, info = null, shown = null, anim = null, queue = [], cur = null;
         let sel = 0, aim = -Math.PI / 2, drag = null, flip = false;
+        let lu = null; // the line-up being placed (pitch positions of my five discs), while it is my turn to line up
         // the local player plays upwards: on the device of seat 1 the pitch is turned around
         const toC = (x, y) => (flip ? [SIDE + (FW - x) * K, END + (FH - y) * K] : [SIDE + x * K, END + y * K]);
         const fromC = (cx, cy) => (flip ? [FW - (cx - SIDE) / K, FH - (cy - END) / K] : [(cx - SIDE) / K, (cy - END) / K]);
         const busy = () => !!anim || queue.length > 0;
-        const canShoot = () => info && info.myTurn && !busy() && !info.over;
+        const canShoot = () => info && info.myTurn && !busy() && !info.over && !state.line;
+        const canLine = () => !!(lu && info && info.myTurn && !busy() && !info.over && state.line);
         const discOf = (s, k) => s.p[s.turn * 5 + k];
+
+        /* ---------- the line-up ---------- */
+        const same = (a, b) => a.every((q, i) => Math.abs(q[0] - b[i][0]) < 0.01 && Math.abs(q[1] - b[i][1]) < 0.01);
+        function startLineup() {
+          const t = state.turn, mine = state.fm[t];
+          // your line-up from last time, as long as this round has not had one of yours yet
+          const saved = ctx.setting('myLineup', null);
+          lu = (same(mine, side(HOME, t)) && lineupOk(saved, 0) ? side(saved, t) : mine).map((q) => q.slice());
+          sel = 0;
+        }
+        function usePreset(i) {
+          if (!canLine()) return;
+          lu = side(LINEUPS[i][1], state.turn);
+          ctx.sfx.tap();
+          texts(); draw();
+        }
+        /** Puts disc k of the line-up at (x, y), or as close as it may get: in the own half, outside the centre circle.
+            Refused (false) where it would lie on another disc. */
+        function place(k, x, y) {
+          const t = state.turn;
+          let lx = Math.max(DR, Math.min(FW - DR, x)), ly = Math.max(FH / 2 + DR, Math.min(FH - DR, t ? FH - y : y));
+          const cx = lx - 50, cy = ly - FH / 2, cd = Math.sqrt(cx * cx + cy * cy), min = CIRCLE + DR + 0.05;
+          if (cd < min) { lx = 50 + (cx / (cd || 1)) * min; ly = FH / 2 + ((cd ? cy : 1) / (cd || 1)) * min; }
+          const q = [r2(lx), r2(t ? FH - ly : ly)];
+          for (let j = 0; j < 5; j++) if (j !== k && (lu[j][0] - q[0]) ** 2 + (lu[j][1] - q[1]) ** 2 < (2 * DR + 0.02) ** 2) return false;
+          lu[k] = q;
+          return true;
+        }
+        function ready() {
+          if (!canLine()) return;
+          const f = lu.map((q) => [r2(q[0]), r2(q[1])]);
+          if (!lineupOk(f, state.turn)) return;
+          ctx.setSetting('myLineup', side(f, state.turn));
+          lu = null;
+          api.move({ f });
+        }
 
         function defaultPick(s) {
           const b = s.p[BALL];
@@ -335,6 +430,18 @@
         /* ---------- pointer and keys ---------- */
         const pitchPt = (e) => { const p = cv.pt(e); return fromC(p.x, p.y); };
         ctx.on(cv.cv, 'pointerdown', (e) => {
+          if (canLine()) {
+            // the line-up: press one of your discs and drag it to where you want it
+            const [tx, ty] = pitchPt(e);
+            let hit = -1, hd = (DR * 1.6) ** 2;
+            for (let k = 0; k < 5; k++) { const d = (lu[k][0] - tx) ** 2 + (lu[k][1] - ty) ** 2; if (d < hd) { hd = d; hit = k; } }
+            if (hit < 0) return;
+            sel = hit; drag = { line: true, ox: lu[hit][0] - tx, oy: lu[hit][1] - ty };
+            if (cv.cv.setPointerCapture) cv.cv.setPointerCapture(e.pointerId);
+            e.preventDefault();
+            draw();
+            return;
+          }
           if (!canShoot()) return;
           const [tx, ty] = pitchPt(e);
           let hit = -1, hd = (DR * 1.6) ** 2;
@@ -346,6 +453,12 @@
           draw();
         });
         ctx.on(cv.cv, 'pointermove', (e) => {
+          if (drag && drag.line) {
+            if (!canLine()) return;
+            const [tx, ty] = pitchPt(e);
+            if (place(sel, tx + drag.ox, ty + drag.oy)) { texts(); draw(); }
+            return;
+          }
           if (!drag || !canShoot()) return;
           const [tx, ty] = pitchPt(e);
           if (drag.sling) {
@@ -362,9 +475,24 @@
         ctx.on(cv.cv, 'pointerup', up);
         ctx.on(cv.cv, 'pointercancel', up);
         ctx.keys((e) => {
+          const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+          if (canLine()) {
+            // S picks the next disc, the arrows move it (on the screen as you see it), 1-4 a line-up, space is Ready
+            const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+            if (key === 's') sel = (sel + 1) % 5;
+            else if (arrows[key]) {
+              const st = (e.shiftKey ? 0.5 : 2) * K, [cx, cy] = toC(lu[sel][0], lu[sel][1]);
+              const [tx, ty] = fromC(cx + arrows[key][0] * st, cy + arrows[key][1] * st);
+              place(sel, tx, ty);
+            } else if (/^[1-4]$/.test(key)) { usePreset(+key - 1); e.preventDefault(); return; }
+            else if (key === ' ' || key === 'Enter') { if (e.target === readyBtn || presetBtns.includes(e.target)) return; e.preventDefault(); ready(); return; }
+            else return;
+            e.preventDefault();
+            texts(); draw();
+            return;
+          }
           if (!canShoot()) return;
           const step = e.shiftKey ? 0.004 : 0.03;
-          const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
           if (key === 'ArrowLeft') aim -= step;
           else if (key === 'ArrowRight') aim += step;
           else if (key === 'ArrowUp') power.value = String(Math.min(100, +power.value + 5));
@@ -445,11 +573,29 @@
           circle(back[0], back[1], 4, 'rgba(242,198,65,.95)');
           g.restore();
         }
+        /** While lining up: your own half lit up, the centre circle shaded (no disc may go there) and the disc you move. */
+        function drawLineupArea() {
+          const t = state.turn, a = toC(0, t ? 0 : FH / 2), b = toC(FW, t ? FH / 2 : FH);
+          g.fillStyle = 'rgba(251,246,234,.10)'; g.fillRect(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
+          const c = toC(50, FH / 2);
+          g.fillStyle = 'rgba(35,31,42,.22)'; g.beginPath(); g.arc(c[0], c[1], CIRCLE * K, 0, Math.PI * 2); g.fill();
+        }
+        function drawLineupSel() {
+          const [cx, cy] = toC(lu[sel][0], lu[sel][1]);
+          g.save();
+          g.strokeStyle = 'rgba(242,198,65,.95)'; g.lineWidth = 2.5; g.setLineDash([4, 3]);
+          g.beginPath(); g.arc(cx, cy, DR * K + 4, 0, Math.PI * 2); g.stroke();
+          g.restore();
+        }
         function draw(frame, banner) {
           drawPitch();
-          const pos = frame || state.p;
+          const lining = !frame && canLine();
+          if (lining) drawLineupArea();
+          let pos = frame || state.p;
+          if (lining) { pos = pos.slice(); for (let k = 0; k < 5; k++) pos[state.turn * 5 + k] = lu[k]; }
           for (let i = 0; i < 10; i++) drawDisc(i, pos[i][0], pos[i][1]);
           drawBall(pos[BALL][0], pos[BALL][1]);
+          if (lining) drawLineupSel();
           if (!frame && canShoot()) drawAim();
           if (banner) {
             g.save();
@@ -472,12 +618,26 @@
           else if (ev && ev.goal != null) {
             goal = true;
             t = ev.own ? T(`Own goal by ${ps[ev.by].name}!`, `Eigen doelpunt van ${ps[ev.by].name}!`) : T(`Goal for ${ps[ev.goal].name}!`, `Doelpunt voor ${ps[ev.goal].name}!`);
-            if (!info.over) t += ' ' + T(`${ps[s.turn].name} kicks off.`, `${ps[s.turn].name} neemt de aftrap.`);
-          } else if (!info.over && s.ply === 0 && info.myTurn) t = T('Kick-off! Press on one of your discs, pull back, let go and press Shoot.', 'Aftrap! Druk op een van je schijven, trek naar achteren, laat los en druk op Schiet.');
+            if (!info.over && !s.line) t += ' ' + T(`${ps[s.turn].name} kicks off.`, `${ps[s.turn].name} neemt de aftrap.`);
+          } else if (!info.over && s.ply === (s.fm ? 2 : 0) && info.myTurn) t = T('Kick-off! Press on one of your discs, pull back, let go and press Shoot.', 'Aftrap! Druk op een van je schijven, trek naar achteren, laat los en druk op Schiet.');
+          if (!info.over && s.line) {
+            const who = ps[s.turn].name;
+            const line = info.myTurn
+              ? T('Line up your team: drag your discs in your own half or pick a line-up, then press Ready.', 'Stel je team op: sleep je schijven op je eigen helft of kies een opstelling, en druk op Klaar.')
+              : T(`${who} is lining up.`, `${who} stelt het team op.`);
+            t = goal ? `${t} ${line}` : line;
+          }
           msg.textContent = t;
           msg.classList.toggle('goal', goal);
           shootBtn.disabled = !canShoot();
           power.disabled = !canShoot();
+          // the line-up bar instead of power and Shoot while it is your turn to line up
+          const lining = canLine();
+          lineBar.hidden = !lining;
+          ctlBar.hidden = lining;
+          readyBtn.disabled = !lining;
+          if (lining) LINEUPS.forEach(([, f], i) => presetBtns[i].setAttribute('aria-pressed', String(same(lu, side(f, s.turn)))));
+          presetBtns.forEach((b) => b.classList.toggle('active', lining && b.getAttribute('aria-pressed') === 'true'));
         }
 
         /* ---------- animation ---------- */
@@ -512,6 +672,7 @@
             cur = null; shown = job.s; state = job.s; info = job.info;
             flip = info.localSeat === 1;
             if (info.myTurn) defaultPick(state);
+            lu = null; if (info.myTurn && state.line && !info.over) startLineup();
             texts(); draw(); next();
           };
           if (job.anim) animate(job.anim.from, job.anim.move, finish); else finish();
@@ -521,8 +682,9 @@
           render(s, inf) {
             // the move still on screen counts: otherwise a second render of the same state would play it again
             const prev = queue.length ? queue[queue.length - 1].s : cur ? cur.s : shown;
-            if (prev && s !== prev && inf.last && s.ply === prev.ply + 1) queue.push({ s, info: inf, anim: { from: prev, move: inf.last } });
-            else if (prev && s === prev) { if (queue.length) queue[queue.length - 1].info = inf; else if (cur) cur.info = inf; else { info = inf; texts(); draw(); } return; }
+            // a line-up is not a shot: nothing to animate
+            if (prev && s !== prev && inf.last && s.ply === prev.ply + 1) queue.push({ s, info: inf, anim: inf.last.f ? null : { from: prev, move: inf.last } });
+            else if (prev && s === prev) { if (queue.length) queue[queue.length - 1].info = inf; else if (cur) cur.info = inf; else { info = inf; if (!lu && info.myTurn && state.line && !info.over) startLineup(); texts(); draw(); } return; }
             else { if (anim) { anim(); anim = null; } cur = null; queue = [{ s, info: inf }]; }
             next();
           },
