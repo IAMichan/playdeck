@@ -54,6 +54,85 @@ test('Flick Football: goals, own goals, the goal target and a deterministic simu
   expect(r.bad).toBe(0);
 });
 
+test('Flick Football: your own line-up before every kick-off', async ({ page }) => {
+  await open(page);
+  const r = await page.evaluate(() => {
+    const R = App.turnbased.def('flick-football').rules;
+    const rng = App.makeRng(7);
+    const s = R.setup(rng, { goals: '3', lineup: 'own' });
+    const shot = { d: 3, x: 0, y: -1000, p: 80 };
+    const mine = [[50, 140], [20, 130], [80, 130], [35, 100], [65, 100]];
+    const theirs = mine.map(([x, y]) => [100 - x, 150 - y]);
+    const a = R.apply(s, { f: mine });
+    const b = R.apply(a, { f: theirs });
+    // a goal sends both teams back to their own line-up, and both line up again
+    const g = JSON.parse(JSON.stringify(b)); g.p[3] = [50, 30]; g.p[10] = [50, 20]; g.p[5] = [10, 10];
+    const goal = R.apply(g, shot);
+    // the computer lines up too, with a valid line-up
+    const ai = R.ai(s, 1, rng);
+    return {
+      shotFirst: R.valid(s, shot), lineOk: R.valid(s, { f: mine }), afterA: a.turn, lineA: a.line, p3: a.p[3],
+      wrongHalf: R.valid(s, { f: theirs }), circle: R.valid(s, { f: [[50, 140], [20, 130], [80, 130], [35, 100], [50, 85]] }),
+      overlap: R.valid(s, { f: [[50, 140], [20, 130], [80, 130], [35, 100], [37, 102]] }),
+      shotB: R.valid(b, shot), lineB: R.valid(b, { f: mine }), turnB: b.turn,
+      goalLine: goal.line, goalTurn: goal.turn, goalP: goal.p[1], goalP2: goal.p[6], aiOk: R.valid(s, ai),
+      std: R.setup(rng, { goals: '3' }).line,
+    };
+  });
+  expect(r.shotFirst).toBe(false);
+  expect(r.lineOk).toBe(true);
+  expect(r.afterA).toBe(1);
+  expect(r.lineA).toBe(1);
+  expect(r.p3).toEqual([35, 100]);
+  expect(r.wrongHalf).toBe(false);
+  expect(r.circle).toBe(false);
+  expect(r.overlap).toBe(false);
+  expect(r.shotB).toBe(true);
+  expect(r.lineB).toBe(false);
+  expect(r.turnB).toBe(0);
+  expect(r.goalLine).toBe(2);
+  expect(r.goalTurn).toBe(1);
+  expect(r.goalP).toEqual([20, 130]);
+  expect(r.goalP2).toEqual([80, 20]);
+  expect(r.aiOk).toBe(true);
+  expect(r.std).toBeUndefined();
+});
+
+test('Flick Football: drag a disc into your own line-up and press Ready', async ({ page }) => {
+  const errors = watchErrors(page);
+  await skipIntros(page);
+  await page.goto('./#/');
+  await expect(page.locator('#app .topbar')).toBeVisible();
+  await page.evaluate(() => App.store.set(App.profile.key('g:flick-football:set:lineup'), 'own'));
+  await page.goto('./#/flick-football');
+  await page.getByRole('button', { name: /computer/i }).first().click();
+  const start = page.getByRole('button', { name: /^(start|play)/i }).first();
+  if (await start.isVisible().catch(() => false)) await start.click();
+  const cv = page.locator('.ff canvas');
+  await expect(cv).toBeVisible();
+  const ready = page.locator('.ff-line .btn');
+  await expect(ready).toBeVisible();
+  await expect(page.locator('.ff-ctl')).toBeHidden();
+  // the right forward starts at (64, 99): drag it 20 to the right
+  const box = await cv.boundingBox();
+  const sx = box.width / 360, sy = box.height / 552;
+  const px = box.x + (20 + 64 * 3.2) * sx, py = box.y + (36 + 99 * 3.2) * sy;
+  await page.mouse.move(px, py);
+  await page.mouse.down();
+  await page.mouse.move(px + 20 * 3.2 * sx, py, { steps: 5 });
+  await page.mouse.up();
+  await page.screenshot({ path: process.env.FF_SHOT || 'test-results/ff-lineup.png' });
+  await ready.click();
+  // Ready keeps your line-up for next time: the forward now stands at (84, 99)
+  const saved = await page.evaluate(() => App.store.get(App.profile.key('g:flick-football:set:myLineup')));
+  expect(saved[4][0]).toBeCloseTo(84, 0);
+  expect(saved[4][1]).toBeCloseTo(99, 0);
+  // the computer lines up, then it is your kick-off: power and Shoot are back
+  await expect(page.locator('.ff-ctl .btn')).toBeEnabled({ timeout: 20000 });
+  await expect(page.locator('.ff-line')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
 test('Flick Football: pull back a disc against the computer, let go and shoot', async ({ page }) => {
   const errors = watchErrors(page);
   await skipIntros(page);
