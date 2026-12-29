@@ -77,7 +77,7 @@ test('the hubs list every game, in both languages', async ({ request }) => {
   expect(home).toContain('href="nl/spellen/"');
 });
 
-test('the sitemap lists every page with its language alternates, robots.txt points to it', async ({ request }) => {
+test('the sitemap lists every page with its language alternates, robots.txt points to it @smoke', async ({ request }) => {
   const xml = await (await request.get('./sitemap.xml')).text();
   expect(xml).toContain('xmlns:xhtml="http://www.w3.org/1999/xhtml"');
   expect(xml).toContain(`<loc>${SITE}/</loc>`);
@@ -97,7 +97,7 @@ test('the sitemap lists every page with its language alternates, robots.txt poin
   for (const id of gameIds) expect(llms).toContain(`${SITE}${PAGES.en(id)}`);
 });
 
-test('a game page works without JavaScript and opens the game in the app', async ({ browser }) => {
+test('a game page works without JavaScript and opens the game in the app @smoke', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   const errors = watchErrors(page);
@@ -191,7 +191,7 @@ test.describe('with the service worker', () => {
   });
 });
 
-test('the share images exist and the frames that only run inside the app stay out of search results', async ({ request }) => {
+test('the share images exist and the frames that only run inside the app stay out of search results @smoke', async ({ request }) => {
   for (const id of gameIds) {
     const res = await request.head(`./og/${id}.jpg`);
     expect(res.status(), id).toBe(200);

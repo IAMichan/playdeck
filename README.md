@@ -486,7 +486,7 @@ crawlable pages from the games themselves:
 | [CI](.github/workflows/ci.yml) | every pull request and push to `main` | `check.mjs`, Biome, a test build, and Playwright: all games on desktop (Chromium) and iPhone (WebKit), a Nearby match between two browsers without internet, offline mode |
 | Deploy | merge to `main` | Infaris Hosting runs `node tools/build.mjs` and deploys `dist/` once CI is green (check, Chromium and WebKit); every pull request gets a preview link |
 | [Preview build](.github/workflows/preview.yml) | every pull request, also from forks | builds `dist/` and attaches it to the run, with a one-line way to try the pull request locally |
-| [Live](.github/workflows/live.yml) | after every deploy and every 6 hours | waits until the new version is live and tests https://playdeck.infaris.app |
+| [Live](.github/workflows/live.yml) | after every deploy and once a day | waits until the new version is live and runs a small smoke test on https://playdeck.infaris.app |
 | [CodeQL](.github/workflows/codeql.yml) | push, pull request, weekly | security analysis of the JavaScript and the workflows |
 | [Scorecard](.github/workflows/scorecard.yml) | push to `main`, weekly | OpenSSF security score of the project |
 | [Release](.github/workflows/release.yml) | tag `v*.*.*` | GitHub release with release notes and a zip of the site |

@@ -17,9 +17,12 @@ export default defineConfig({
   // No service worker in a test, unless the test is about it (test.use({ serviceWorkers: 'allow' })): in every fresh
   // context it downloaded the whole app for offline play, a heavy load on a CI runner, and on a busy runner its
   // "A new version is ready" notice came up mid-test, over the buttons the test was about to press.
-  use: { baseURL, trace: 'off', screenshot: 'only-on-failure', serviceWorkers: live ? 'allow' : 'block' },
+  // Against the live site too: there every one of those downloads is paid traffic.
+  use: { baseURL, trace: 'off', screenshot: 'only-on-failure', serviceWorkers: 'block' },
   projects: live
-    ? [{ name: 'chromium-live', use: { ...devices['Desktop Chrome'] }, grepInvert: /@local/ }]
+    // Only the tests tagged @smoke: CI already ran the whole suite on the same files, and against the live site it is
+    // some 250,000 requests per run
+    ? [{ name: 'chromium-live', use: { ...devices['Desktop Chrome'] }, grep: /@smoke/, grepInvert: /@local/ }]
     : [
         { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
         // Safari is the most important browser on phones; WebRTC between two contexts is only tested in Chromium

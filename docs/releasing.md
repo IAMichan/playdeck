@@ -10,7 +10,7 @@ Version tags are optional snapshots on top of that, with release notes and a dow
 | [CI](../.github/workflows/ci.yml) | every push to `main` and every pull request | Job **Controle en lint**: `node tools/check.mjs`, Biome, and a test build of `dist/`. Jobs **Tests (chromium)** and **Tests (webkit-mobile)**: all Playwright tests on desktop Chrome and on an iPhone profile in WebKit, split over parallel runners (chromium 2, webkit-mobile 4; the shared steps are in [`.github/actions/e2e`](../.github/actions/e2e/action.yml)) |
 | Deploy | merge to `main` | Infaris Hosting runs `node tools/build.mjs` and publishes `dist/` once the required checks have passed; every pull request gets a preview link |
 | [Preview build](../.github/workflows/preview.yml) | every pull request, also from forks | Job **Preview build**: `node tools/build.mjs`, uploads `dist/` with a `PREVIEW.md` as the artifact `playdeck-pr-<number>` (kept 7 days) and writes a job summary with how to try the pull request locally. Not a required check |
-| [Live](../.github/workflows/live.yml) | after CI succeeds on `main`, every 6 hours, by hand | Waits until the new version is live, then runs the `chromium-live` tests against https://playdeck.infaris.app |
+| [Live](../.github/workflows/live.yml) | after CI succeeds on `main`, once a day, by hand | Waits until the version of `main` is live, then runs the smoke tests (`chromium-live`, tag `@smoke`) against https://playdeck.infaris.app |
 | [CodeQL](../.github/workflows/codeql.yml) | push to `main`, pull request, weekly | Job **Security analysis**: static analysis of the JavaScript and of the workflows |
 | [Scorecard](../.github/workflows/scorecard.yml) | push to `main`, weekly | OpenSSF Scorecard of the project's security practices |
 | [Release](../.github/workflows/release.yml) | tag `v*.*.*` | GitHub release with generated release notes and `playdeck-vX.Y.Z.zip` of `dist/` |
@@ -44,7 +44,7 @@ minutes. A shard saves the packages cache when there is none yet for its runner 
 1. A pull request runs CI and gets a preview link from Infaris Hosting (see [Pull request previews](#pull-request-previews)).
 2. The maintainer reviews and merges it into `main` (see [GOVERNANCE.md](../GOVERNANCE.md)).
 3. CI runs again on `main`. When the required checks pass, Infaris Hosting builds `dist/` and deploys it.
-4. The Live workflow waits until `sw.js` on the live site carries the new cache version, then tests the live site.
+4. The Live workflow waits until `sw.js` on the live site carries the new cache version, then runs the smoke tests on it.
 5. Installed apps pick up the update the next time they check the service worker. Only files whose hash changed are
    downloaded.
 
