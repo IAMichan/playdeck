@@ -4,7 +4,7 @@ import { skipIntros, watchErrors } from './helpers.mjs';
 // these tests are about the service worker, which playwright.config.mjs blocks for every other test
 test.use({ serviceWorkers: 'allow' });
 
-test('works offline and after reload thanks to the service worker @chromium-only', async ({ page, context, browserName }) => {
+test('works offline and after reload thanks to the service worker @chromium-only @smoke', async ({ page, context, browserName }) => {
   test.skip(browserName !== 'chromium', 'offline emulation with a service worker is only reliable in Chromium');
   await skipIntros(page);
   await page.goto('./');

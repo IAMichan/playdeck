@@ -4,7 +4,7 @@ import { gameIds, stubVotes, watchErrors } from './helpers.mjs';
 // the vote totals and level of the week load a moment after every start: keep them off the real server
 test.beforeEach(async ({ page }) => { await stubVotes(page); });
 
-test('a new visitor first sees the welcome page with all games', async ({ page }) => {
+test('a new visitor first sees the welcome page with all games @smoke', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('./');
   await expect(page.locator('#welcome')).toBeVisible();
@@ -65,7 +65,7 @@ test('the tiles at the top open their game', async ({ page }) => {
   await expect(page.locator('.game-top')).toContainText('Sudoku');
 });
 
-test('/over/ redirects to the welcome page', async ({ page }) => {
+test('/over/ redirects to the welcome page @smoke', async ({ page }) => {
   await page.goto('./over/');
   await expect(page).toHaveURL(/#\/welcome$/);
   await expect(page.locator('#welcome')).toBeVisible();

@@ -96,7 +96,7 @@ test('the home screen starts without loading game files, and a game loads when i
 
 test.describe('with the service worker', () => {
   test.use({ serviceWorkers: 'allow' }); // blocked for every other test (playwright.config.mjs)
-  test('an installed version serves its files from the cache without asking the network again @chromium-only', async ({ page, context }) => {
+  test('an installed version serves its files from the cache without asking the network again @chromium-only @smoke', async ({ page, context }) => {
     await skipIntros(page);
     await page.goto('./#/');
     await page.evaluate(() => navigator.serviceWorker.ready);

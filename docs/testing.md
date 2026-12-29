@@ -53,19 +53,20 @@ Defined in [`playwright.config.mjs`](../playwright.config.mjs):
 |---|---|---|
 | `chromium` | Desktop Chrome | Runs every test |
 | `webkit-mobile` | iPhone 13 (WebKit) | Skips tests tagged `@chromium-only` |
-| `chromium-live` | Desktop Chrome | Only when `BASE_URL` is set (`npm run test:live`); skips tests tagged `@local` |
+| `chromium-live` | Desktop Chrome | Only when `BASE_URL` is set (`npm run test:live`); runs only the tests tagged `@smoke` |
 
 | Tag (in the test or `describe` title) | Meaning |
 |---|---|
 | `@chromium-only` | Needs WebRTC between two browser contexts or Chromium-only offline emulation |
+| `@smoke` | Also runs against the live site. Keep this set small: only what CI cannot see on its own server (is everything published, headers, offline install) and a few games |
 | `@local` | Uses a simulated server or local-only routes; skipped against the live site |
 
 In CI, tests retry once and `forbidOnly` is on, so a stray `test.only` fails the run.
 
 The service worker is blocked in every test (`serviceWorkers: 'block'`), so its install and precache don't slow a test
 down and its "A new version is ready" message can't cover a button. A test about the service worker or offline mode
-turns it on with `test.use({ serviceWorkers: 'allow' })` (see `tests/offline.spec.mjs`); the live tests always run with
-it.
+turns it on with `test.use({ serviceWorkers: 'allow' })` (see `tests/offline.spec.mjs`). The same goes
+for the live tests.
 
 CI splits each project over parallel runners with `--shard` (see [releasing.md](releasing.md#workflows)). To run the
 same part locally: `npx playwright test --project=webkit-mobile --shard=2/4`.
@@ -150,9 +151,14 @@ access, focus order and what a screen reader actually says still need a person; 
 
 ## The live site
 
-After every deploy to `main`, and every 6 hours, the [Live workflow](../.github/workflows/live.yml) waits until the new
-version is online (it compares the cache version in the live `sw.js` with `node tools/version.mjs`) and then runs the
-`chromium-live` project against https://playdeck.infaris.app. Run the same locally with `npm run test:live`.
+After every deploy to `main`, and once a day, the [Live workflow](../.github/workflows/live.yml) waits until the version
+of `main` is online (it compares the cache version in the live `sw.js` with `node tools/version.mjs`) and then runs the
+`chromium-live` project against https://playdeck.infaris.app: only the tests tagged `@smoke`. The whole suite runs in CI
+against the local server; against the live site it was some 250,000 requests per run, which Hosting pays for. Run the
+same locally with `npm run test:live`.
+
+Fails the step "Wait until the live site has this version"? Then the live site is behind `main`: look at the last CI run
+on `main` first, because Infaris Hosting only deploys after a green one.
 
 ## Troubleshooting
 

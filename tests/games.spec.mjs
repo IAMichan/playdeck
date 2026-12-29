@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { gameIds, watchErrors, skipIntros } from './helpers.mjs';
 
-test('home screen loads and shows all games', async ({ page }) => {
+test('home screen loads and shows all games @smoke', async ({ page }) => {
   const errors = watchErrors(page);
   await skipIntros(page); // returning player: straight to the home screen, not the welcome page
   await page.goto('./');
@@ -10,8 +10,11 @@ test('home screen loads and shows all games', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+// the games that also start on the live site (@smoke): one with levels, one on a board, one arcade
+const SMOKE = ['sudoku', 'chess', 'block-drop'];
+
 for (const id of gameIds) {
-  test(`game ${id} starts without errors`, async ({ page }) => {
+  test(`game ${id} starts without errors${SMOKE.includes(id) ? ' @smoke' : ''}`, async ({ page }) => {
     const errors = watchErrors(page);
     await skipIntros(page);
     await page.goto('./');
